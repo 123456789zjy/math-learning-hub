@@ -1,7 +1,8 @@
 (function(root){
   const hypot=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
   const ring=(n,r)=>Array.from({length:n},(_,i)=>[r*Math.cos(i*2*Math.PI/n),r*Math.sin(i*2*Math.PI/n)]);
-  const area=p=>p.reduce((sum,a,i)=>{const b=p[(i+1)%p.length];return sum+a[0]*b[1]-b[0]*a[1];},0)/2;
+  const polygon=root.PolygonMath;
+  const area=polygon.area;
   function base(kind,w,d){
     if(kind==='square')d=w;
     if(kind==='rectangle'||kind==='square')return [[0,0],[w,0],[w,d],[0,d]];
@@ -11,6 +12,7 @@
     return ring(kind==='pentagon'?5:6,w/2);
   }
   function geometry(p,h,s=0,kind='prism'){
+    if(polygon.signed(p)<0)p=[...p].reverse();
     const n=p.length;
     const stations=kind==='pinched'?[[0,1],[.5,.5],[1,1]]:kind==='pyramid'?[[0,1],[1,0]]:kind==='frustum'?[[0,1],[1,.5]]:kind==='bend'?[[0,1],[.5,1],[1,1]]:[[0,1],[1,1]];
     const center=p.reduce(([x,z],q)=>[x+q[0]/n,z+q[1]/n],[0,0]);
@@ -22,7 +24,7 @@
       const j=(i+1)%n;faces.push([rows[k-1][j],rows[k-1][i],rows[k][i],rows[k][j]]);
     }
     const edges=p.map((v,i)=>hypot(v,p[(i+1)%n]));
-    const B=area(p),P=edges.reduce((a,b)=>a+b,0);
+    const B=area(p),P=polygon.perimeter(p);
     const regular=edges.every(e=>Math.abs(e-edges[0])<1e-7)&&p.every((v,i)=>{
       const u=p[(i+n-1)%n],w=p[(i+1)%n];
       return Math.abs(hypot(u,w)-hypot(p.at(-1),p[1]))<1e-7;

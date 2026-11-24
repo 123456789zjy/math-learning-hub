@@ -1,6 +1,6 @@
 (() => {
   const M=PolygonMath, lab=document.querySelector('#lab');
-  const state={lang:'zh',tab:0,shape:'rectangle',example:'regular',n:5,labels:true,angle:65,b:8,h:4,a:5,s:2,t:0,kind:'L',level:'foundation',zoom:1};
+  const state={lang:ChapterFive.read(),tab:0,shape:'rectangle',example:'regular',n:5,labels:true,angle:65,b:8,h:4,a:5,s:2,t:0,kind:'L',level:'foundation',zoom:1};
   let points,selected=null,parts=null,show=false,fill=false,addedRegions=new Set(),result='',drag=null,timer=null,q=M.question(state.level);
   const T=(z,e)=>state.lang==='zh'?z:state.lang==='en'?e:z+' / '+e;
   const f=n=>String(+n.toFixed(3));
@@ -19,6 +19,7 @@
   function build(){
     document.documentElement.lang=state.lang==='en'?'en':'zh-Hant';
     lab.innerHTML='<div class="controls">'+['zh','en','bi'].map((l,i)=>button(l,['繁中','English','中英'][i])).join('')+'</div><nav class="controls">'+tabs().map((l,i)=>'<button data-do="tab'+i+'" aria-pressed="'+(state.tab===i)+'">'+l+'</button>').join('')+'</nav><section class="work"><div id="controls" class="controls"></div><svg viewBox="-3 -2 22 14" aria-label="'+tabs()[state.tab]+'"></svg><output aria-live="polite"></output><div id="response" class="controls"></div></section>';
+    ChapterFive.mount(lab,0,state.lang);
     const controls=lab.querySelector('#controls');
     if(state.tab===0)controls.innerHTML=select('example',{regular:T('正多邊形','Regular polygon'),concave:T('凹多邊形','Concave polygon'),rhombus:T('等邊菱形','Equal-sided rhombus'),open:T('缺口','Open'),curve:T('曲邊','Curved side'),crossed:T('自相交','Self-crossing')})+field('n',T('頂點數','Vertices'),3,9)+field('angle',T('菱形角度','Rhombus angle'),30,150)+button('labels',T('顯示／隱藏標籤','Toggle labels'))+button('predictRegular',T('預測：等邊便一定正多邊形？','Predict: do equal sides guarantee regularity?'));
     if(state.tab===1||state.tab===4)controls.innerHTML=select('shape',namesSubset(['rectangle','square','parallelogram','triangle','trapezium','compare']))+field('b','b',2,10,.5)+field('h','h',1,7,.5)+field('a','a',1,10,.5)+field('s',T('水平偏移','Offset'),-4,10,.5)+button('play',T('播放／暫停','Play / pause'))+'<label>'+T('重組','Rearrange')+' <input type="range" data-key="t" min="0" max="1" step=".01" value="'+state.t+'"></label>'+button('reveal',T('揭示計算','Reveal calculation'))+(state.tab===4?select('error',{slant:T('用斜邊','Use sloping side'),half:T('漏乘一半','Omit half'),one:T('漏一條平行邊','Omit a parallel side'),add:T('把補上的面積相加','Add the cutout'),perimeter:T('混淆周界','Use perimeter'),shear:T('傾斜必改面積','Shear must change area')}):'');
@@ -27,7 +28,7 @@
     controls.innerHTML+=actions(); draw();
   }
   function namesSubset(keys){return Object.fromEntries(keys.map(k=>[k,names()[k]]));}
-  function altitude(s,h,base=state.b){return line([s,0],[s,h],'#ad3748','stroke-dasharray=".16 .12"')+(s<0?line([s,0],[0,0]):s>base?line([base,0],[s,0]):'')+'<polyline points="'+(s+.27)+',0 '+(s+.27)+',.27 '+s+',.27" fill="none" stroke="#ad3748" stroke-width=".06"/>'+text([s-.4,h/2],'h');}
+  function altitude(s,h,base=state.b){return line([s,0],[s,h],'#6851bc','stroke-dasharray=".16 .12"')+(s<0?line([s,0],[0,0]):s>base?line([base,0],[s,0]):'')+'<polyline points="'+(s+.27)+',0 '+(s+.27)+',.27 '+s+',.27" fill="none" stroke="#6851bc" stroke-width=".06"/>'+text([s-.4,h/2],'h');}
   function formula(svg){
     const {shape,b,h,a,t}=state; const s=shape==='parallelogram'?Math.min(b,Math.max(0,state.s)):state.s;
     if(shape==='compare'){
@@ -121,7 +122,7 @@
     if(e.target.dataset.fill!==undefined){const id=+e.target.dataset.fill;if(addedRegions.has(id))addedRegions.delete(id);else addedRegions.add(id);fill=false;draw();return;}
     if(e.target.dataset.answer){grade(e.target.dataset.answer===q.answer);return;}
     const action=e.target.dataset.do;if(!action)return;
-    if(['zh','en','bi'].includes(action)){state.lang=action;build();return;}
+    if(['zh','en','bi'].includes(action)){state.lang=action;ChapterFive.save(action);build();return;}
     if(action.startsWith('tab')){clearInterval(timer);timer=null;state.tab=+action.slice(3);state.zoom=1;show=false;result='';selected=null;if(state.tab===4){state.error='slant';state.shape='parallelogram';}build();return;}
     if(action==='check'){if(q.type==='cut'&&!parts){result=T('請先完成合法切割。','Make a valid cut before submitting.');draw();return;}const input=lab.querySelector('#answer');if(input.value==='')return;grade(Math.abs(+input.value-q.answer)<.001&&(q.type!=='cut'||!!parts));return;}
     if(action==='yes'||action==='no'){grade((action==='yes')===q.answer);return;}

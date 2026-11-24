@@ -15,3 +15,5 @@
 5.2、5.4 原先使用 `zoom / (1 + z / 2200)`，已改用共用正交投影。5.3 審查版原已有正交公式，這次集中到同一模組，並讓單位方塊堆疊使用固定比例、外露面網格及標準等軸測重設。5.2 的截面透視式教學標記與 5.4 展開流程仍由各課節控制。
 
 瀏覽器確認七組堆疊尺寸 1×1×1、3×4×2、4×4×4、1×5×3、6×1×2、1×1×8、6×6×1。等軸測可見格面數分別為 3、26、48、23、20、17、48。各組測試方向鍵旋轉、按鈕縮放及 Home 重設。5.2 與 5.4 已確認載入並繪圖。實體 iPad 手勢未重新驗證。
+
+Chapter 5 uses polygon-geometry.js for polygon measures and validation, prism-model.js for extrusion, sections and hinge geometry, and geometry-renderer.js for camera-space projection. A section may adapt face roles to its teaching view, while keeping world coordinates and winding consistent.

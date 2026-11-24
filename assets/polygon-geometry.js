@@ -77,5 +77,6 @@
     if(type==='identify'&&int(0,1)===0){shape.open=true;return {type,b,h,a,kind,shape,answer:false};}
     return {type,b,h,a,kind,shape,answer};
   }
-  root.PolygonMath={area,distance,classify,split,rect,simple,composite,question};
+  const perimeter=p=>p.reduce((sum,v,i)=>sum+distance(v,p[(i+1)%p.length]),0);
+  root.PolygonMath={signed,perimeter,area,distance,classify,split,rect,simple,composite,question};
 })(typeof window==='undefined'?globalThis:window);

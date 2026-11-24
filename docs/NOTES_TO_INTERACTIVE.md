@@ -105,3 +105,5 @@ Explore → Predict → Manipulate → Observe → Explain → Apply 是設計�
 正常情況自主執行，不需逐步詢問；核心教材無法核實則明列缺口。保留有價值的既有功能與現有設計系統，改造分階段進行。尊重使用者當次範圍、暫停和部署限制；不得因長期目標而自行批量生成或全面重寫。
 
 狀態使用：待取證 → 已設計 → 開發中 → 待驗收 → 已驗收 → 已部署。舊進度中的「完成」只代表歷史記錄，不自動視為符合新門檻。
+
+Chapter sequences should connect each newly learned quantity with its next application. Use the reusable lesson blueprint for new sections, and record the distinction between model tests, browser regression and real classroom evidence.

@@ -15,3 +15,9 @@ authorization. Keep unrelated pending S1 Chapter 1–4 work separate.
 
 For 3D teaching models, follow [the geometry rendering standard](docs/GEOMETRY_RENDERING_STANDARD.md)
 and use `assets/geometry-renderer.js` for camera and projection math.
+
+Before changing any section, read the [product specification](docs/PRODUCT_SPEC.md),
+[design system](docs/DESIGN_SYSTEM.md), [lesson blueprint](docs/LESSON_BLUEPRINT.md),
+[QA checklist](docs/QA_CHECKLIST.md), and [roadmap](docs/ROADMAP.md), alongside
+the existing notes and geometry standards. Chapter 5 deployment requires manual
+acceptance of the integrated version before publishing.

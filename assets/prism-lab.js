@@ -1,7 +1,7 @@
 (() => {
   const M=PrismMath,R=GeometryRenderer,lab=document.querySelector('#lab'),surface=document.body.dataset.lab==='54';
   const initial={kind:'triangle',w:6,d:4,h:5,s:0,t:0,attach:0,stage:3,quantity:1,cost:2,compare:'height',level:'foundation',solid:'pyramid',feature:'face',mistake:'base'};
-  const state={...initial,lang:'zh',tab:0}; let cam={...R.isometric},picked=new Set(),message='',revealed=false,timer=null,quiz,edited=null;
+  const state={...initial,lang:ChapterFive.read(),tab:0}; let cam={...R.isometric},picked=new Set(),message='',revealed=false,timer=null,quiz,edited=null;
   const T=(z,e)=>state.lang==='zh'?z:state.lang==='en'?e:z+' / '+e;
   const f=v=>String(+v.toFixed(3));
   const names=()=>({triangle:T('三角形','Triangle'),rectangle:T('長方形','Rectangle'),square:T('正方形','Square'),trapezium:T('梯形','Trapezium'),pentagon:T('五邊形','Pentagon'),hexagon:T('六邊形','Hexagon'),notch:T('缺角底面','Notched base')});
@@ -35,7 +35,7 @@
     if(section)el.innerHTML+=poly(section,'fill="#ffd17b" fill-opacity=".72" stroke="#966000" stroke-width="2" stroke-dasharray="6 4"');
     if(options.height){
       const g=options.height,[x,z]=g.p[0],a=[x,0,z],b=[x,g.h,z],c=[x+g.s,g.h,z],d=Math.min(.6,g.h/3);
-      el.innerHTML+=line(a,c,'#6754ae','data-pick="edge"')+line(a,b,'#a82d48','data-pick="height" stroke-dasharray="5 3"')+line([x+d,0,z],[x+d,d,z],'#a82d48')+line([x+d,d,z],[x,d,z],'#a82d48')+mark([x-d,g.h/2,z],'h');
+      el.innerHTML+=line(a,c,'#6754ae','data-pick="edge"')+line(a,b,'#a7520e','data-pick="height" stroke-dasharray="5 3"')+line([x+d,0,z],[x+d,d,z],'#a7520e')+line([x+d,d,z],[x,d,z],'#a7520e')+mark([x-d,g.h/2,z],'h');
     }
     if(options.structure){
       const g=options.structure,all=g.rows[0].concat(g.rows[1]);
@@ -50,8 +50,10 @@
     el.innerHTML='<polygon points="'+points.map(v=>v.join(',')).join(' ')+'" fill="#91d2c7" stroke="#173042" stroke-width="2"/>'+points.map(([x,y],i)=>editable?'<circle data-base-vertex="'+i+'" cx="'+x+'" cy="'+y+'" r="8" fill="#276e66"/>':'').join('');
   }
   function controls(){
+    document.documentElement.lang=state.lang==='en'?'en':'zh-Hant';
     const top='<header><h1>S1 '+(surface?'5.4 · '+T('直稜柱總表面面積','Total surface areas of right prisms'):'5.2 · '+T('稜柱','Prisms'))+'</h1><a href="../../../../index.html">Math Learning Hub</a></header>';
     lab.innerHTML=top+'<div class="controls">'+button('zh','繁中')+button('en','English')+button('bi','中英')+'</div><nav>'+buttons().map((label,i)=>'<button data-action="tab'+i+'" aria-pressed="'+(state.tab===i)+'">'+label+'</button>').join('')+'</nav><section><div class="controls" id="params"></div><div class="views" id="views"></div><div class="controls">'+button('iso',T('等軸測','Isometric'))+button('front',T('正面','Front'))+button('side',T('側面','Side'))+button('top',T('頂面','Top'))+button('out','−')+button('in','＋')+button('reset',T('重設','Reset'))+'</div><div class="faces" id="face-tools"></div><output></output><div id="answer-tools" class="controls"></div></section>';
+    ChapterFive.mount(lab,surface?3:1,state.lang);
     const panel=lab.querySelector('#params');
     if(state.tab===5)panel.innerHTML=select('level',{foundation:T('基礎','Foundation'),application:T('應用','Application'),challenge:T('挑戰','Challenge')})+button('next',T('換題','New task'));
     else panel.innerHTML=select('kind',names())+field('w',T('底面闊／直徑','Base width / diameter'),2,10,.5)+field('d',T('底面深','Base depth'),2,8,.5)+field('h',T('柱高','Prism height'),1,12,.5);
@@ -132,7 +134,7 @@
       if(quiz.type==='bases')answers.innerHTML=button('validate',T('檢查','Check'));
       else if(quiz.type==='class')answers.innerHTML=button('ans:regular',T('正稜柱','Regular'))+button('ans:right',T('非正的直稜柱','Right, non-regular'))+button('ans:oblique',T('斜稜柱','Oblique'));
       else if(quiz.type==='section'||quiz.type==='definition')answers.innerHTML=quiz.type==='section'?button('ans:equal',T('全等','Congruent'))+button('ans:different',T('不全等','Not congruent')):button('ans:translation',T('沿固定向量平移底面','Translate a base by a fixed vector'))+button('ans:area',T('只需截面面積相等','Equal section areas alone'));
-      else if(!surface&&quiz.type==='height')answers.innerHTML=button('ans:height',T('紅色垂線','Red perpendicular'))+button('ans:edge',T('紫色側棱','Purple lateral edge'));
+      else if(!surface&&quiz.type==='height')answers.innerHTML=button('ans:height',T('橙色垂線','Orange perpendicular'))+button('ans:edge',T('紫色側棱','Purple lateral edge'));
       else answers.innerHTML='<input id="answer" type="number" step="any" aria-label="'+T('答案','Answer')+'">'+button('grade',T('提交','Submit'));
     }
     if(showFaces)ft.innerHTML=g.faces.map((_,i)=>'<button data-face="'+i+'" aria-pressed="'+picked.has(i)+'">'+(i<2?'B'+(i+1):'S'+(i-1))+'</button>').join('');
@@ -160,7 +162,7 @@
     if(shape!==undefined){const id=/^\d+$/.test(shape)?+shape:shape;if(picked.has(id))picked.delete(id);else picked.add(id);draw();return;}
     if(e.target.dataset.pick){if(state.tab===5)grade(e.target.dataset.pick);return;}
     const a=e.target.dataset.action;if(!a)return;
-    if(['zh','en','bi'].includes(a)){state.lang=a;document.documentElement.lang=a==='en'?'en':'zh-Hant';controls();return;}
+    if(['zh','en','bi'].includes(a)){state.lang=a;ChapterFive.save(a);document.documentElement.lang=a==='en'?'en':'zh-Hant';controls();return;}
     if(a.startsWith('tab')){stop();state.tab=+a.slice(3);state.t=0;revealed=false;picked.clear();message='';controls();return;}
     if(a==='next'){quiz=makeQuiz();cam={...R.isometric,yaw:Math.random()*6.28};picked.clear();message='';draw();return;}
     if(a==='reset'){stop();Object.assign(state,initial);edited=null;cam={...R.isometric};cameraOverride=false;picked.clear();message='';revealed=false;controls();return;}

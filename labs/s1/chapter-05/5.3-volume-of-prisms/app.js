@@ -4,10 +4,9 @@
   const M=VolumeModel,G=VolumeGeometry,$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
   const defaults={a:{length:3,width:4,layers:2,target:5,isolate:0},b:{V:60,B:20,h:3,shape:'rectangle',lock:true},c:{base:8,altitude:5,height:7,showT:true,showH:true,mistake:false},d:{a:3,b:2,depth:5,A:10,capacity:8,progress:0}};
   const copy=x=>JSON.parse(JSON.stringify(x));
-  const s={...copy(defaults),manualHide:false,panel:'a',lang:read('mathLabLanguage')||'zh',reveal:false,classroom:false,prediction:'',predResult:null,samples:[],comparisons:[],transferPrediction:'',transferResult:null,error:'',level:'foundation',q:null,raw:'',result:null,hint:0,score:0,answered:false};
+  const s={...copy(defaults),manualHide:false,panel:'a',lang:ChapterFive.read(),reveal:false,classroom:false,prediction:'',predResult:null,samples:[],comparisons:[],transferPrediction:'',transferResult:null,error:'',level:'foundation',q:null,raw:'',result:null,hint:0,score:0,answered:false};
   if(!['zh','en','bi'].includes(s.lang))s.lang='zh';
   let animation=null,spin=null;
-  function read(k){try{return localStorage.getItem(k);}catch{return null;}}
   const T=(zh,en)=>s.lang==='zh'?zh:s.lang==='en'?en:`${zh} / ${en}`;
   const f=n=>Number(n.toFixed(3)).toLocaleString(s.lang==='en'?'en-HK':'zh-HK',{maximumFractionDigits:3});
   const rel=n=>Math.abs(n-Number(n.toFixed(3)))>1e-8?'≈':'=';
@@ -33,6 +32,7 @@
     ${panel('c',T('兩條高，各自改變甚麼？','Two heights: what does each change?'),T('先固定柱高改三角形高，再固定底面改柱高。','First keep prism height fixed and change triangle height; then keep the base fixed and change prism height.'),svg('triangle',T('可改尺寸的三角柱與兩種高度','Variable triangular prism and its two heights'))+view('triangle')+gestures()+`<div class="actions">${btn('spin','自動旋轉／停止','Auto-rotate / stop')}${btn('toggle-t','顯示／隱藏三角形高','Show / hide triangle height')}${btn('toggle-h','顯示／隱藏柱高','Show / hide prism height')}</div>`,field('c.base',T('三角形底邊 b','Triangle base b'),1,12,.5)+field('c.altitude',T('三角形垂直高 t','Triangle altitude t'),1,12,.5)+field('c.height',T('稜柱垂直高 h','Prism height h'),1,12,.5)+`<div id="c-equation" class="equation"></div><label class="checkline"><input id="mistake" type="checkbox" ${s.c.mistake?'checked':''}>${T('錯誤實驗：最後一步誤用 t 代替 h','Error experiment: use t instead of h in the final step')}</label><div id="mistake-result" class="note"></div>`+btn('reveal','揭示／隱藏結果','Reveal / hide results'),`<p class="note"><b class="legend-t">t</b> ${T('在三角形底面內，垂直於所選底邊。','lies inside the triangular base, perpendicular to its chosen edge.')} <b class="legend-p">h</b> ${T('是兩個平行底面之間的垂直距離。','is the perpendicular distance between the parallel bases.')}</p>${btn('equal-heights','測試 t = h 的特殊情況','Test the special case t = h')}${btn('reset-c','重設模型','Reset model')}`)}
     ${panel('d',T('同一份材料，液面為何不同？','Same material, different depths?'),T('模型假設密度不變、無蒸發或收縮；溢出亦計入總量。','Assume constant density with no evaporation or shrinkage. Spillage is included in the total.'),`<div class="comparison"><figure><figcaption>${T('來源容器','Source container')}</figcaption>${svg('source-tank',T('來源液體深度','Source liquid depth'),true)}</figure><figure><figcaption>${T('接收容器','Receiving container')}</figcaption>${svg('target-tank',T('接收液體深度與容量','Receiving depth and capacity'),true)}</figure></div>${view('target-tank')}${gestures()}<p class="help">${T('兩容器共用厘米比例。框線為容量，藍色為液體；液面依體積除以底面積計算。','Both containers share a centimetre scale. The frame is capacity; blue is liquid. Depth is volume divided by base area.')}</p>`,field('d.a',T('來源底長','Source base length'),1,8)+field('d.b',T('來源底闊','Source base width'),1,8)+field('d.depth',T('來源初始深度','Initial source depth'),1,12)+field('d.A',T('接收底面積 A','Receiving base area A'),4,80,1,'cm²')+field('d.capacity',T('接收容器容量高','Receiving capacity height'),2,15)+field('d.progress',T('轉移進度','Transfer progress'),0,100,.1,'%')+`<div class="actions">${btn('pour','播放／暫停轉移','Play / pause transfer')}${btn('reset-d','重設模型','Reset model')}</div>`,`<h3>${T('先預測：全部轉移後，理想深度是多少？','Predict: what depth would all the liquid need?')}</h3><div class="task-row"><label for="transfer-predict">${T('理想深度','Required depth')} (cm)</label><input id="transfer-predict" type="number" step="any" min="0" value="${esc(s.transferPrediction)}">${btn('predict-transfer','驗證預測','Verify prediction','primary')}${btn('reveal','揭示／隱藏結果','Reveal / hide results')}</div><p id="transfer-feedback" class="status" aria-live="polite"></p><div class="ledger" id="ledger"></div><div id="d-equation" class="equation"></div><p id="overflow" class="status"></p>`)}
     <section class="practice" id="practice"><div class="practice-heading"><div><span class="pill">${T('獨立練習','Independent practice')}</span><h2>${T('把理解用在新情況','Use your understanding in a new case')}</h2></div><span class="score" id="score"></span></div><div class="levels">${['foundation','application','challenge'].map((l,i)=>`<button data-level="${l}" class="${s.level===l?'active':''}">${[T('基礎概念','Foundation'),T('應用推理','Application'),T('遷移挑戰','Challenge')][i]}</button>`).join('')}</div><div id="question-content"></div></section></main><footer><span>S1 5.3 · Volume of Prisms</span><a href="../../../../index.html">${T('返回課程導航','Return to curriculum')}</a></footer>`;
+    ChapterFive.mount($('#app'),2,s.lang);
     $('#base-shape').value=s.b.shape;
     $$('.solid').forEach(e=>G.bind(e,()=>{syncCameras(e.id);update();}));
     renderQuestion();update();window.scrollTo(0,y);
@@ -73,18 +73,18 @@
     $('#comparison-conclusion').textContent=hide()?T('先比較，再揭示體積。','Compare before revealing the volumes.'):Math.abs(V-b.V)<1e-7?T('底面可以不同，B × h 相同，體積就相同。','The bases may differ: equal B × h means equal volume.'):V<b.V&&b.B>12?T('找到反例：B 的底面較大，體積卻較小，因為柱高也改變了。','Counterexample: B has a larger base but smaller volume because height also changed.'):T('同時比較底面積和柱高，不能只比較其中一項。','Compare base area and prism height together, not one alone.');
     const maxH=Math.max(20,b.V/4),maxB=80,px=B=>45+B/maxB*420,py=H=>145-H/maxH*120;
     const path=Array.from({length:77},(_,i)=>{const B=i+4;return`${i?'L':'M'}${px(B)},${py(b.V/B)}`;}).join(' ');
-    $('#inverse').innerHTML=`<path d="M45 15V145H475" fill="none" stroke="#52637a"/><path d="${path}" fill="none" stroke="#087a73" stroke-width="3"/><circle cx="${px(b.B)}" cy="${py(h)}" r="5" fill="#b83545"/><text x="465" y="170">B</text><text x="20" y="20">h</text><text x="65" y="25">V = ${f(b.V)} cm³ (${T('固定','fixed')})</text><text x="55" y="163">0</text><text x="440" y="163">80</text><text x="5" y="30">${f(maxH)}</text>`;
+    $('#inverse').innerHTML=`<path d="M45 15V145H475" fill="none" stroke="#52637a"/><path d="${path}" fill="none" stroke="#087a73" stroke-width="3"/><circle cx="${px(b.B)}" cy="${py(h)}" r="5" fill="#6851bc"/><text x="465" y="170">B</text><text x="20" y="20">h</text><text x="65" y="25">V = ${f(b.V)} cm³ (${T('固定','fixed')})</text><text x="55" y="163">0</text><text x="440" y="163">80</text><text x="5" y="30">${f(maxH)}</text>`;
     $('#b-samples').innerHTML=s.comparisons.length?table(['B (cm²)','h (cm)','V (cm³)'],s.comparisons.map(x=>[f(x.B),value(x.h),value(x.B*x.h)])):'';
   }
   function triangleDims(a,b,h,{unknown=false}={}){
     return [{a:[-a/2,h/2,-b/3],b:[a/2,-h/2,-b/3],text:`b=${f(a)} cm`,dy:30},
-      {a:[0,h/2,-b/3],b:[0,h/2,2*b/3],text:`t=${unknown?'?':f(b)} cm`,color:'#b83545',dx:-35,dash:true},
-      {a:[a/2,h/2,-b/3],b:[a/2,-h/2,-b/3],text:`h=${f(h)} cm`,color:'#6851bc',dx:35,dash:true}];
+      {a:[0,h/2,-b/3],b:[0,h/2,2*b/3],text:`t=${unknown?'?':f(b)} cm`,color:'#6851bc',dx:-35,dash:true},
+      {a:[a/2,h/2,-b/3],b:[a/2,-h/2,-b/3],text:`h=${f(h)} cm`,color:'#a7520e',dx:35,dash:true}];
   }
   function updateC(){const c=s.c,B=M.triangleArea(c.base,c.altitude),V=B*c.height,wrong=B*c.altitude;
     const dims=triangleDims(c.base,c.altitude,c.height).filter((d,i)=>!i||(i===1?c.showT:c.showH));
     const size=Math.min(c.base,c.altitude)*.12,z=-c.altitude/3,y=c.height/2;
-    G.draw($('#triangle'),[{model:M.prism(M.base('triangle',c.base,c.altitude),c.height)}],{extent:Math.max(10,c.base+c.altitude*.7,c.height+5),dimensions:dims,annotations:c.showT?[{path:[[size,y,z],[size,y,z+size],[0,y,z+size]],color:'#b83545'}]:[]});
+    G.draw($('#triangle'),[{model:M.prism(M.base('triangle',c.base,c.altitude),c.height)}],{extent:Math.max(10,c.base+c.altitude*.7,c.height+5),dimensions:dims,annotations:c.showT?[{path:[[size,y,z],[size,y,z+size],[0,y,z+size]],color:'#6851bc'}]:[]});
     $('#c-equation').innerHTML=`B = ${frac(1,2)} × ${f(c.base)} × <span class="legend-t">${f(c.altitude)}</span> = ${value(B,'cm²')}<br>V = B × <span class="legend-p">${f(c.height)}</span> = ${value(V,'cm³')}`;
     $('#mistake-result').innerHTML=c.mistake&&!hide()?`${T('錯式','Incorrect')}: B × t = ${f(wrong)} cm³. ${Math.abs(wrong-V)<1e-8?T('這次 t=h，答案巧合相同；改其中一條高再驗證。','Here t=h, so the answer coincides. Change just one height to test it.'):T('t 已用來計底面積；最後必須乘兩底面間的柱高 h。','t was already used for base area. The final factor must be the distance h between bases.')}`:'';
   }
@@ -206,7 +206,7 @@
   });
   document.addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b)return;
-    if(b.dataset.language){s.lang=b.dataset.language;s.error='';try{localStorage.setItem('mathLabLanguage',s.lang);}catch{}build();return;}
+    if(b.dataset.language){s.lang=b.dataset.language;s.error='';ChapterFive.save(s.lang);build();return;}
     if(b.dataset.panel){stop();s.panel=b.dataset.panel;s.error='';build();return;}
     if(b.dataset.level){s.level=b.dataset.level;newQuestion();return;}
     if(b.dataset.option){s.raw=b.dataset.option;s.result=null;renderQuestion();return;}

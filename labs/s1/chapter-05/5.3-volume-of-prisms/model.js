@@ -1,9 +1,14 @@
 /* Pure mathematics. Shared by rendering, questions and independent tests. */
 (function (root, factory) {
-  const api = factory();
+  const isNode=typeof module === 'object' && module.exports;
+  if(isNode){
+    require('../../../../assets/polygon-geometry.js');
+    require('../../../../assets/prism-model.js');
+  }
+  const api = factory(root.PolygonMath,root.PrismMath);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.VolumeModel = api;
-})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (polygon, prismMath) {
   'use strict';
   function positive(n, name = 'dimension') {
     if (!Number.isFinite(n) || n <= 0) throw new RangeError(name);
@@ -21,19 +26,13 @@
     }
     return [[-a/2,-b/2],[a/2,-b/2],[a/2,b/2],[-a/2,b/2]];
   }
-  function area(points) {
-    return Math.abs(points.reduce((s,p,i) => {
-      const q = points[(i+1)%points.length]; return s+p[0]*q[1]-q[0]*p[1];
-    },0))/2;
-  }
+  const area=polygon.area;
   function prism(points, h) {
     positive(h);
-    const low = points.map(([x,z]) => [x,0,z]);
-    const high = points.map(([x,z]) => [x,h,z]);
-    return { points, h, B: area(points), V: volume(area(points), h),
-      faces: [{p:low,role:'base'}, {p:high,role:'base'}, ...low.map((p,i)=>({
-        p:[p,low[(i+1)%low.length],high[(i+1)%low.length],high[i]],role:'side',index:i
-      }))] };
+    const model=prismMath.geometry(points,h);
+    return {points,h,B:model.B,V:model.V,faces:model.faces.map((p,i)=>({
+      p,role:i<2?'base':'side',index:i-2
+    }))};
   }
   function areaBase(shape, B) {
     const s = Math.sqrt(positive(B));

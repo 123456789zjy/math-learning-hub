@@ -1,2 +1,4 @@
 # Math Learning Hub design
 Use the existing navy, teal and light backgrounds, responsive controls, visible keyboard focus, and Chinese, English and bilingual labels. Draw geometry in SVG with equal horizontal and vertical coordinate scales. Encode meaning with labels and outlines as well as color.
+
+Chapter 5 shares a compact chapter navigation, current-section marker and previous/next links. Use teal for bases, blue for lateral faces, orange for perpendicular prism height h, purple for triangle altitude, ochre for added or cut regions, and red with text for errors. Distinguish measures through labels, right-angle marks or line styles as well. Reuse the mathLabLanguage preference with zh, en and bi. Interpret the legacy both value as bi. Translation should rerender the same mathematical state, including responses and progression.

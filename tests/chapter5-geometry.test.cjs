@@ -1,6 +1,7 @@
 const assert=require('node:assert/strict');
+require('../assets/polygon-geometry.js');
 require('../assets/prism-model.js');
-require('../labs/s1/chapter-05/5.1-polygons-and-areas/geometry.js');
+const V=require('../labs/s1/chapter-05/5.3-volume-of-prisms/model.js');
 const P=global.PrismMath,A=global.PolygonMath;
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,`${a} != ${b}`);
 const length=(p,q)=>Math.hypot(...p.map((v,i)=>v-q[i]));
@@ -46,6 +47,11 @@ for(let i=0;i<1200;i++){
  const b=2+8*rand(),d=2+5*rand(),h=1+10*rand(),s=rand()*8-4,p=P.base(kinds[i%kinds.length],b,d);
  for(const kind of ['triangle','parallelogram','trapezium'])near(A.area(A.simple(kind,b,h,d,s)),h*(kind==='triangle'?b/2:kind==='parallelogram'?b:(b+d)/2));
  const g=P.geometry(p,h,s),right=P.geometry(p,h),pyramid=P.geometry(p,h,s,'pyramid');
+ const volume=V.prism(p,h);
+ near(A.area(p),volume.B);near(A.area(p),right.B);
+ near(volume.V,A.area(p)*h);near(right.P,A.perimeter(p));
+ assert.deepEqual(volume.faces.map(face=>face.p),right.faces);
+ near(right.T,2*A.area(p)+A.perimeter(p)*h);
  for(const t of [0,.25,.5,.75,1]){
   const section=g.section(t);
   section.forEach((v,j)=>{near(v[0]-p[j][0],s*t);near(v[1],h*t);near(v[2],p[j][1]);});
@@ -58,7 +64,7 @@ for(let i=0;i<1200;i++){
   if(t===1){
    assert(net.flat().every(v=>Math.abs(v[2])<1e-6));
    assert(net[0].every(v=>v[1]<=1e-6)&&net[1].every(v=>v[1]>=h-1e-6));
-   near(Math.max(...net.slice(2).flat().map(v=>v[0])),g.P);
+   near(Math.max(...net.slice(2).flat().map(v=>v[0])),A.perimeter(p));
   }
  }
  near(length(g.rows[0][0],g.rows[1][0]),Math.hypot(h,s));
@@ -66,3 +72,8 @@ for(let i=0;i<1200;i++){
 }
 assert.equal(P.geometry(P.base('rectangle',5,7),3).bases.length,3);
 console.log('1200 seeded geometry and area question cases passed; five fold states per prism.');
+
+require('../assets/chapter-five.js');
+assert.equal(ChapterFive.normalize('both'),'bi');
+assert.equal(ChapterFive.normalize('bi'),'bi');
+assert.equal(ChapterFive.normalize('invalid'),'zh');

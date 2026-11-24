@@ -28,9 +28,6 @@
       for(const [index,face] of solid.model.faces.entries()){
         if(solid.exposed&&!solid.exposed[index])continue;
         const points=face.p.map(p=>p.map((v,i)=>v-center[i]+shift[i]));
-        // The prism model lists both bases in the same order and sides inward.
-        // Orient each face outward before deciding whether it faces the viewer.
-        if(face.role==='side'||face===solid.model.faces[1])points.reverse();
         if(!R.facesViewer(points,c))continue;
         faces.push({points,depth:R.depth(points,c),
           color:solid.color?shade(solid.color,index):(face.role==='base'?'#68bdb5':['#c1dcee','#c8bbed','#a5c7d7','#f2cc90'][face.index%4]),opacity:solid.opacity??1});
