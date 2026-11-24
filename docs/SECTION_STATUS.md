@@ -14,3 +14,5 @@
 5.3：[Blueprint](blueprints/S1_5_3_VOLUME_OF_PRISMS.md)、[驗證與限制](audits/S1_5_3_REDESIGN_VERIFICATION.md)。
 
 5.3使用既有路徑，故正式課程導航無須改連結；本次沒有更動既有導向正式網站的課程資料。先前S1 Chapter 1–4的未提交檔案和導航修改未納入本次提交，也沒有批量續作新章節。
+
+5.1、5.2 及 5.4 深度改造已有本地審查版。見[操作及數學驗證紀錄](audits/S1_CH05_DEEP_REDESIGN_QA.md)。正式站版本以 GitHub Pages 部署狀態為準。
