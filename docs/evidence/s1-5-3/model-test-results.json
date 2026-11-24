@@ -1,0 +1,26 @@
+{
+  "status": "PASS",
+  "numericAssertions": 12187,
+  "generatedQuestions": 3000,
+  "coverage": {
+    "foundation": {
+      "units": 237,
+      "layers": 231,
+      "compare": 279,
+      "same": 253
+    },
+    "application": {
+      "triangle": 220,
+      "trapezium": 199,
+      "height": 200,
+      "step": 199,
+      "base": 182
+    },
+    "challenge": {
+      "triangleHeight": 247,
+      "transfer": 257,
+      "roof": 254,
+      "design": 242
+    }
+  }
+}

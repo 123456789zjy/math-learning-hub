@@ -1,0 +1,26 @@
+[
+  {
+    "clipped": [],
+    "panel": "panel-a",
+    "scrollWidth": 768,
+    "width": 768
+  },
+  {
+    "clipped": [],
+    "panel": "panel-b",
+    "scrollWidth": 768,
+    "width": 768
+  },
+  {
+    "clipped": [],
+    "panel": "panel-c",
+    "scrollWidth": 768,
+    "width": 768
+  },
+  {
+    "clipped": [],
+    "panel": "panel-d",
+    "scrollWidth": 768,
+    "width": 768
+  }
+]

@@ -8,6 +8,7 @@ Read the relevant full school Notes and record source/version and missing figure
 Preserve existing useful interactions and unrelated work. Do not equate deployment,
 syntax checks or a working animation with educational completion.
 
-Current bounded work: document the Chapter 5 audit, then implement the separately
-requested 5.3 redesign. Keep that redesign reviewable locally; do not deploy it to
-production GitHub Pages without subsequent user authorization.
+The 2026-11-24 Chapter 5 audit is recorded in `docs/audits/` and the 5.3 redesign
+is review-only. See `docs/SECTION_STATUS.md` for evidence and remaining review.
+Do not deploy that redesign to production GitHub Pages without subsequent user
+authorization. Keep unrelated pending S1 Chapter 1–4 work separate.
