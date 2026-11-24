@@ -45,11 +45,12 @@
     $('#a-equation').innerHTML=s.reveal?`${B} × ${a.layers} = ${B*a.layers} cm³<br>V = B × h` : T('先預測，再揭示總數與公式。','Predict before revealing the total and formula.');
   }
   function updateA(){const a=s.a,solids=[];
-    for(let k=0;k<a.layers;k++)if(!a.isolate||(a.isolate>0?k===a.isolate-1:k!==-a.isolate-1))for(let i=0;i<a.length;i++)for(let j=0;j<a.width;j++){
+    const layerVisible=k=>k>=0&&k<a.layers&&(!a.isolate||(a.isolate>0?k===a.isolate-1:k!==-a.isolate-1));
+    for(let k=0;k<a.layers;k++)if(layerVisible(k))for(let i=0;i<a.length;i++)for(let j=0;j<a.width;j++){
       const points=M.base('rectangle',1,1).map(([x,z])=>[x+i-(a.length-1)/2,z+j-(a.width-1)/2]);
-      solids.push({model:M.prism(points,1),center:[0,a.layers/2,0],shift:[0,k,0],color:['#8ccbc4','#b9cce8','#c6b7e4','#e7c58f'][k%4]});
+      solids.push({model:M.prism(points,1),center:[0,a.layers/2,0],shift:[0,k,0],exposed:[!layerVisible(k-1),!layerVisible(k+1),j===0,i===a.length-1,j===a.width-1,i===0],color:['#8ccbc4','#b9cce8','#c6b7e4','#e7c58f'][k%4]});
     }
-    G.draw($('#stack'),solids,{extent:Math.max(8,a.length+a.width,a.layers+3)});
+    G.draw($('#stack'),solids,{extent:13});
     const select=$('#isolate'),old=select.value;
     if(select.options.length!==2*a.layers+1||select.options[0]?.text!==T('全部層','All layers'))select.innerHTML=`<option value="0">${T('全部層','All layers')}</option>`+Array.from({length:a.layers},(_,k)=>`<option value="${k+1}">${T(`只顯示第 ${k+1} 層`,`Show only layer ${k+1}`)}</option><option value="${-k-1}">${T(`隱藏第 ${k+1} 層`,`Hide layer ${k+1}`)}</option>`).join('');
     select.value=a.isolate;
@@ -76,13 +77,13 @@
     $('#b-samples').innerHTML=s.comparisons.length?table(['B (cm²)','h (cm)','V (cm³)'],s.comparisons.map(x=>[f(x.B),value(x.h),value(x.B*x.h)])):'';
   }
   function triangleDims(a,b,h,{unknown=false}={}){
-    return [{a:[-a/2,-h/2,-b/3],b:[a/2,-h/2,-b/3],text:`b=${f(a)} cm`,dy:30},
-      {a:[0,-h/2,-b/3],b:[0,-h/2,2*b/3],text:`t=${unknown?'?':f(b)} cm`,color:'#b83545',dx:-35,dash:true},
-      {a:[a/2,-h/2,-b/3],b:[a/2,h/2,-b/3],text:`h=${f(h)} cm`,color:'#6851bc',dx:35,dash:true}];
+    return [{a:[-a/2,h/2,-b/3],b:[a/2,-h/2,-b/3],text:`b=${f(a)} cm`,dy:30},
+      {a:[0,h/2,-b/3],b:[0,h/2,2*b/3],text:`t=${unknown?'?':f(b)} cm`,color:'#b83545',dx:-35,dash:true},
+      {a:[a/2,h/2,-b/3],b:[a/2,-h/2,-b/3],text:`h=${f(h)} cm`,color:'#6851bc',dx:35,dash:true}];
   }
   function updateC(){const c=s.c,B=M.triangleArea(c.base,c.altitude),V=B*c.height,wrong=B*c.altitude;
     const dims=triangleDims(c.base,c.altitude,c.height).filter((d,i)=>!i||(i===1?c.showT:c.showH));
-    const size=Math.min(c.base,c.altitude)*.12,z=-c.altitude/3,y=-c.height/2;
+    const size=Math.min(c.base,c.altitude)*.12,z=-c.altitude/3,y=c.height/2;
     G.draw($('#triangle'),[{model:M.prism(M.base('triangle',c.base,c.altitude),c.height)}],{extent:Math.max(10,c.base+c.altitude*.7,c.height+5),dimensions:dims,annotations:c.showT?[{path:[[size,y,z],[size,y,z+size],[0,y,z+size]],color:'#b83545'}]:[]});
     $('#c-equation').innerHTML=`B = ${frac(1,2)} × ${f(c.base)} × <span class="legend-t">${f(c.altitude)}</span> = ${value(B,'cm²')}<br>V = B × <span class="legend-p">${f(c.height)}</span> = ${value(V,'cm³')}`;
     $('#mistake-result').innerHTML=c.mistake&&!hide()?`${T('錯式','Incorrect')}: B × t = ${f(wrong)} cm³. ${Math.abs(wrong-V)<1e-8?T('這次 t=h，答案巧合相同；改其中一條高再驗證。','Here t=h, so the answer coincides. Change just one height to test it.'):T('t 已用來計底面積；最後必須乘兩底面間的柱高 h。','t was already used for base area. The final factor must be the distance h between bases.')}`:'';
@@ -113,7 +114,7 @@
   }
   function reset(p){stop();s[p]=copy(defaults[p]);s.error='';s.reveal=false;s.manualHide=false;
     if(p==='a'){s.prediction='';s.predResult=null;}if(p==='d'){s.transferPrediction='';s.transferResult=null;}
-    const views={a:['stack'],b:['reference','compare'],c:['triangle'],d:['source-tank','target-tank']}[p];views.forEach(id=>Object.assign(G.camera(id),{yaw:-.55,pitch:.42,zoom:1}));build();
+    const views={a:['stack'],b:['reference','compare'],c:['triangle'],d:['source-tank','target-tank']}[p];views.forEach(id=>G.resetView(id));build();
   }
   // All question wording derives from the current immutable mathematical question.
   function qText(q){const d=q.data;
@@ -210,7 +211,7 @@
     if(b.dataset.level){s.level=b.dataset.level;newQuestion();return;}
     if(b.dataset.option){s.raw=b.dataset.option;s.result=null;renderQuestion();return;}
     const action=b.dataset.action;
-    if(b.dataset.view){const c=G.camera(b.dataset.view);if(action==='home')Object.assign(c,{yaw:-.55,pitch:.42,zoom:1});else c.zoom=Math.max(.5,Math.min(2,c.zoom*(action==='in'?1.15:1/1.15)));syncCameras(b.dataset.view);update();return;}
+    if(b.dataset.view){const c=G.camera(b.dataset.view);if(action==='home')G.resetView(b.dataset.view);else c.zoom=Math.max(.5,Math.min(2,c.zoom*(action==='in'?1.15:1/1.15)));syncCameras(b.dataset.view);update();return;}
     if(action?.startsWith('reset-')){reset(action.slice(-1));return;}
     switch(action){
       case'reveal':if(s.panel==='a'||s.classroom)s.reveal=!s.reveal;else s.manualHide=!s.manualHide;update();break;

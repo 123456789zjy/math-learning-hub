@@ -12,3 +12,6 @@ The 2026-11-24 Chapter 5 audit is recorded in `docs/audits/` and the 5.3 redesig
 is review-only. See `docs/SECTION_STATUS.md` for evidence and remaining review.
 Do not deploy that redesign to production GitHub Pages without subsequent user
 authorization. Keep unrelated pending S1 Chapter 1–4 work separate.
+
+For 3D teaching models, follow [the geometry rendering standard](docs/GEOMETRY_RENDERING_STANDARD.md)
+and use `assets/geometry-renderer.js` for camera and projection math.

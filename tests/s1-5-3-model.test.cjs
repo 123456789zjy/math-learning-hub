@@ -2,6 +2,7 @@ const assert=require('node:assert/strict');
 const M=require('../labs/s1/chapter-05/5.3-volume-of-prisms/model.js');
 const vm=require('node:vm'),fs=require('node:fs');
 const context={window:{VolumeModel:M}};
+vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname,'../assets/geometry-renderer.js'),'utf8'),context);
 vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname,'../labs/s1/chapter-05/5.3-volume-of-prisms/geometry.js'),'utf8'),context);
 const rotate=context.window.VolumeGeometry.rotate;
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,`${a} != ${b}`);
@@ -25,6 +26,28 @@ for(const a of [1,3,8])for(const b of [1,2,8])for(const H of [1,5,12])for(const 
  const v=M.transfer(a,b,H,A,cap,t);check(v.left+v.received+v.overflow,v.initial);check(v.received,v.targetDepth*A);check(v.left,v.sourceDepth*a*b);assert(v.targetDepth<=cap&&v.targetDepth>=0);assert(v.overflow>=0);check(v.received,Math.min(a*b*H*t,A*cap));
 }
 for(const bad of [0,-1,NaN,Infinity]){assert.throws(()=>M.volume(bad,2));assert.throws(()=>M.height(60,bad));assert.throws(()=>M.base('triangle',bad,2));}
+const renderer=context.window.GeometryRenderer;
+const unitVector=(origin,axis,camera)=>{
+ const end=origin.map((coordinate,i)=>coordinate+Number(i===axis));
+ const start=renderer.project(origin,camera,380,240,25);
+ const finish=renderer.project(end,camera,380,240,25);
+ return [finish[0]-start[0],finish[1]-start[1]];
+};
+for(const size of [[1,1,1],[3,4,2],[4,4,4],[1,5,3],[6,1,2],[1,1,8],[6,6,1]]){
+ for(let axis=0;axis<3;axis++){
+  const iso=unitVector([0,0,0],axis,renderer.isometric);
+  check(Math.hypot(...iso),25*Math.sqrt(2/3));
+  if(axis===1)check(iso[0],0);
+  else check(Math.abs(iso[1]/iso[0]),Math.tan(Math.PI/6));
+  for(let angle=0;angle<16;angle++){
+   const camera={yaw:angle*.39,pitch:angle*.21,zoom:1.3};
+   const near=unitVector([0,0,0],axis,camera);
+   const far=unitVector(size,axis,camera);
+   check(near[0],far[0]);check(near[1],far[1]);
+   check(Math.hypot(...near),Math.hypot(...far));
+  }
+ }
+}
 for(let i=0;i<1000;i++){
  const camera={yaw:i*.039,pitch:i*.071},p=[3,4,5],q=rotate(p,camera);
  check(Math.hypot(...q),Math.hypot(...p));
