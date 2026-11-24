@@ -1,0 +1,27 @@
+# Math Learning Hub
+
+Before designing or changing any teaching Section, read and follow
+`docs/NOTES_TO_INTERACTIVE.md`. Its Blueprint and evidence requirements are
+mandatory. Notes establish curriculum scope; they are not a script to digitize.
+
+Read the relevant full school Notes and record source/version and missing figures.
+Preserve existing useful interactions and unrelated work. Do not equate deployment,
+syntax checks or a working animation with educational completion.
+
+The 2026-11-24 Chapter 5 audit is recorded in `docs/audits/` and the 5.3 redesign
+is review-only. See `docs/SECTION_STATUS.md` for evidence and remaining review.
+Do not deploy that redesign to production GitHub Pages without subsequent user
+authorization. Keep unrelated pending S1 Chapter 1–4 work separate.
+
+For 3D teaching models, follow [the geometry rendering standard](docs/GEOMETRY_RENDERING_STANDARD.md)
+and use `assets/geometry-renderer.js` for camera and projection math.
+
+Before changing any section, read the [product specification](docs/PRODUCT_SPEC.md),
+[design system](docs/DESIGN_SYSTEM.md), [lesson blueprint](docs/LESSON_BLUEPRINT.md),
+[QA checklist](docs/QA_CHECKLIST.md), and [roadmap](docs/ROADMAP.md), alongside
+the existing notes and geometry standards. Chapter 5 deployment requires manual
+acceptance of the integrated version before publishing.
+
+For assessment, read [the assessment design standard](docs/ASSESSMENT_DESIGN_STANDARD.md)
+and [the curriculum knowledge map](docs/CURRICULUM_KNOWLEDGE_MAP.md).
+Use separate mathematical and pedagogical checks before exposing generated items.
