@@ -107,3 +107,5 @@ Explore → Predict → Manipulate → Observe → Explain → Apply 是設計�
 狀態使用：待取證 → 已設計 → 開發中 → 待驗收 → 已驗收 → 已部署。舊進度中的「完成」只代表歷史記錄，不自動視為符合新門檻。
 
 Chapter sequences should connect each newly learned quantity with its next application. Use the reusable lesson blueprint for new sections, and record the distinction between model tests, browser regression and real classroom evidence.
+
+For independent assessment, first check the chapter knowledge map and assessment design standard. School Notes constrain taught methods, givens, notation and difficulty. Computational coordinates are private to the model.

@@ -61,7 +61,9 @@
   }
   function snapPoints(p){return p.flatMap((a,i)=>{const b=p[(i+1)%p.length];return [a,...[.25,.5,.75].map(t=>a.map((x,k)=>x+(b[k]-x)*t))];});}
   function draw(){
-    const svg=lab.querySelector('svg'),out=lab.querySelector('output'),response=lab.querySelector('#response');
+    const svg=lab.querySelector('.work > svg'),out=lab.querySelector('.work > output'),response=lab.querySelector('#response');
+    for(const el of [svg,out,lab.querySelector('#controls')])el.hidden=state.tab===5;
+    if(state.tab===5){ChapterAssessmentUI.mount(response,1,state.lang);return;}
     let art='',message='',box=[-6,-9,42,26];response.innerHTML='';
     if(state.tab===0){
       const p=points,check=M.classify(p),special=['curve','open','crossed'].includes(state.example);
@@ -99,15 +101,7 @@
         response.innerHTML=button('plus',T('加','Add'))+button('minus',T('減','Subtract'));
         if(show){const added=c.fills.reduce((n,p)=>n+M.area(p),0);message+=' · '+state.b*state.h+' − '+f(added)+' = '+f(M.area(c.outline))+' cm²';if(parts)message+=' · '+parts.map(p=>f(M.area(p))).join(' + ');}
       }
-      if(state.tab===5){
-        const prompts={identify:T('這是多邊形嗎？','Is this a polygon?'),height:T('哪一條是垂直高度？','Which is the perpendicular height?'),area:T('求圖形面積','Find the area'),inverse:T('面積是 '+f(M.area(c.outline))+' cm²，求高。','Area is '+f(M.area(c.outline))+' cm². Find the height.'),shaded:T('求陰影面積','Find shaded area'),cut:T('先選兩點作合法切割，再輸入面積。','Make a valid cut, then enter the area.'),strategy:T('先考慮分割或填補，再求面積。','Consider dissection or completion, then find the area.')};
-        message=prompts[q.type];
-        if(q.type==='height')art+=line([-2,0],[-2,q.h],'#bc3452','data-answer="vertical" stroke-width=".3"')+line([0,0],[-2,q.h],'#6551a8','data-answer="slant" stroke-width=".3"');
-        else if(q.type==='identify')response.innerHTML=button('yes',T('是','Yes'))+button('no',T('否','No'));
-        else response.innerHTML='<input id="answer" aria-label="'+T('答案','Answer')+'" type="number" step="any">'+button('check',T('提交','Submit'));
-        if(q.type==='area'||q.type==='inverse')art+=text([q.b/2,-.55],'b = '+q.b)+(q.type==='area'?text([q.a/2-2,q.h+.6],'a = '+q.a)+'<g>'+altitude(-2,q.h,q.b)+text([-2.6,q.h/2+.6],q.h+' cm')+'</g>':'');
-        if(c.fills)art+=text([q.b/2,-.6],q.b+' × '+q.h+' cm')+c.outline.map((p,i)=>text([p[0],p[1]-.25],'('+p.join(',')+')')).join('');
-      }
+
     }
     const [x,y,w,h]=box;svg.setAttribute('viewBox',[x+w*(1-1/state.zoom)/2,y+h*(1-1/state.zoom)/2,w/state.zoom,h/state.zoom].join(' '));
     svg.innerHTML='<g transform="translate(0 '+(2*y+h)+') scale(1 -1)">'+art.replace(/<text x="([^"]+)" y="([^"]+)"([^>]*)>/g,(_,x,y,a)=>'<text x="'+x+'" y="'+(-Number(y))+'" transform="scale(1 -1)"'+a+'>')+'</g>';

@@ -69,7 +69,9 @@
     draw();
   }
   function draw(){
-    const g=state.tab===5?quiz.g:model(),out=lab.querySelector('output'),ft=lab.querySelector('#face-tools'),answers=lab.querySelector('#answer-tools');
+    const g=model(),out=lab.querySelector('section > output'),ft=lab.querySelector('#face-tools'),answers=lab.querySelector('#answer-tools');
+    for(const element of [lab.querySelector('#views'),lab.querySelector('#params'),out,ft,lab.querySelector('#views').nextElementSibling])element.hidden=state.tab===5;
+    if(state.tab===5){ChapterAssessmentUI.mount(answers,surface?4:2,state.lang);return;}
     const extent=30;let info='', showFaces=false, options={extent};
     ft.innerHTML='';answers.innerHTML='';
     if(!surface){
@@ -126,16 +128,6 @@
       const value={base:g.T-g.B,open:g.T-g.B,perimeter:2*g.B+g.B*g.h,volume:g.V,edge:2*g.B+g.P*Math.hypot(g.h,3)}[mode];
       info=mode==='oblique'?T('斜柱的側面不全是高為 h 的長方形，所以不可直接用 Ph。','The side faces are not all rectangles of height h, so Ph does not apply.'):T('完整外表面','Full surface')+' '+f(g.T)+' cm² · '+(mode==='open'?T('實際覆蓋面積','Area to cover'):T('比較錯式','Compare wrong calculation'))+' '+f(value)+(mode==='volume'?' cm³':' cm²');
       if(mode==='open')info+=' · '+T('材料費','Material cost')+' $'+f(value*state.quantity*state.cost);
-    }
-    if(state.tab===5){
-      scene('main-view',g.faces,{extent,height:!surface&&quiz.type==='height'?g:null,section:!surface&&quiz.type==='section'?g.section(.55):null});showFaces=quiz.type==='bases';
-      const prompts={bases:T('選一組有效底面','Select a valid pair of bases'),name:T('底面有多少條邊？','How many sides does the base have?'),height:surface?T('已知總面積 '+f(g.T)+' cm²，求柱高。','Total surface area is '+f(g.T)+' cm². Find h.'):T('直接點選垂直柱高','Select perpendicular height on the model'),class:T('按數學性質分類','Classify by geometric properties'),section:T('平行截面與底面全等嗎？','Is the parallel section congruent to the base?'),definition:T('哪個條件定義稜柱？','Which condition defines a prism?'),face:T('求其中一個底面面積','Find the area of one base'),perimeter:T('求底面周界','Find base perimeter'),total:T('求總表面面積','Find total surface area'),cost:T('每 cm² $3.2，求包裝費','Find wrapping cost at $3.2 per cm²'),open:T('去掉一個底面後，求保留面的面積。','Remove one base. Find the remaining surface area.')};
-      info=prompts[quiz.type]+'<br>'+T('底面坐標','Base coordinates')+' '+g.p.map(p=>'('+p.map(f).join(', ')+')').join(' · ')+(surface&&quiz.type==='height'?'':' · h = '+g.h+' cm');
-      if(quiz.type==='bases')answers.innerHTML=button('validate',T('檢查','Check'));
-      else if(quiz.type==='class')answers.innerHTML=button('ans:regular',T('正稜柱','Regular'))+button('ans:right',T('非正的直稜柱','Right, non-regular'))+button('ans:oblique',T('斜稜柱','Oblique'));
-      else if(quiz.type==='section'||quiz.type==='definition')answers.innerHTML=quiz.type==='section'?button('ans:equal',T('全等','Congruent'))+button('ans:different',T('不全等','Not congruent')):button('ans:translation',T('沿固定向量平移底面','Translate a base by a fixed vector'))+button('ans:area',T('只需截面面積相等','Equal section areas alone'));
-      else if(!surface&&quiz.type==='height')answers.innerHTML=button('ans:height',T('橙色垂線','Orange perpendicular'))+button('ans:edge',T('紫色側棱','Purple lateral edge'));
-      else answers.innerHTML='<input id="answer" type="number" step="any" aria-label="'+T('答案','Answer')+'">'+button('grade',T('提交','Submit'));
     }
     if(showFaces)ft.innerHTML=g.faces.map((_,i)=>'<button data-face="'+i+'" aria-pressed="'+picked.has(i)+'">'+(i<2?'B'+(i+1):'S'+(i-1))+'</button>').join('');
     out.innerHTML=info+(message?'<br><strong>'+message+'</strong>':'');

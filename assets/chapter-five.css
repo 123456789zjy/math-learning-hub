@@ -18,3 +18,8 @@ body[data-lab] #views:has(svg:only-child){grid-template-columns:minmax(0,1fr)}
 @media(min-width:900px){#app .solid{max-height:380px}}
 .controls select,.controls label,.controls button{max-width:100%;min-width:0}
 .controls button{overflow-wrap:anywhere}
+.assessment-views{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px}
+.assessment-views svg{display:block;width:100%;max-height:310px;background:#f3f8fa}
+.assessment-views text{pointer-events:none;paint-order:stroke;stroke:#fff;stroke-width:3px}
+[hidden]{display:none!important}
+#response:has(.assessment-views),#answer-tools:has(.assessment-views){display:block}

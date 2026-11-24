@@ -116,78 +116,15 @@
     if(p==='a'){s.prediction='';s.predResult=null;}if(p==='d'){s.transferPrediction='';s.transferResult=null;}
     const views={a:['stack'],b:['reference','compare'],c:['triangle'],d:['source-tank','target-tank']}[p];views.forEach(id=>G.resetView(id));build();
   }
-  // All question wording derives from the current immutable mathematical question.
-  function qText(q){const d=q.data;
-    switch(q.type){
-      case'layers':return T(`每層有 ${d.a} × ${d.b} 粒單位立方體，共 ${d.h} 層。體積是多少？`,`Each layer has ${d.a} × ${d.b} unit cubes. There are ${d.h} layers. What is the volume?`);
-      case'units':return T('底面積用 cm²、柱高用 cm，體積應用哪個單位？','Base area is in cm² and prism height in cm. Which unit measures volume?');
-      case'compare':return T(`A：B=${d.B1} cm²、h=${d.h1} cm；B：B=${d.B2} cm²、h=${d.h2} cm。哪個體積較大？`,`A: B=${d.B1} cm², h=${d.h1} cm; B: B=${d.B2} cm², h=${d.h2} cm. Which has greater volume?`);
-      case'same':return T(`長方柱 A 與三角柱 B 的底面積都是 ${d.B} cm²，柱高都是 ${d.h} cm。比較體積。`,`Rectangular prism A and triangular prism B both have base area ${d.B} cm² and prism height ${d.h} cm. Compare their volumes.`);
-      case'triangle':return T(`三角底邊 b=${d.a} cm、垂直高 t=${d.b} cm，柱高 h=${d.h} cm。求體積。`,`Triangle base b=${d.a} cm, altitude t=${d.b} cm, prism height h=${d.h} cm. Find the volume.`);
-      case'trapezium':return T(`梯形底兩平行邊 ${d.a}、${d.top} cm，垂直高 ${d.b} cm，柱高 ${d.h} cm。求體積。`,`The trapezoidal base has parallel sides ${d.a}, ${d.top} cm and altitude ${d.b} cm. Prism height is ${d.h} cm. Find the volume.`);
-      case'step':return T(`長方形底 ${d.a} × ${d.b} cm，切去右上角 ${d.cut} × ${d.cutH} cm。柱高 ${d.h} cm。求體積。`,`From a ${d.a} × ${d.b} cm rectangular base, remove the top-right ${d.cut} × ${d.cutH} cm corner. Prism height is ${d.h} cm. Find the volume.`);
-      case'height':return T(`稜柱 V=${d.V} cm³，B=${d.B} cm²。求柱高。`,`A prism has V=${d.V} cm³ and B=${d.B} cm². Find prism height.`);
-      case'base':return T(`稜柱 V=${d.V} cm³，柱高 ${d.h} cm。求底面積。`,`A prism has V=${d.V} cm³ and height ${d.h} cm. Find base area.`);
-      case'triangleHeight':return T(`三角柱 V=${d.V} cm³，底邊 b=${d.a} cm，柱高 h=${d.h} cm。求三角形垂直高 t。`,`A triangular prism has V=${d.V} cm³, triangle base b=${d.a} cm and prism height h=${d.h} cm. Find triangle altitude t.`);
-      case'transfer':return T(`把 ${d.a} × ${d.b} × ${d.h} cm 的液體全部轉移至底面積 ${d.A} cm²、容量高 ${d.H} cm 的直柱容器。溢出多少 cm³？`,`Transfer all liquid of dimensions ${d.a} × ${d.b} × ${d.h} cm into a straight-sided container with base area ${d.A} cm² and capacity height ${d.H} cm. What volume spills?`);
-      case'roof':return T(`屋形底由長方形（闊 ${d.a} cm、高 ${d.wall} cm）及三角形（同底、垂直高 ${d.roof} cm）組成，柱高 ${d.h} cm。求體積。`,`A house-shaped base consists of a rectangle (width ${d.a} cm, height ${d.wall} cm) and a triangle (same base, altitude ${d.roof} cm). Prism height is ${d.h} cm. Find volume.`);
-      case'design':return T(`同體積設計：原長方柱 ${d.a} × ${d.b} × ${d.h} cm，新三角柱底面積 ${d.B} cm²。新柱高應是多少？`,`Equal-volume design: the original cuboid is ${d.a} × ${d.b} × ${d.h} cm. A new triangular prism has base area ${d.B} cm². Find its height.`);
-    }
-  }
-  const optionLabel=x=>({A:T('A 較大','A is larger'),B:T('B 較大','B is larger'),equal:T('體積相同','Equal volume'),unknown:T('無法判斷','Cannot determine')}[x]||String(x));
-  function explanation(q,hint=false){const d=q.data;
-    const lines={layers:`${d.a} × ${d.b} × ${d.h}`,units:'cm² × cm = cm³',compare:`${d.B1} × ${d.h1} ${d.B1*d.h1>d.B2*d.h2?'>':'='} ${d.B2} × ${d.h2}`,same:T('體積由底面積和柱高決定，不由底面外觀決定。','Volume depends on base area and prism height, not base appearance.'),triangle:`B = ½ × ${d.a} × ${d.b}; V = B × ${d.h}`,trapezium:`B = ½ × (${d.a} + ${d.top}) × ${d.b}; V = B × ${d.h}`,step:`B = ${d.a} × ${d.b} − ${d.cut} × ${d.cutH}; V = B × ${d.h}`,height:`h = V ÷ B = ${d.V} ÷ ${d.B}`,base:`B = V ÷ h = ${d.V} ÷ ${d.h}`,triangleHeight:`B = ${d.V} ÷ ${d.h}; t = 2B ÷ ${d.a}`,transfer:`V = ${d.a} × ${d.b} × ${d.h}; ${T('容量','capacity')} = ${d.A} × ${d.H}; ${T('溢出','spill')} = max(0, V − ${T('容量','capacity')})`,roof:`B = ${d.a} × ${d.wall} + ½ × ${d.a} × ${d.roof}; V = B × ${d.h}`,design:`V = ${d.a} × ${d.b} × ${d.h}; h = V ÷ ${d.B}`};
-    return lines[q.type]+(hint?'':` · ${T('答案','Answer')}: ${optionLabel(q.answer)} ${q.unit}`);
-  }
-  const diagnostics=()=>({missingDimension:T('少算了一個方向的單位數量；底長、底闊和層數都要計入。','One dimension is missing: include base length, base width and layers.'),layerCount:T('重新數層數，避免多算一層。','Recount the layers; avoid including an extra layer.'),missing:T('請先選擇或輸入答案。','Choose or enter an answer first.'),add:T('每層相同，應累加相同數量，即乘法，不是把層數與每層數量相加。','Equal layers repeat the same amount: multiply, rather than add layer count to cubes per layer.'),baseOnly:T('這只算了一層或底面積；還要乘柱高。','That counts one layer or base area only. Multiply by prism height.'),units:T('面積 × 長度是體積：cm² × cm = cm³。','Area × length gives volume: cm² × cm = cm³.'),largerBase:T('底面積較大不保證體積較大。請把各柱的 B 與 h 相乘比較；到「同體積」模組測試反例。','A larger base need not mean greater volume. Compare B × h for each prism; test a counterexample in the comparison module.'),shape:T('底面形狀不同，但相同 B 和 h 代表相同體積。','Different base shapes with equal B and h have equal volumes.'),half:T('三角形／梯形底面積須包含 ½，不能直接當長方形。','Triangle / trapezium base area needs the factor ½.'),twoHeights:T('三角形高 t 用來求底面積；最後應乘柱高 h。到「兩種高度」改一條高驗證。','Triangle altitude t gives base area; multiply by prism height h last. Change one height in the two-heights module.'),trapezium:T('梯形須用兩平行邊之和，乘垂直高，再乘 ½。','For a trapezium, use the sum of the parallel sides × perpendicular height × ½.'),cut:T('底面有缺口，先從外長方形減去缺角，再乘柱高。','Subtract the cut-out from the outer rectangle before multiplying by prism height.'),inverse:T('這是逆向求量：用已知體積除以另一個因數。','Work backwards: divide volume by the other known factor.'),halfInverse:T('由 B=½bt 求 t，需要先乘 2，再除以 b。','From B=½bt, multiply B by 2, then divide by b.'),capacity:T('先比較全部液體體積和接收容量。只有超過容量的部分才溢出。','Compare liquid volume with capacity. Only the excess spills.'),roof:T('屋頂是三角形，不能把整個底當成長方形。','The roof is triangular. The whole base is not a rectangle.'),conserveHeight:T('守恆的是體積，接收底面積改變後高度也會改變。','Volume is conserved; a changed base area changes the required height.'),reason:T('先辨認底面與所求量，再用圖和分步提示建立關係。','Identify the base and the unknown, then use the diagram and step-by-step hint.')});
-  function renderQuestion(){const q=s.q;
-    $('#question-content').innerHTML=`<div class="question-layout"><div class="question-figure">${svg('question-svg',T('本題幾何模型，尺寸見題幹','Question geometry; dimensions are stated in the question'))}</div><div><h3 class="question-title">${qText(q)}</h3>${q.mode==='mc'?`<div class="options">${q.options.map((o,i)=>`<button data-option="${esc(o.value)}" class="${String(s.raw)===String(o.value)?'selected':''}" aria-pressed="${String(s.raw)===String(o.value)}">${String.fromCharCode(65+i)}. ${optionLabel(o.value)}${q.unit?' '+q.unit:''}</button>`).join('')}</div>`:`<div class="answer"><label for="answer-input">${T('答案','Answer')}</label><input id="answer-input" type="number" step="any" value="${esc(s.raw)}"><b>${q.unit}</b></div>`}<div class="actions">${btn('check','檢查答案','Check answer','primary')}${btn('hint','分步提示','Step-by-step hint')}${btn('new','新題','New problem')}${btn('transfer-question','同概念新情境','Related transfer task')}</div></div></div><div id="practice-feedback" class="feedback" aria-live="polite"></div>`;
-    drawQuestion();renderFeedback();
-  }
-  function drawQuestion(){const q=s.q,d=q.data,svg=$('#question-svg');let points,h,dimensions=[],solids=[],extent=18;
-    if(['transfer','design'].includes(q.type)){
-      const source=M.base('rectangle',d.a,d.b),target=M.areaBase(q.type==='design'?'triangle':'rectangle',q.type==='design'?d.B:d.A);
-      const targetH=q.type==='design'?d.V/d.B:d.H,offset=(d.a+2*Math.sqrt(d.B||d.A))/2+3;
-      solids=[{model:M.prism(source,d.h),shift:[-offset,0,0],color:'#87cddd'}];
-      if(q.type==='design')solids.push({model:M.prism(target,targetH),shift:[offset,0,0]});
-      const wire=q.type==='transfer'?[{points:[...target.map(([x,z])=>[x+offset,-targetH/2,z]),...target.map(([x,z])=>[x+offset,targetH/2,z])]}]:[];
-      dimensions=[{a:[-offset,-d.h/2,0],b:[-offset,d.h/2,0],text:`${d.h} cm`,dx:-35},
-        {a:[offset,-targetH/2,0],b:[offset,targetH/2,0],text:q.type==='design'?'h = ?':`${d.H} cm`,dx:40}];
-      G.draw(svg,solids,{extent:Math.max(offset*3.5,d.h+targetH+5),dimensions,wire});return;
-    }else if(['compare','same'].includes(q.type)){
-      const B1=d.B1||d.B,B2=d.B2||d.B,H1=d.h1||d.h,H2=d.h2||d.h;
-      const shift=Math.max(Math.sqrt(B1),Math.sqrt(B2))*1.2;
-      solids=[{model:M.prism(M.areaBase('rectangle',B1),H1),shift:[-shift,0,0]},{model:M.prism(M.areaBase(q.type==='same'?'triangle':'rectangle',B2),H2),shift:[shift,0,0]}];extent=Math.max(shift*4,H1+H2);dimensions=[{a:[-shift,0,0],b:[-shift,0,0],text:'A',dy:85},{a:[shift,0,0],b:[shift,0,0],text:'B',dy:85}];
-    }else{
-      h=d.h||5;
-      if(['triangle','triangleHeight'].includes(q.type)){points=M.base('triangle',d.a,d.b);dimensions=triangleDims(d.a,d.b,h,{unknown:q.type==='triangleHeight'});}
-      else if(q.type==='trapezium')points=M.base('trapezium',d.a,d.b,d.top);
-      else if(q.type==='step')points=[[0,0],[d.a,0],[d.a,d.b-d.cutH],[d.a-d.cut,d.b-d.cutH],[d.a-d.cut,d.b],[0,d.b]].map(([x,z])=>[x-d.a/2,z-d.b/2]);
-      else if(q.type==='roof')points=[[-d.a/2,0],[d.a/2,0],[d.a/2,d.wall],[0,d.wall+d.roof],[-d.a/2,d.wall]].map(([x,z])=>[x,z-(d.wall+d.roof)/2]);
-      else points=M.base('rectangle',d.a||4,d.b||3);
-      solids=[{model:M.prism(points,h)}];extent=Math.max(12,h+5,...points.map(p=>Math.abs(p[0])+Math.abs(p[1])+5));
-      if(!dimensions.length)dimensions=[{a:[points[0][0],-h/2,points[0][1]],b:[points[0][0],h/2,points[0][1]],text:`h=${q.type==='height'?'?':f(h)} cm`,dx:-35}];
-    }
-    G.draw(svg,solids,{extent,dimensions});
-  }
-  function renderFeedback(){let text=T('先觀察圖形，再回答。數值最多顯示三位小數，計算使用完整精度。','Observe the diagram before answering. Values display up to three decimals; calculations use full precision.'),cls='feedback';
-    if(s.result){text=(s.result.correct?T('正確。','Correct.'):diagnostics()[s.result.code]||diagnostics().reason)+' '+(s.result.valid?explanation(s.q):'');cls+=' '+(s.result.correct?'good':'bad');}
-    if(s.hint)text+=` ${T('提示','Hint')} ${s.hint}: ${s.hint===1?T('先找底面形狀、底面積和柱高的角色。','Identify base shape, base area and prism height.'):explanation(s.q,true)}`;
-    $('#practice-feedback').textContent=text;$('#practice-feedback').className=cls;
-  }
-  function newQuestion(related=false){
-    const map={compare:'same',same:'compare',triangle:'triangleHeight',triangleHeight:'triangle',height:'design',base:'height',transfer:'design',design:'transfer',step:'roof',roof:'step',units:'layers',layers:'units',trapezium:'triangle'};
-    const forced=related?map[s.q.type]:undefined;
-    const levels={triangleHeight:'challenge',design:'challenge',transfer:'challenge',roof:'challenge',step:'application',triangle:'application',height:'application',same:'foundation',compare:'foundation',layers:'foundation',units:'foundation'};
-    if(forced)s.level=levels[forced];
-    const old=JSON.stringify(s.q);for(let i=0;i<10;i++){s.q=M.question(s.level,Math.random,forced);if(JSON.stringify(s.q)!==old)break;}
-    s.raw='';s.result=null;s.hint=0;s.answered=false;build();
+  function renderQuestion(){
+    $('#practice .levels').hidden=true;
+    $('#score').hidden=true;
+    ChapterAssessmentUI.mount($('#question-content'),3,s.lang);
   }
   document.addEventListener('input',e=>{
     const el=e.target;
     if(el.id==='predict')s.prediction=el.value;
     if(el.id==='transfer-predict')s.transferPrediction=el.value;
-    if(el.id==='answer-input'){s.raw=el.value;s.result=null;renderFeedback();}
     if(!el.dataset.param)return;
     const [p,k]=el.dataset.param.split('.'),v=Number(el.value),min=+el.min,max=+el.max,step=+el.step;
     if(el.value.trim()===''||!Number.isFinite(v)||v<min||v>max||Math.abs((v-min)/step-Math.round((v-min)/step))>1e-6){s.error=T('輸入超出範圍或步長；模型保留上一個合法值。','Value is outside its range or step; the model keeps the last valid value.');$('#input-error').textContent=s.error;return;}
@@ -208,8 +145,6 @@
     const b=e.target.closest('button');if(!b)return;
     if(b.dataset.language){s.lang=b.dataset.language;s.error='';ChapterFive.save(s.lang);build();return;}
     if(b.dataset.panel){stop();s.panel=b.dataset.panel;s.error='';build();return;}
-    if(b.dataset.level){s.level=b.dataset.level;newQuestion();return;}
-    if(b.dataset.option){s.raw=b.dataset.option;s.result=null;renderQuestion();return;}
     const action=b.dataset.action;
     if(b.dataset.view){const c=G.camera(b.dataset.view);if(action==='home')G.resetView(b.dataset.view);else c.zoom=Math.max(.5,Math.min(2,c.zoom*(action==='in'?1.15:1/1.15)));syncCameras(b.dataset.view);update();return;}
     if(action?.startsWith('reset-')){reset(action.slice(-1));return;}
@@ -232,13 +167,10 @@
       case'spin':if(spin){cancelAnimationFrame(spin);spin=null;}else{let prev;const frame=t=>{G.camera('triangle').yaw+=prev===undefined?0:Math.min(50,t-prev)*.0005;prev=t;update();spin=requestAnimationFrame(frame);};spin=requestAnimationFrame(frame);}break;
       case'pour':if(animation){stop();break;}if(s.d.progress>=100)s.d.progress=0;{const from=s.d.progress;animate(4500*(1-from/100),t=>{s.d.progress=Math.round((from+(100-from)*t)*10)/10;update();});}break;
       case'predict-transfer':if(s.transferPrediction.trim()===''||!Number.isFinite(+s.transferPrediction)){s.error=T('請先輸入預測。','Enter a prediction first.');update();break;}s.transferResult=Math.abs(+s.transferPrediction-transfer().initial/s.d.A)<.005;s.reveal=true;update();break;
-      case'check':s.result=M.check(s.q,s.raw);if(s.result.correct&&!s.answered){s.score++;s.answered=true;}renderFeedback();update();break;
-      case'hint':s.hint=Math.min(2,s.hint+1);renderFeedback();break;
-      case'new':newQuestion();break;
-      case'transfer-question':newQuestion(true);break;
+
     }
   });
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});window.addEventListener('pagehide',stop);
-  let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{update();drawQuestion();},100);});
-  s.q=M.question(s.level);build();
+  let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{update();},100);});
+  build();
 })();

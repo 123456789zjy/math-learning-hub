@@ -5,3 +5,6 @@ Source: school DOCX 1zdBkGtkWgLa3Y5Kyq10LFGGXmJ2QFab6, section 5.1. Terms, polyg
 - Composite area: choose boundary points, reject exterior chords, verify the sum of computed pieces. Fill the same outer rectangle and compare subtraction with addition of disjoint pieces.
 - Diagnostic contrast: wrong height, missing half, omitted parallel side, added cutout, perimeter and shear. Use the current geometry for the incorrect and correct calculations.
 - Transfer: geometric classification, height selection, numerical area, inverse dimensions, shaded area and independent dissection. Reveal feedback on submission.
+
+## Assessment scope and prerequisites
+The section rows in [Curriculum knowledge map](../CURRICULUM_KNOWLEDGE_MAP.md) define Required Prior Knowledge, Current Learning Objectives, Allowed Solution Methods, Out-of-scope Knowledge, Assessment Scope and Reference Notes for this blueprint. Apply those restrictions to independent practice and use internal coordinates only for construction and verification.

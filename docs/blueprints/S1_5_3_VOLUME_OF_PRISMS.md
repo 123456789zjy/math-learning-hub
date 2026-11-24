@@ -54,3 +54,6 @@ Foundation：層數、面積vs體積、同B同h異底形、B大不一定V大；A
 A：逐層與同體積比較、兩高分離能揭示關係；B/C：可改實際尺寸跨參數驗證；D：對比／錯式／診斷；E：獨立幾何面積、守恆、反比例、單位、邊界；F：結構不同的生成題；G：所有控制、停止／切換／重設／語言保持；H：390/768/1024/1440真瀏覽器。
 
 純模型測試與每難度至少1000題；檢查唯一正解、選項唯一、答案在選項、幾何與式同源、題幹及單位。每種題型固定種子覆蓋。保留命令結果及截圖，實際學生理解仍需課堂觀察，不能宣稱已證明學習成效。
+
+## Assessment scope and prerequisites
+The section rows in [Curriculum knowledge map](../CURRICULUM_KNOWLEDGE_MAP.md) define Required Prior Knowledge, Current Learning Objectives, Allowed Solution Methods, Out-of-scope Knowledge, Assessment Scope and Reference Notes for this blueprint. Apply those restrictions to independent practice and use internal coordinates only for construction and verification.

@@ -21,3 +21,7 @@ Before changing any section, read the [product specification](docs/PRODUCT_SPEC.
 [QA checklist](docs/QA_CHECKLIST.md), and [roadmap](docs/ROADMAP.md), alongside
 the existing notes and geometry standards. Chapter 5 deployment requires manual
 acceptance of the integrated version before publishing.
+
+For assessment, read [the assessment design standard](docs/ASSESSMENT_DESIGN_STANDARD.md)
+and [the curriculum knowledge map](docs/CURRICULUM_KNOWLEDGE_MAP.md).
+Use separate mathematical and pedagogical checks before exposing generated items.
