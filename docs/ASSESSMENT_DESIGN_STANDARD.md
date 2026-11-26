@@ -7,3 +7,9 @@
 5. Separate concept exploration, guided worked support and independent assessment. Reveal independent solutions after submission.
 6. Generate original questions at Notes depth. Missing dimensions and untaught formulae are invalid, including at Challenge level.
 7. Run seeded tests per template and review representative actual worked cases. Use a browser to verify rendered labels, openings, responsiveness, language and feedback. Teacher acceptance is separate from automated checks.
+
+For symbolic tasks, validate with an independent exact computation, such as a
+coefficient table against signed-term expansion. Accept equivalent variable and
+term orders. When the prompt requires a finished expansion, require the submitted
+form to be expanded and collected as well as algebraically equal. Scope validators
+remain separate from answer validators. Keep original reported cases as regressions.

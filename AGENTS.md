@@ -25,3 +25,7 @@ acceptance of the integrated version before publishing.
 For assessment, read [the assessment design standard](docs/ASSESSMENT_DESIGN_STANDARD.md)
 and [the curriculum knowledge map](docs/CURRICULUM_KNOWLEDGE_MAP.md).
 Use separate mathematical and pedagogical checks before exposing generated items.
+
+For all S1–S6 sections, apply the [direct manipulation standard](docs/INTERACTION_DESIGN_STANDARD.md)
+and [classroom mode standard](docs/CLASSROOM_MODE_STANDARD.md). Assess classroom
+interaction cost and validate mathematics independently of answer generation.

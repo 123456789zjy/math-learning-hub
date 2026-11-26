@@ -5,10 +5,11 @@
   if(lang==='both')lang='bi';
   let tab=0, mono=A.term(-4,2,3), terms=[A.term(-1,1),A.term(8),A.term(1,2,2),A.term(6,0,1)];
   let classifier=Q.generate('monomial'), category=null, selected=0, degreeGuess=null;
-  let axis='x',dir=1,arrangement=terms.slice(),orderChecked=false,moveFrom=null;
-  let values={x:-2,y:1}, evalTerms=[A.term(2,2),A.term(-1,1,1),A.term(3)], prediction=null, step=0;
+  let axis='x',dir=1,arrangement=terms.slice(),showOrder=false,moveFrom=null;
+  let values={x:-2,y:1}, evalTerms=[A.term(2,2),A.term(-1,1,1),A.term(3)], showValue=true;
   let level=0,q=Q.generate('monomial'),response=null,draft=A.term(1,1,1), checked=false,hint=false;
-  let dragging=null;
+  let monoFocus=null;
+  const undo=[], redo=[];
   const T=(z,e)=>lang==='bi'?z+' / '+e:lang==='en'?e:z;
   const L=pair=>T(...pair);
   const button=(action,label,active=false)=>'<button type="button" data-action="'+action+'" aria-pressed="'+active+'">'+label+'</button>';
@@ -36,7 +37,7 @@
       ' · <b>'+T('次數','Degree')+'</b> '+(indices.length>1?indices.join(' + ')+' = ':'')+A.degree(t)+'</div>';
   }
   function cards(ts,key,ids,active=[],labels=[],drag=false){
-    return '<div class="cards">'+ids.map((id,i)=>'<button type="button" class="card '+(drag?'drag':'')+'" data-action="'+key+':'+i+'" '+(drag?'draggable="true" data-drag="'+key+':'+i+'"':'')+' aria-pressed="'+active.includes(i)+'">'+A.display(ts[id],true)+
+    return '<div class="cards">'+ids.map((id,i)=>'<button type="button" class="card '+(drag?'drag':'')+'" data-action="'+key+':'+i+'" '+(drag?'data-object="'+key+':'+i+'" data-receiver="'+key+':'+i+'"':'')+' aria-pressed="'+active.includes(i)+'">'+A.display(ts[id],true)+
       (labels.length?' <small class="tag"> · '+T('次數','Degree')+' '+labels[id]+'</small>':'')+'</button>').join('')+'</div>';
   }
   const ids=ts=>ts.map((_,i)=>i);
@@ -50,11 +51,20 @@
     return stage(A.expression(list))+note(T('拖動卡片，或點選要移動的卡片，再點目標位置。','Drag a card, or select a card and then its destination.'))+
       cards(list,key,order,moving===null?[]:[moving],[],true)+stage(A.expression(order.map(i=>list[i])));
   }
+  function inspectMonomial(){
+    const coefficient=(mono.n<0||Math.abs(mono.n)!==mono.d||!mono.x&&!mono.y)?A.number(mono.n,mono.d):
+      '<span class="tag">1</span>';
+    const parts=button('part:coefficient',coefficient,monoFocus==='coefficient')+
+      ['x','y'].filter(k=>mono[k]).map(k=>button('part:'+k,'<i>'+k+'</i>'+(mono[k]>1?'<sup>'+mono[k]+'</sup>':''),monoFocus===k)).join('');
+    const details=monoFocus==='coefficient'?T('係數包括正負號。','The coefficient includes its sign.'):
+      monoFocus?monoFocus+' · '+T('指數','Index')+' = '+mono[monoFocus]:'';
+    return stage('<span class="monomial-parts">'+parts+'</span>')+termDetails(mono)+(details?note(details):'');
+  }
   function guided(){
-    if(tab===0)return stage(A.display(mono))+fields('mono',mono)+termDetails(mono)+note(T('先只改係數：次數變了嗎？再只改一個指數。','Change only the coefficient first. Does the degree change? Then change just one index.'));
-    if(tab===1)return stage('<span class="drag" draggable="true" data-drag="class" tabindex="0">'+Q.classification(classifier,category!==null)+'</span>')+
+    if(tab===0)return inspectMonomial()+fields('mono',mono)+row(button('reset-mono',T('重設','Reset')))+note(T('先只改係數：次數變了嗎？再只改一個指數。','Change only the coefficient first. Does the degree change? Then change just one index.'));
+    if(tab===1)return stage('<span class="drag" data-object="class" tabindex="0">'+Q.classification(classifier,category!==null)+'</span>')+
       note(T('將算式拖到分類，或直接按分類按鈕。','Drag the expression to a category, or press a category button.'))+
-      '<div class="row">'+[true,false].map((c,i)=>'<div class="target" data-drop-class="'+c+'">'+button('category:'+c,i?T('非單項式','Not a monomial'):T('單項式','Monomial'),category===c)+'</div>').join('')+'</div>'+
+      '<div class="row">'+[true,false].map((c,i)=>'<div class="target" data-receiver="category:'+c+'">'+button('category:'+c,i?T('非單項式','Not a monomial'):T('單項式','Monomial'),category===c)+'</div>').join('')+'</div>'+
       (category!==null?out(L(classifier.explain),category===classifier.answer):'')+
       row(button('new-class',T('下一個算式','New expression')));
     if(tab===2)return stage(A.expression(terms))+cards(terms,'inspect',ids(terms),[selected],[],true)+termDetails(terms[selected])+
@@ -67,22 +77,26 @@
     if(tab===3){
       const orderOK=A.ordered(arrangement,axis,dir);
       return row(picker('axis',T('指定變數','Chosen variable'),axis,[['x','x'],['y','y']])+picker('dir',T('方向','Direction'),dir,[[1,T('升冪','Ascending powers')],[-1,T('降冪','Descending powers')]]))+
-        orderControls('lesson')+row(button('check-order',T('提交排列','Check order'))+button('reset-order',T('還原原式','Restore original')))+
-        (orderChecked?out(T('目前各項的指定指數：','Current selected indices: ')+arrangement.map(t=>t[axis]).join(', ')+
-          '<br>'+T('一種正確排列','One valid arrangement')+' <span class="math">'+A.expression(terms.slice().sort((a,b)=>dir*(a[axis]-b[axis])))+'</span><br>'+
+        orderControls('lesson')+row(button('show-order',showOrder?T('隱藏參考','Hide reference'):T('顯示參考','Show reference'))+
+          button('undo-order',T('復原','Undo'))+button('redo-order',T('重做','Redo'))+button('reset-order',T('還原原式','Restore original')))+
+        out((orderOK?T('排列正確。','Correct order.'):T('排列尚未符合方向。','The order does not yet match the direction.'))+' '+T('指定指數 ','Selected indices ')+arrangement.map(t=>t[axis]).join(', '),orderOK)+
+        (showOrder?note(T('一種正確排列','One valid arrangement')+' <span class="math">'+A.expression(terms.slice().sort((a,b)=>dir*(a[axis]-b[axis])))+'</span><br>'+
           T('當 x = −2、y = 1，兩式的值均為 ','At x = −2, y = 1 both expressions give ')+A.number(A.evaluate(terms,{x:-2,y:1}))+'. '+
-          T('這是一組數值的檢查。重排前後的帶符號項完全相同，因此對所有代入值都相等。','This checks one pair of values. The same signed terms are added in both orders, which gives equality for all inputs.'),orderOK):'');
+          T('這是一組數值的檢查。重排前後的帶符號項完全相同，因此對所有代入值都相等。','This checks one pair of values. The same signed terms are added in both orders, which gives equality for all inputs.')):'');
     }
-    return stage(A.expression(evalTerms))+row(['x','y'].map(k=>picker('value-'+k,k,values[k],choices(...range(-3,3)))).join(''))+
+    return stage(A.expression(evalTerms))+row(['x','y'].map(k=>'<label class="range-row">'+k+
+      '<input type="range" min="-3" max="3" value="'+values[k]+'" data-value-axis="'+k+'"><span data-value-read="'+k+'">'+A.number(values[k])+'</span></label>').join(''))+
+      '<div class="stage math" data-substitution>'+A.expression(evalTerms,values)+'</div>'+
+      '<div data-eval-result>'+evaluationResult()+'</div>'+
+      row(button('show-value',showValue?T('隱藏結果','Hide result'):T('顯示結果','Show result'))+
+        button('reset-eval',T('重設','Reset')))+
       cards(evalTerms,'eval-term',ids(evalTerms),[evalSelected])+fields('eval',evalTerms[evalSelected])+
-      '<div class="info">'+T('先預測所選項的值。','Predict the sign of the selected term.')+
-      row([[-1,T('負數','Negative')],[0,T('零','Zero')],[1,T('正數','Positive')]].map(([n,label])=>button('predict:'+n,label,prediction===n)).join(''))+'</div>'+
-      (prediction===null?'':out(T('所選項代入後','Selected term after substitution')+' <span class="math">'+A.display(evalTerms[evalSelected],false,values)+'</span> = '+
-        exact([evalTerms[evalSelected]],values),prediction===Math.sign(A.value(evalTerms[evalSelected],values)))+
-        row(button('next-step',step>=evalTerms.length+1?T('隱藏步驟','Hide steps'):T('揭示下一步','Reveal next step'))))+
-      (step>0?stage(A.expression(evalTerms,values)):'')+
-      (step>1?'<ol>'+evalTerms.slice(0,step-1).map(t=>'<li class="math">'+A.display(t,false,values)+' = '+exact([t],values)+'</li>').join('')+'</ol>':'')+
-      (step>=evalTerms.length+1?stage(T('多項式的值','Polynomial value')+' = '+exact(evalTerms,values)):'');
+      (!showValue?note(T('可先預測所選項的值是正、負還是零，然後顯示結果。','Predict the sign of the selected term before showing the result.')):'');
+  }
+  function evaluationResult(){
+    if(!showValue)return '';
+    return stage(T('多項式的值','Polynomial value')+' = '+exact(evalTerms,values))+
+      note(T('所選項','Selected term')+' <span class="math">'+A.display(evalTerms[evalSelected],false,values)+' = '+exact([evalTerms[evalSelected]],values)+'</span>');
   }
   let evalSelected=0;
   const difficulty=[['基礎','Foundation'],['應用','Application'],['挑戰','Challenge']];
@@ -121,6 +135,7 @@
     document.documentElement.lang=lang==='en'?'en':'zh-Hant';
     root.innerHTML='<header><div><a href="../../../../index.html">Math Learning Hub</a><h1>S1 6.1 · '+T('多項式','Polynomials')+'</h1></div>'+
       '<div class="row">'+['zh','en','bi'].map((k,i)=>button('language:'+k,['繁中','English','中英'][i],lang===k)).join('')+'</div></header>'+
+      '<nav class="lab-nav"><a href="../6.2-addition-and-subtraction/">6.2 '+T('加減','Add and subtract')+'</a> <a href="../6.3-multiplication/">6.3 '+T('乘法','Multiply')+'</a> <a href="../review/">'+T('全章練習','Chapter review')+'</a></nav>'+
       '<nav aria-label="'+T('互動模組','Lab modules')+'">'+modules.map((m,i)=>button('tab:'+i,L(m),i===tab)).join('')+'</nav>'+
       panel(modules[tab],tab===5?quiz():guided());
     const input=root.querySelector('[data-field="answer"]');
@@ -136,31 +151,27 @@
   function shift(list,from,to){list.splice(to,0,list.splice(from,1)[0]);}
   function move(key,from,to){
     const list=key==='move'?arrangement:key==='qmove'?response:terms;
+    if(key==='move'&&from!==to){undo.push(arrangement.slice());redo.length=0;}
     shift(list,from,to);
-    if(key==='inspect'){selected=to; arrangement=terms.slice(); degreeGuess=null;}
-    checked=false; orderChecked=false; moveFrom=null;
+    if(key==='inspect'){selected=to; undo.length=redo.length=0; arrangement=terms.slice(); degreeGuess=null;}
+    checked=false; showOrder=false; moveFrom=null;
   }
-  root.addEventListener('dragstart',e=>{
-    const el=e.target.closest('[data-drag]');
-    if(!el)return;
-    dragging=el.dataset.drag;
-    e.dataTransfer.setData('text/plain',dragging);
+  AlgebraDrag.connect(root,{
+    target:(from,to)=>from!==to&&(from==='class'?to.startsWith('category:'):from.split(':')[0]===to.split(':')[0]),
+    drop:(from,to)=>{
+      const [key,i]=from.split(':'),[destination,j]=to.split(':');
+      if(key==='class'&&destination==='category'){category=j==='true';render();}
+      if(key===destination&&i!==j){move(key,+i,+j);render();}
+    }
   });
-  root.addEventListener('dragover',e=>{
-    if(dragging&&e.target.closest('[data-drag],[data-drop-class]'))e.preventDefault();
-  });
-  root.addEventListener('drop',e=>{
-    const target=e.target.closest('[data-drag],[data-drop-class]');
-    if(!dragging||!target)return;
-    e.preventDefault();
-    const [key,i]=dragging.split(':');
-    const [destination,j]=(target.dataset.drag||'').split(':');
-    if(key==='class'&&target.dataset.dropClass) category=target.dataset.dropClass==='true';
-    if(key===destination&&i!==undefined&&j!==undefined)move(key,+i,+j);
-    dragging=null;render();
-  });
-  root.addEventListener('dragend',()=>{dragging=null;});
   root.addEventListener('input',e=>{
+    const axis=e.target.dataset.valueAxis;
+    if(axis){
+      values[axis]=Number(e.target.value);
+      root.querySelector('[data-value-read="'+axis+'"]').textContent=A.number(values[axis]);
+      root.querySelector('[data-substitution]').innerHTML=A.expression(evalTerms,values);
+      root.querySelector('[data-eval-result]').innerHTML=evaluationResult();
+    }
     if(e.target.dataset.field==='answer'){
       response=e.target.value;
       checked=false;
@@ -172,17 +183,16 @@
     if(!key||key==='answer')return;
     const raw=e.target.value,v=+raw;
     const [group,param]=key.split('-');
-    if(group==='value'){values[param]=v; prediction=null;step=0;}
-    else if(['mono','eval','draft'].includes(group)){
+    if(['mono','eval','draft'].includes(group)){
       const term=group==='mono'?mono:group==='eval'?evalTerms[evalSelected]:draft;
       if(param==='sign')term.n=Math.abs(term.n)*v;
       else if(param==='num')term.n=Math.sign(term.n)*v;
       else if(param==='den')term.d=v;
       else if(group!=='eval'||!evalTerms.some(t=>t!==term&&t[param]===v&&t[param==='x'?'y':'x']===term[param==='x'?'y':'x']))term[param]=v;
-      prediction=null;step=0;checked=false;
+      checked=false;
     }
-    else if(key==='axis'){axis=raw;orderChecked=false;}
-    else if(key==='dir'){dir=v;orderChecked=false;}
+    else if(key==='axis'){axis=raw;showOrder=false;}
+    else if(key==='dir'){dir=v;showOrder=false;}
     else if(key==='level'){level=v;newQuestion();}
     else if(key==='type')newQuestion(raw);
     render('[data-field="'+key+'"]');
@@ -200,20 +210,24 @@
       const options=range(0,3).flatMap(x=>range(0,3).map(y=>A.term(x%2?-3:3,x,y)));
       const available=options.filter(t=>!terms.some(old=>A.signature(old)===A.signature(t)));
       terms.push(available[Math.floor(Math.random()*available.length)]);
-      selected=terms.length-1; arrangement=terms.slice(); degreeGuess=null;orderChecked=false;
+      selected=terms.length-1; undo.length=redo.length=0; arrangement=terms.slice(); degreeGuess=null;showOrder=false;
     }
-    if(action==='remove'&&terms.length>1){terms.splice(selected,1);selected=Math.min(selected,terms.length-1);arrangement=terms.slice();degreeGuess=null;orderChecked=false;}
+    if(action==='remove'&&terms.length>1){terms.splice(selected,1);selected=Math.min(selected,terms.length-1);undo.length=redo.length=0;arrangement=terms.slice();degreeGuess=null;showOrder=false;}
     if(action==='earlier'&&selected>0)move('inspect',selected,selected-1);
     if(action==='later'&&selected<terms.length-1)move('inspect',selected,selected+1);
     if(action==='degree')degreeGuess=A.degree(terms[selected])===A.polynomialDegree(terms);
     if(action==='move'||action==='qmove'){
       if(moveFrom?.key===action){move(action,moveFrom.index,i);}else moveFrom={key:action,index:i};
     }
-    if(action==='check-order')orderChecked=true;
-    if(action==='reset-order'){arrangement=terms.slice();orderChecked=false;moveFrom=null;}
-    if(action==='eval-term'){evalSelected=i;prediction=null;step=0;}
-    if(action==='predict'){prediction=i;step=0;}
-    if(action==='next-step')step=(step+1)%(evalTerms.length+2);
+    if(action==='show-order')showOrder=!showOrder;
+    if(action==='undo-order'&&undo.length){redo.push(arrangement);arrangement=undo.pop();}
+    if(action==='redo-order'&&redo.length){undo.push(arrangement);arrangement=redo.pop();}
+    if(action==='reset-order'){arrangement=terms.slice();undo.length=redo.length=0;showOrder=false;moveFrom=null;}
+    if(action==='eval-term')evalSelected=i;
+    if(action==='show-value')showValue=!showValue;
+    if(action==='reset-eval'){values={x:-2,y:1};evalTerms=[A.term(2,2),A.term(-1,1,1),A.term(3)];evalSelected=0;}
+    if(action==='reset-mono'){mono=A.term(-4,2,3);monoFocus=null;}
+    if(action==='part')monoFocus=arg;
     if(action==='answer'){response=arg==='true';checked=false;}
     if(action==='pick'){response=q.type==='diagnose'?[i]:response.includes(i)?response.filter(n=>n!==i):response.concat(i);checked=false;}
     if(action==='new-q')newQuestion(q.type);

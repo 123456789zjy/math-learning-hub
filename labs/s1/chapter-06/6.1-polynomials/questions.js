@@ -131,7 +131,9 @@
     if(q.mode==='select') return response.length===q.answer.length && q.answer.every(i=>response.includes(i));
     if(q.mode==='number'){
       const match=typeof response==='string' && /^([+-]?\d{1,8})(?:\/(\d{1,8}))?$/.exec(response.trim().replace(/−/g,'-'));
-      return !!match && Math.abs(Number(match[1])/Number(match[2]??1)-q.answer)<1e-9;
+      if(!match||Number(match[2]??1)===0)return false;
+      const [n,d]=q.type==='coefficient'?[q.terms[q.highlight].n,q.terms[q.highlight].d]:[q.answer,1];
+      return BigInt(match[1])*BigInt(d)===BigInt(n)*BigInt(match[2]??1);
     }
     return response===q.answer;
   }

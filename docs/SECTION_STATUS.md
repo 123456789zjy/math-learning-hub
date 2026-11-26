@@ -20,3 +20,5 @@
 Chapter 5 整合版已完成跨節模型接線及代表性瀏覽器回歸，待人工驗收。見[整合 QA 紀錄](audits/S1_CH05_INTEGRATION_QA.md)。
 
 - S1 6.1 Polynomials — teacher review. See [design blueprint](blueprints/S1_6_1_POLYNOMIALS.md) and [QA evidence](audits/S1_6_1_QA.md).
+
+- S1 Chapter 6 classroom upgrade — 6.1–6.3 and chapter review available locally for teacher acceptance. See [mathematics and classroom QA](audits/S1_6_DIRECT_QA.md).
