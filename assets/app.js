@@ -26,6 +26,7 @@
                       ? `<a class="section-row section-live" href="${url}"><span>${sectionCode}</span><b>${section}</b><em>互動程式 ↗</em></a>`
                       : `<div class="section-row"><span>${sectionCode}</span><b>${section}</b><em>準備中</em></div>`;
                   }).join('')}
+                  ${ch[4] ? `<a class="section-row section-live" href="${resourceUrl(ch[4])}"><span>複習</span><b>全章練習</b><em>↗</em></a>` : ''}
                 </div>
               </details>`).join('')}
           </div>
@@ -146,7 +147,7 @@
           const url = sectionUrl(ch, sectionIndex);
           const content = `<b>${index + 1}.${sectionIndex + 1}</b>${p}${url ? '<em>↗</em>' : ''}`;
           return url ? `<a class="knowledge-link" href="${url}">${content}</a>` : `<span>${content}</span>`;
-        }).join('')}</div>
+        }).join('')}${ch[4] ? `<a class="knowledge-link" href="${resourceUrl(ch[4])}">全章練習<em>↗</em></a>` : ''}</div>
         ${liveCount ? '<p class="coming-copy">點擊已上線的知識點進入互動程式</p>' : '<p class="coming-copy">互動內容將逐步加入</p>'}
       </div>
     </article>`;
@@ -156,10 +157,14 @@
     return value.replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
   }
 
+  function resourceUrl(url) {
+    return document.body.classList.contains('form-page') && url.startsWith('labs/') ? '../' + url : url;
+  }
+
   function sectionUrl(chapter, sectionIndex) {
     const resources = chapter[3];
-    if (Array.isArray(resources)) return resources[sectionIndex] || '';
-    return sectionIndex === 0 ? (resources || '') : '';
+    if (Array.isArray(resources)) return resourceUrl(resources[sectionIndex] || '');
+    return sectionIndex === 0 ? resourceUrl(resources || '') : '';
   }
 
   function resourceCount(chapter) {

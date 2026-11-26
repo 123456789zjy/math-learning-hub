@@ -1,0 +1,31 @@
+[data-object]{touch-action:none;cursor:grab;user-select:none}
+.drag-source{opacity:.35}
+.drag-ghost{pointer-events:none;position:fixed;z-index:10;transform:translate(9px,-50%);padding:.2rem .55rem;border:1px solid var(--lab-accent);border-radius:var(--lab-control-radius);background:var(--lab-paper);box-shadow:0 3px 12px #17354436}
+.drop-active{outline:3px solid var(--lab-accent);outline-offset:2px}
+.algebra-tray{background:var(--lab-workspace);padding:.8rem;border:1px solid var(--lab-border);border-radius:12px;margin:.75rem 0}
+.algebra-tray .stage{margin:0;padding:.3rem}
+.algebra-tray [data-object]{min-height:var(--lab-touch-target)}
+.product-grid{display:grid;gap:.35rem;grid-template-columns:repeat(var(--cols),minmax(0,1fr));max-width:35rem;margin:.75rem 0;align-items:stretch}
+.product-grid button{overflow-wrap:anywhere;min-width:0;padding:.3rem}
+.product-grid .axis{background:#ddf2f0;font-weight:400}
+.product-grid .cell:not([aria-pressed=true]){border-style:dashed}
+.algebra-figure{width:min(100%, 37rem);display:block;margin:.5rem 0}
+.algebra-figure .split{touch-action:none;cursor:ew-resize}
+.algebra-figure .split:focus-visible{outline:none;stroke:var(--lab-focus)}
+.algebra-result{padding:.3rem .65rem;background:var(--lab-metric);border-left:3px solid var(--lab-accent);border-radius:.15rem;min-height:2rem}
+.algebra-answer{width:min(100%,32rem)}
+.algebra-signed{display:inline-flex;align-items:center;gap:.15rem;flex-wrap:wrap}
+.range-row{display:grid;grid-template-columns:auto minmax(120px,240px) 2.5ch;gap:.6rem;align-items:center}
+.range-row input{width:100%;padding:0}
+@media(max-width:500px){.product-grid{gap:.18rem}.product-grid button{font-size:.98rem}}
+
+.monomial-parts{display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:.08em}
+.monomial-parts button{font:inherit;padding:0 .18em;background:transparent;border-color:transparent}
+.monomial-parts button:hover,.monomial-parts button[aria-pressed=true]{background:#cdebe5;color:#153c42;border-color:#76aaa2}
+
+.term-card{min-width:3.2rem;padding:.35rem .7rem}
+.term-card[aria-pressed=true]{background:var(--lab-selected);color:var(--lab-ink);border-color:var(--lab-focus)}
+.drag-ghost.term-card{line-height:1.45;padding:.35rem .7rem}
+.range-row{grid-template-columns:minmax(1ch,auto) minmax(70px,1fr) 2.5ch;min-width:0;width:min(100%,340px)}
+.range-row input{min-width:0}
+.math-input{font-size:var(--lab-math);min-width:0}

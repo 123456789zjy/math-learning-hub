@@ -36,7 +36,7 @@
     return '<figure style="margin:0"><svg viewBox="0 0 480 320" role="img" aria-label="'+caption+'">'+body+'</svg></figure>';
   }
   const poly=(points,attributes)=>'<polygon points="'+points.map(v=>v.slice(0,2).join(',')).join(' ')+'" '+attributes+'/>';
-  const label=([x,y],s)=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" font-size="17" fill="#173042">'+s+'</text>';
+  const label=([x,y],s)=>'<text class="math-label" x="' +x+'" y="'+y+'" text-anchor="middle" font-size="17" fill="#173042">'+s.replace(/^([a-z])(?= |$)/,'<tspan class="math-variable">$1</tspan>')+'</text>';
   const line=(a,b,attrs='')=>'<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="#244259" stroke-width="2" '+attrs+'/>';
   function plane(q){
     const type=q.questionType,m=q.givenMeasurements,p=q.internalGeometry.polygon;

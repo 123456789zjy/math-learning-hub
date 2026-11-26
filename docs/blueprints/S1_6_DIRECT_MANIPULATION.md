@@ -1,0 +1,9 @@
+# S1 Chapter 6 direct manipulation
+
+Source: [school notes](https://docs.google.com/document/d/1lfOXc-bKhI2Uc9hPSsm0mjXisNhStBD9/edit). Section 6.1 pp.3–9 covers structure, arrangement and value. Section 6.2 pp.10–25 covers like terms, cancellation, signs, nested addition/subtraction and coefficient matching. Section 6.3 from p.26 covers index addition for products, distribution, binomial products/squares, mixed operations and unknown coefficients. Use coefficient matching with a nonzero linear coefficient. Zero polynomial degree is excluded from graded tasks.
+
+- 6.1: isolated changes of coefficient, index and substitution values. Reorder whole signed terms. Sorting retains the multiset regardless of the chosen variable. A negative coefficient outside an even power remains negative.
+- 6.2: combine terms by exponent pair, regardless of variable order. Contrast x²y with xy² while holding total degree constant. Addition changes coefficient only. Cancellation removes both cards. When removing a negative bracket, propagate the sign to every leaf; pairwise work on the bracket never changes the polynomial represented.
+- 6.3: product multiplies coefficients and adds each variable's exponents. A grid tracks ordered pairs so a square includes both cross-products. Cell activation exposes a product once; combining the output never changes its value. Area uses only strictly positive dimensions with uniform scale. Signed products use algebra cards instead of geometric area.
+- Representations: symbolic AST, signed draggable cards, expansion grid and positive rectangle. Reveal numeric totals as needed. Assess independent responses in one submission after manipulation or entry.
+- Verify worked cases by coefficient table, test unusual signs, cancellation, duplicate action and equivalent but unfinished input. Verify mouse, keyboard, touch-sized controls, language and history; physical devices require classroom acceptance.
