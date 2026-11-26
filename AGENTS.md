@@ -29,3 +29,9 @@ Use separate mathematical and pedagogical checks before exposing generated items
 For all S1–S6 sections, apply the [direct manipulation standard](docs/INTERACTION_DESIGN_STANDARD.md)
 and [classroom mode standard](docs/CLASSROOM_MODE_STANDARD.md). Assess classroom
 interaction cost and validate mathematics independently of answer generation.
+
+All future S1–S6 Sections must use the [Design System](docs/DESIGN_SYSTEM.md),
+[Math Typography](docs/MATH_TYPOGRAPHY_STANDARD.md), shared Lab Page Shell and UI
+components. Keep new section design work focused on mathematical content and
+interactions. Explain the reason and impact of any platform-wide design change
+before making it.

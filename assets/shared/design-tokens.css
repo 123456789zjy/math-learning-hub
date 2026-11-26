@@ -1,0 +1,29 @@
+@font-face{
+  font-family:"Hub STIX Text";src:url("fonts/STIX2Text-Regular.woff2") format("woff2");font-style:normal;font-weight:400;font-display:swap
+}
+@font-face{
+  font-family:"Hub STIX Text";src:url("fonts/STIX2Text-Italic.woff2") format("woff2");font-style:italic;font-weight:400;font-display:swap
+}
+@font-face{
+  font-family:"Hub STIX Math";src:url("fonts/STIX2Math.woff2") format("woff2");font-weight:400;font-display:swap
+}
+:root{
+  --font-chinese:"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
+  --font-ui:Inter,"PingFang TC","Noto Sans TC",Arial,"Microsoft JhengHei",sans-serif;
+  --font-math:"Cambria Math",Cambria,"Hub STIX Text",Georgia,serif;
+  --font-math-italic:Cambria,"Hub STIX Text",Georgia,serif;
+  --font-math-structures:"Cambria Math","Hub STIX Math",math;
+  --font-numeric:var(--font-ui);
+  --lab-background:#f3f6fa;--lab-paper:#fff;--lab-workspace:#f8fbfe;--lab-metric:#edf3fa;
+  --lab-ink:#172238;--lab-muted:#52637a;--lab-accent:#087a73;--lab-primary:#172238;
+  --lab-border:#d7e0ec;--lab-control-border:#bac7d8;--lab-hover:#087a73;
+  --lab-selected:#eeebfc;--lab-focus:#795acc;--lab-disabled-opacity:.5;
+  --lab-nav-border:#c5d9d4;--lab-nav-ink:#173042;--lab-nav-selected:#0b645c;
+  --lab-success:#176741;--lab-success-bg:#e6f5ed;--lab-error:#922b3b;--lab-error-bg:#fceced;
+  --lab-width:1320px;--lab-padding:24px;--lab-section-gap:16px;--lab-card-padding:22px;
+  --lab-card-radius:20px;--lab-border-width:1px;--lab-shadow:none;--lab-gap:8px;
+  --lab-control-height:44px;--lab-touch-target:44px;--lab-control-radius:10px;
+  --lab-title:clamp(24px,3vw,35px);--lab-section-title:25px;--lab-module-title:20px;
+  --lab-body:16px;--lab-caption:14px;--lab-math:22px;--lab-math-primary:clamp(23px,2.4vw,33px);--lab-term:23px;
+  --lab-heading-weight:700;--lab-label-weight:650;--lab-body-leading:1.6;--lab-math-leading:1.8;--lab-tracking:normal;
+}

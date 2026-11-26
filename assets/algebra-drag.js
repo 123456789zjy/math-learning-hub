@@ -22,7 +22,7 @@
       if(!active.ghost&&Math.hypot(e.clientX-active.x,e.clientY-active.y)<7)return;
       if(!active.ghost){
         active.ghost=document.createElement('span');
-        active.ghost.className='drag-ghost math';
+        active.ghost.className='drag-ghost math'+(active.node.classList.contains('term-card')?' term-card':'');
         active.ghost.innerHTML=active.node.innerHTML;
         document.body.append(active.ghost);
         active.node.classList.add('drag-source');

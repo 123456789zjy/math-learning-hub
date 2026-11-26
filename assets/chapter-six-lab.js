@@ -1,8 +1,7 @@
 (() => {
-  const A=Algebra,M=PolynomialOperations,Q=ChapterSixQuestions;
+  const A=Algebra,M=PolynomialOperations,Q=ChapterSixQuestions,R=MathRenderer;
   const root=document.querySelector('#lab'),section=Number(root.dataset.section);
-  const paths=['6.1-polynomials','6.2-addition-and-subtraction','6.3-multiplication','review'];
-  const names=[['多項式','Polynomials'],['多項式的加減','Add and subtract'],['多項式的乘法','Multiply'],['全章練習','Chapter review']];
+  const shell=LabShell,chapter=shell.chapterSix;
   const scenes={
     group:['同類項分組','Group like terms'],
     combine:['合併與抵消','Combine and cancel'],
@@ -16,21 +15,21 @@
     area:['正長度面積模型','Positive area model']
   };
   const {T,L}= {T:M.T,L:M.leaf};
-  let lang=localStorage.getItem('mathLabLanguage')||'zh';
-  if(lang==='both')lang='bi';
-  const tx=(z,e)=>lang==='bi'?z+' / '+e:lang==='en'?e:z;
+  let lang=shell.read();
+  const tx=(z,e)=>shell.text(lang,z,e);
   const l=pair=>tx(...pair);
   const button=(id,text,attrs='')=>'<button type="button" data-action="'+id+'" '+attrs+'>'+text+'</button>';
   const active=on=>'aria-pressed="'+on+'"';
   const disabled=when=>when?'disabled':'';
-  const stage=html=>'<div class="stage math">'+html+'</div>';
+  const stage=MathRenderer.equation;
   const row=html=>'<div class="row controls">'+html+'</div>';
   let mode=section?'explore':'practice',scene=section===2?'combine':'distribute',manual=false,hidden=false,selected=null;
   let index=0,history=[],future=[],state=null;
-  let q,type,response,finished=false;
+  let q,type,response,finished=false,level=0;
+  const byLevel=[['degree','like','combine','monomial'],['substitution','addition','subtraction','distribute','grid','square'],['nested','unknownAdd','mixed','unknownMultiply']];
   let area={split:4,width:9,height:3};
   let areaStart=null;
-  const practiceTypes=()=>Object.entries(Q.types).filter(([,spec])=>!section||spec[0]===section).map(([type])=>type);
+  const practiceTypes=()=>Object.entries(Q.types).filter(([key,spec])=>(!section||spec[0]===section)&&byLevel[level].includes(key)).map(([type])=>type);
   function newQuestion(key){
     type=key||practiceTypes()[0];
     q=Q.generate(type);
@@ -93,7 +92,7 @@
     if(!state.trace)return '';
     const [kind,a,b,c]=state.trace;
     if(kind==='multiply'){
-      const exponents=['x','y'].filter(k=>a[k]+b[k]>0).map(k=>'<i>'+k+'</i><sup>'+a[k]+' + '+b[k]+'</sup>').join('');
+      const exponents=['x','y'].filter(k=>a[k]+b[k]>0).map(k=>R.power(R.variable(k),a[k]+' + '+b[k])).join('');
       return stage('('+A.display(a)+') × ('+A.display(b)+') = ('+A.number(a.n)+' × '+A.number(b.n)+')'+exponents+' = '+A.display(c));
     }
     const factors=A.display(T(1,a.x,a.y));
@@ -103,9 +102,9 @@
     const terms=state.terms;
     const piles=state.piles.map(p=>p.length===1?A.display(p[0],true):
       '('+A.expression(p)+') = '+M.show(M.simplify(p)));
-    const items=scene==='group'?state.piles.map((_,i)=>object('pile:'+i,piles[i],'card')).concat(
-      terms.map((t,i)=>object('term:'+i,A.display(t,true),'card'))):
-      terms.map((t,i)=>object('term:'+i,A.display(t,true),'card'));
+    const items=scene==='group'?state.piles.map((_,i)=>object('pile:'+i,piles[i],'card term-card')).concat(
+      terms.map((t,i)=>object('term:'+i,A.display(t,true),'card term-card'))):
+      terms.map((t,i)=>object('term:'+i,A.display(t,true),'card term-card'));
     const shown=scene==='group'?terms.concat(state.piles.flat()):terms;
     return '<div class="algebra-tray"><div class="row">'+items.join('')+'</div>'+
       (scene==='group'?receiver('new-pile',tx('拖入一項建立新組','Drop a term to start a group')):'')+
@@ -115,16 +114,16 @@
     const hasPending=state.pending.some(p=>p.length);
     const open=(i)=>i===0?(scene==='addition'?'+ (':'− ('):'− [− (';
     const items=state.pending.map((p,i)=>p.length?'<div class="algebra-signed">'+
-      (manual?'<span class="math">'+open(i)+'</span>'+p.map(o=>object('bracket-term:'+o.key,A.display(o.term,true),'card')).join('')+'<span class="math">'+(i===0?')':')]')+'</span>':
-        object('bracket:'+i,open(i)+M.show(p.map(o=>o.term))+(i===0?')':')]'),'card'))+'</div>':'').join('');
-    return hasPending?row((scene==='nested'&&!manual?object('bracket:all','− [('+M.show(state.pending[0].map(o=>o.term))+') − ('+M.show(state.pending[1].map(o=>o.term))+')]','card'):items)+receiver('bracket-zone',tx('拖到這裏移除括號','Drop here to remove brackets'))):'';
+      (manual?'<span class="math">'+open(i)+'</span>'+p.map(o=>object('bracket-term:'+o.key,A.display(o.term,true),'card term-card')).join('')+'<span class="math">'+(i===0?')':')]')+'</span>':
+        object('bracket:'+i,open(i)+M.show(p.map(o=>o.term))+(i===0?')':')]'),'card term-card'))+'</div>':'').join('');
+    return hasPending?row((scene==='nested'&&!manual?object('bracket:all','− [('+M.show(state.pending[0].map(o=>o.term))+') − ('+M.show(state.pending[1].map(o=>o.term))+')]','card term-card'):items)+receiver('bracket-zone',tx('拖到這裏移除括號','Drop here to remove brackets'))):'';
   }
   function addScene(){
     const example=sceneState();
     const first=M.show(example.terms);
     const formula=['addition','subtract'].includes(scene)?first+(scene==='addition'?' + (':' − (')+M.show(example.pending[0].map(x=>x.term))+')':
       scene==='nested'?first+' − [('+M.show(example.pending[0].map(x=>x.term))+') − ('+M.show(example.pending[1].map(x=>x.term))+')]':first;
-    return stage(formula)+
+    return stage(formula,true)+
       '<p class="tag">'+(scene==='group'?tx('把同類項拖到同一組，係數總和會更新。','Drag like terms into the same group to update its coefficient sum.'):
         tx('把同類項互相拖疊即可合併。係數和為零時，兩項抵消。','Drop one like term onto another. A coefficient sum of zero cancels both terms.'))+'</p>'+
       (['addition','subtract','nested'].includes(scene)?sourceBrackets():'')+tray();
@@ -133,19 +132,19 @@
     const [left,right]=state.factors;
     const cells=[];
     for(let a=0;a<left.length;a++){
-      cells.push(object('left:'+a,A.display(left[a],true),'axis card'));
+      cells.push(object('left:'+a,A.display(left[a],true),'axis card term-card'));
       for(let b=0;b<right.length;b++){
         const key=a+':'+b, done=state.done.includes(key);
-        cells.push(receiver('cell:'+key,done?A.display(M.multiply(left[a],right[b])):'×','cell card'));
+        cells.push(receiver('cell:'+key,done?A.display(M.multiply(left[a],right[b])):'×','cell card term-card'));
       }
     }
-    return '<div class="product-grid" style="--cols:'+(right.length+1)+'"><span></span>'+right.map((t,i)=>object('top:'+i,A.display(t,true),'axis card')).join('')+
+    return '<div class="product-grid" style="--cols:'+(right.length+1)+'"><span></span>'+right.map((t,i)=>object('top:'+i,A.display(t,true),'axis card term-card')).join('')+
       cells.join('')+'</div>';
   }
   function multiplyScene(){
     const [a,b]=state.factors;
     const formula=scene==='square'?M.literal(M.square(L(...a))):M.literal(M.product(L(...a),L(...b)));
-    return stage(formula)+
+    return stage(formula,true)+
       '<p class="tag">'+tx('把左側項拖到上方項或對應格。完整分配可把左側項拖到右方工作區。','Drag a left term onto a top term or matching cell. In full mode, drop a left term in the distribution area.')+'</p>'+
       axes()+row(receiver('distribute-zone',tx('分配區','Distribution area'))+button('fill',tx('填滿乘積','Fill all products')))+
       tray();
@@ -161,8 +160,8 @@
       '<rect x="30" y="'+y0+'" width="'+width*scale+'" height="'+height*scale+'" fill="none" stroke="#1a4357" stroke-width="2"/>'+
       '<line class="split" data-divider tabindex="0" role="slider" aria-label="'+tx('分割位置','Divider position')+'" aria-valuemin="1" aria-valuemax="'+(width-1)+'" aria-valuenow="'+split+
       '" x1="'+X(x)+'" x2="'+X(x)+'" y1="'+y0+'" y2="'+bottom+'" stroke="#096d62" stroke-width="12"/>'+
-      '<g font-size="14" text-anchor="middle" fill="#172943" pointer-events="none"><text x="'+X(x/2)+'" y="32">'+x+' (x)</text>'+
-      '<text x="'+X((width+x)/2)+'" y="32">'+y+' (y)</text><text x="16" y="'+(y0+height*scale/2)+'">'+height+'</text></g></svg>';
+      '<g class="math-label" font-size="14" text-anchor="middle" fill="#172943" pointer-events="none"><text x="'+X(x/2)+'" y="32">'+x+' (<tspan class="math-variable">x</tspan>)</text>'+
+      '<text x="'+X((width+x)/2)+'" y="32">'+y+' (<tspan class="math-variable">y</tspan>)</text><text x="16" y="'+(y0+height*scale/2)+'">'+height+'</text></g></svg>';
   }
   function areaResult(){
     const {split,width,height}=area;
@@ -171,9 +170,9 @@
   function areaScene(){
     const slider=(key,title,min,max)=>'<label class="range-row">'+title+'<input data-area="'+key+'" type="range" min="'+min+'" max="'+max+'" value="'+area[key]+'"><span data-read="'+key+'">'+area[key]+'</span></label>';
     return '<p>'+tx('拖動分割線。固定長和闊時，兩部分的面積如何改變？','Drag the divider. With fixed width and height, what happens to the two areas?')+'</p>'+
-      stage('<i>k</i>(<i>x</i> + <i>y</i>) = <i>kx</i> + <i>ky</i>')+'<div data-area-svg>'+drawArea()+'</div><div class="math algebra-result" data-area-result>'+areaResult()+'</div>'+
+      '<div class="columns"><div>'+stage('<i>k</i>(<i>x</i> + <i>y</i>) = <i>kx</i> + <i>ky</i>')+'<div data-area-svg>'+drawArea()+'</div></div><div><div class="math algebra-result" data-area-result>'+areaResult()+'</div>'+
       slider('width',tx('闊','Width'),3,13)+slider('height',tx('高','Height'),1,6)+
-      slider('split',tx('分割位置','Divider position'),1,area.width-1);
+      slider('split',tx('分割位置','Divider position'),1,area.width-1)+'</div></div>';
   }
   function explore(){
     const choices=section===2?['group','combine','addition','subtract','nested']:['monomial','distribute','grid','square','area'];
@@ -181,21 +180,21 @@
       button('undo',tx('復原','Undo'),disabled(!history.length))+button('redo',tx('重做','Redo'),disabled(!future.length))+
       button('hide',hidden?tx('顯示結果','Show result'):tx('隱藏結果','Hide result'),active(hidden))+
       (['addition','subtract','nested','distribute'].includes(scene)?button('manual',manual?tx('逐項模式','One term at a time'):tx('整組模式','Whole group'),active(manual)):'');
-    return row(choices.map(s=>button('scene:'+s,l(scenes[s]),active(scene===s))).join(''))+row(controls)+
+    return '<nav class="module-tabs" aria-label="'+tx('互動模組','Lab modules')+'">'+choices.map(s=>button('scene:'+s,l(scenes[s]),active(scene===s))).join('')+'</nav>'+row(controls)+
       (scene==='area'?areaScene():section===2?addScene():multiplyScene());
   }
   function practice(){
     const types=practiceTypes();
     const label=tx('題型','Question type');
-    return row('<label>'+label+'<select data-type>'+types.map(k=>'<option value="'+k+'" '+(k===type?'selected':'')+'>'+kTitle(k)+'</option>').join('')+'</select></label>'+
+    return shell.difficulty(lang,level,(key,name,on)=>button('level:'+key,name,active(on)))+row('<label>'+label+'<select data-type>'+types.map(k=>'<option value="'+k+'" '+(k===type?'selected':'')+'>'+kTitle(k)+'</option>').join('')+'</select></label>'+
       button('next',tx('換一題','New question')))+
       '<h2>'+l(q.prompt)+'</h2>'+stage(Q.question(q))+
-      (q.values?stage('x = '+A.number(q.values.x)+', y = '+A.number(q.values.y)):'')+
+      (q.values?stage(R.variable('x')+' = '+A.number(q.values.x)+', '+R.variable('y')+' = '+A.number(q.values.y)):'')+
       (q.build?'<p>'+tx('x 的係數是 ','The coefficient of x is ')+A.number(q.target)+'.</p>':'')+
       (q.mode==='choice'?row(button('answer:yes',tx('是','Yes'),active(response===true))+button('answer:no',tx('否','No'),active(response===false))):
-        '<label>'+tx('答案','Answer')+'<input class="algebra-answer" data-answer autocomplete="off" spellcheck="false"></label>'+
+        '<label>'+tx('答案','Answer')+'<input class="algebra-answer math-input" data-answer autocomplete="off" spellcheck="false"></label>'+
         (q.mode==='expression'?'<p class="tag">'+tx('可用 x^2 或 x² 輸入次方。請先合併同類項。','Enter powers with x^2 or x². Collect like terms before submitting.')+'</p>':''))+
-      row(button('submit',tx('提交','Submit')))+(finished?'<div id="feedback">'+feedback()+'</div>':'');
+      row(button('submit',tx('提交','Submit'),'class="primary"'))+(finished?'<div id="feedback">'+feedback()+'</div>':'');
   }
   const titles={
     degree:['多項式次數','Degree'],substitution:['代入求值','Substitution'],like:['同類項','Like terms'],combine:['合併與抵消','Collect or cancel'],
@@ -222,14 +221,12 @@
     return '<output class="'+(good?'good':'wrong')+'" aria-live="polite">'+(good?tx('正確。','Correct.'):tx('再核對以下解法。','Check the steps below.'))+'</output>'+explanation;
   }
   function render(focus){
-    document.documentElement.lang=lang==='en'?'en':'zh-Hant';
     const current=section?section-1:3;
-    const nav=paths.map((path,i)=>'<a href="../'+path+'/"'+(i===current?' aria-current="page"':'')+'>'+(i<3?'6.'+(i+1)+' ':'')+l(names[i])+'</a>').join('');
-    root.innerHTML='<header><div><a href="../../../../index.html">Math Learning Hub</a><h1>S1 '+(section?'6.'+section+' · ':'')+l(names[current])+'</h1></div>'+
-      '<div class="row">'+['zh','en','bi'].map((key,i)=>button('language:'+key,['繁中','English','中英'][i],active(lang===key))).join('')+'</div></header>'+
-      '<nav class="lab-nav">'+nav+'</nav>'+
-      (section?row(button('mode:explore',tx('課堂探索','Classroom'),active(mode==='explore'))+button('mode:practice',tx('獨立練習','Practice'),active(mode==='practice'))):'')+
-      '<section class="panel">'+(mode==='practice'?practice():explore())+'</section>';
+    const modes=section?'<div class="module-tabs">'+button('mode:explore',tx('課堂探索','Classroom'),active(mode==='explore'))+
+      button('mode:practice',tx('獨立練習','Practice'),active(mode==='practice'))+'</div>':'';
+    const body=modes+shell.card(mode==='practice'?practice():explore(),mode==='practice');
+    root.innerHTML=shell.shell({chapter,index:current,lang,body,
+      languageButton:(key,label,on)=>button('language:'+key,label,active(on))});
     const input=root.querySelector('[data-answer]');
     if(input)input.value=response;
     if(focus)Array.from(root.querySelectorAll('[data-action]')).find(el=>el.dataset.action===focus)?.focus({preventScroll:true});
@@ -378,7 +375,7 @@
     const action=e.target.closest('[data-action]')?.dataset.action;
     if(!action)return;
     const [id,...args]=action.split(':'),key=args.join(':');
-    if(id==='language'){lang=key;localStorage.setItem('mathLabLanguage',key);}
+    if(id==='language'){lang=key;shell.save(key);}
     if(id==='mode'){mode=key;selected=null;}
     if(id==='scene'){scene=key;reset();}
     if(id==='manual'){manual=!manual;selected=null;}
@@ -391,6 +388,7 @@
       if(selected&&selected!==key){const from=selected;selected=null;apply(from,key);}
       else selected=id==='object'&&selected!==key?key:null;
     }
+    if(id==='level'&&level!==Number(key)){level=Number(key);newQuestion();}
     if(id==='next')newQuestion(type);
     if(id==='answer'){response=key==='yes';finished=false;}
     if(id==='submit'&&(typeof response==='boolean'||typeof response==='string'&&response.trim()))finished=true;

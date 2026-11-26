@@ -1,3 +1,6 @@
+@import url("shared/design-tokens.css");
+@import url("shared/chapter-nav.css");
+@import url("shared/math.css");
 :root{
   --chapter-base:#77c9be;
   --chapter-side:#b9d5ee;
@@ -6,11 +9,6 @@
   --chapter-added:#f5cc89;
   --chapter-error:#a82d48;
 }
-.chapter-nav,.chapter-steps{display:flex;gap:.4rem;flex-wrap:wrap;padding:.55rem 0;max-width:100%;align-items:center}
-.chapter-nav a,.chapter-steps a{display:inline-flex;align-items:center;min-height:42px;padding:.42rem .7rem;color:#173042;text-decoration:none;border:1px solid #c5d9d4;border-radius:9px;background:#fff;font-size:.9rem;line-height:1.35}
-.chapter-nav a[aria-current=page]{background:#0b645c;color:#fff;border-color:#0b645c}
-.chapter-steps{justify-content:space-between;padding:1rem 0}
-.chapter-nav a:focus-visible,.chapter-steps a:focus-visible{outline:3px solid #a7520e;outline-offset:2px}
 #app .chapter-nav,#app .chapter-steps{width:min(calc(100% - 32px),1272px);margin:auto}
 #app .chapter-steps{margin-top:-1rem}
 body[data-lab] #views:has(svg:only-child){grid-template-columns:minmax(0,1fr)}

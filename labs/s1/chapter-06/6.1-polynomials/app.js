@@ -1,8 +1,8 @@
 (() => {
   const A=Algebra,Q=PolynomialQuestions,root=document.querySelector('#lab');
+  const shell=LabShell,chapter=shell.chapterSix;
   const modules=[['建構單項式','Build a monomial'],['分類','Classify'],['拆解多項式','Explore its terms'],['排列各項','Arrange terms'],['代入求值','Substitute'],['獨立練習','Practice']];
-  let lang=localStorage.getItem('mathLabLanguage')||'zh';
-  if(lang==='both')lang='bi';
+  let lang=shell.read();
   let tab=0, mono=A.term(-4,2,3), terms=[A.term(-1,1),A.term(8),A.term(1,2,2),A.term(6,0,1)];
   let classifier=Q.generate('monomial'), category=null, selected=0, degreeGuess=null;
   let axis='x',dir=1,arrangement=terms.slice(),showOrder=false,moveFrom=null;
@@ -10,12 +10,12 @@
   let level=0,q=Q.generate('monomial'),response=null,draft=A.term(1,1,1), checked=false,hint=false;
   let monoFocus=null;
   const undo=[], redo=[];
-  const T=(z,e)=>lang==='bi'?z+' / '+e:lang==='en'?e:z;
+  const T=(z,e)=>shell.text(lang,z,e);
   const L=pair=>T(...pair);
   const button=(action,label,active=false)=>'<button type="button" data-action="'+action+'" aria-pressed="'+active+'">'+label+'</button>';
-  const panel=(title,body)=>'<section class="panel"><h2>'+L(title)+'</h2>'+body+'</section>';
+  const panel=(title,body)=>shell.card('<h2>'+L(title)+'</h2>'+body,tab===5);
   const exact=(terms,values)=>A.number(...A.rationalValue(terms,values));
-  const stage=html=>'<div class="stage math">'+html+'</div>';
+  const stage=MathRenderer.equation;
   const row=html=>'<div class="controls">'+html+'</div>';
   const note=html=>'<p class="tag">'+html+'</p>';
   const out=(text,good)=>'<output class="'+(good?'good':'wrong')+'" aria-live="polite">'+text+'</output>';
@@ -37,7 +37,7 @@
       ' · <b>'+T('次數','Degree')+'</b> '+(indices.length>1?indices.join(' + ')+' = ':'')+A.degree(t)+'</div>';
   }
   function cards(ts,key,ids,active=[],labels=[],drag=false){
-    return '<div class="cards">'+ids.map((id,i)=>'<button type="button" class="card '+(drag?'drag':'')+'" data-action="'+key+':'+i+'" '+(drag?'data-object="'+key+':'+i+'" data-receiver="'+key+':'+i+'"':'')+' aria-pressed="'+active.includes(i)+'">'+A.display(ts[id],true)+
+    return '<div class="cards">'+ids.map((id,i)=>'<button type="button" class="card term-card '+(drag?'drag':'')+'" data-action="'+key+':'+i+'" '+(drag?'data-object="'+key+':'+i+'" data-receiver="'+key+':'+i+'"':'')+' aria-pressed="'+active.includes(i)+'">'+A.display(ts[id],true)+
       (labels.length?' <small class="tag"> · '+T('次數','Degree')+' '+labels[id]+'</small>':'')+'</button>').join('')+'</div>';
   }
   const ids=ts=>ts.map((_,i)=>i);
@@ -58,7 +58,7 @@
       ['x','y'].filter(k=>mono[k]).map(k=>button('part:'+k,'<i>'+k+'</i>'+(mono[k]>1?'<sup>'+mono[k]+'</sup>':''),monoFocus===k)).join('');
     const details=monoFocus==='coefficient'?T('係數包括正負號。','The coefficient includes its sign.'):
       monoFocus?monoFocus+' · '+T('指數','Index')+' = '+mono[monoFocus]:'';
-    return stage('<span class="monomial-parts">'+parts+'</span>')+termDetails(mono)+(details?note(details):'');
+    return stage('<span class="monomial-parts">'+parts+'</span>',true)+termDetails(mono)+(details?note(details):'');
   }
   function guided(){
     if(tab===0)return inspectMonomial()+fields('mono',mono)+row(button('reset-mono',T('重設','Reset')))+note(T('先只改係數：次數變了嗎？再只改一個指數。','Change only the coefficient first. Does the degree change? Then change just one index.'));
@@ -84,14 +84,14 @@
           T('當 x = −2、y = 1，兩式的值均為 ','At x = −2, y = 1 both expressions give ')+A.number(A.evaluate(terms,{x:-2,y:1}))+'. '+
           T('這是一組數值的檢查。重排前後的帶符號項完全相同，因此對所有代入值都相等。','This checks one pair of values. The same signed terms are added in both orders, which gives equality for all inputs.')):'');
     }
-    return stage(A.expression(evalTerms))+row(['x','y'].map(k=>'<label class="range-row">'+k+
+    return '<div class="columns"><div>'+stage(A.expression(evalTerms))+
+      '<div class="stage math" data-substitution>'+A.expression(evalTerms,values)+'</div><div data-eval-result>'+evaluationResult()+'</div></div><div>'+
+      row(['x','y'].map(k=>'<label class="range-row">'+MathRenderer.variable(k)+
       '<input type="range" min="-3" max="3" value="'+values[k]+'" data-value-axis="'+k+'"><span data-value-read="'+k+'">'+A.number(values[k])+'</span></label>').join(''))+
-      '<div class="stage math" data-substitution>'+A.expression(evalTerms,values)+'</div>'+
-      '<div data-eval-result>'+evaluationResult()+'</div>'+
       row(button('show-value',showValue?T('隱藏結果','Hide result'):T('顯示結果','Show result'))+
         button('reset-eval',T('重設','Reset')))+
       cards(evalTerms,'eval-term',ids(evalTerms),[evalSelected])+fields('eval',evalTerms[evalSelected])+
-      (!showValue?note(T('可先預測所選項的值是正、負還是零，然後顯示結果。','Predict the sign of the selected term before showing the result.')):'');
+      (!showValue?note(T('可先預測所選項的值是正、負還是零，然後顯示結果。','Predict the sign of the selected term before showing the result.')):'')+'</div></div>';
   }
   function evaluationResult(){
     if(!showValue)return '';
@@ -99,23 +99,22 @@
       note(T('所選項','Selected term')+' <span class="math">'+A.display(evalTerms[evalSelected],false,values)+' = '+exact([evalTerms[evalSelected]],values)+'</span>');
   }
   let evalSelected=0;
-  const difficulty=[['基礎','Foundation'],['應用','Application'],['挑戰','Challenge']];
   const questionTitles=Object.fromEntries(Object.entries(Q.templates).map(([key,spec])=>[key,spec[2]]));
-  const direction=()=>q.axis+' · '+(q.dir===1?T('升冪','Ascending powers'):T('降冪','Descending powers'));
+  const direction=()=>MathRenderer.variable(q.axis)+' · '+(q.dir===1?T('升冪','Ascending powers'):T('降冪','Descending powers'));
   function quiz(){
     const typeList=Object.entries(Q.templates).filter(([,s])=>s[0]===level).map(([key])=>[key,L(questionTitles[key])]);
     let answerControl='';
     if(q.mode==='classify')answerControl=row([true,false].map((b,i)=>button('answer:'+b,i?T('否','No'):T('是','Yes'),response===b)).join(''));
-    if(q.mode==='number')answerControl='<label>'+T('答案（整數或分數）','Answer (integer or fraction)')+'<input data-field="answer" autocomplete="off"></label>';
+    if(q.mode==='number')answerControl='<label>'+T('答案（整數或分數）','Answer (integer or fraction)')+'<input class="math-input" data-field="answer" autocomplete="off"></label>';
     if(q.mode==='select')answerControl=cards(q.terms,'pick',ids(q.terms),response||[],q.labels||[]);
     if(q.mode==='order')answerControl='<p>'+direction()+'</p>'+orderControls('quiz');
     if(q.mode==='construct')answerControl='<p>'+T('兩個變數都要出現','Include both variables')+' · '+T('係數','Coefficient')+' '+A.number(q.coefficient)+' · '+T('次數','Degree')+' '+q.target+'</p>'+stage(A.display(draft))+fields('draft',draft);
     const questionDisplay=q.mode==='classify'?stage(Q.classification(q,checked)):
       ['order','construct','select'].includes(q.mode)?'':
-      stage(q.terms.map((t,i)=>i===q.highlight?'<span class="marked">'+A.display(t,i>0)+'</span>':A.display(t,i>0)).join(' '));
-    return row(picker('level',T('難度','Difficulty'),level,difficulty.map((d,i)=>[i,L(d)]))+picker('type',T('題型','Question type'),q.type,typeList)+button('new-q',T('換一題','New question')))+
+      stage(A.expression(q.terms,null,(term,i)=>i===q.highlight?'<span class="marked">'+term+'</span>':term));
+    return shell.difficulty(lang,level,(key,label,on)=>button('level:'+key,label,on))+row(picker('type',T('題型','Question type'),q.type,typeList)+button('new-q',T('換一題','New question')))+
       '<h3>'+L(q.prompt)+'</h3>'+questionDisplay+
-      (q.values?'<p class="math">x = '+A.number(q.values.x)+(q.type==='mixedValue'?', y = '+A.number(q.values.y):'')+'</p>':'')+
+      (q.values?'<p class="math">'+MathRenderer.variable('x')+' = '+A.number(q.values.x)+(q.type==='mixedValue'?', '+MathRenderer.variable('y')+' = '+A.number(q.values.y):'')+'</p>':'')+
       answerControl+row(button('hint',T('提示','Hint'),hint)+button('submit',T('提交','Submit')))+
       (hint?note(q.mode==='classify'?(q.type==='polynomial'?T('問自己：這是一個單項式，還是幾個單項式的和？','Ask whether this is one monomial or a sum of monomials.'):T('看看整個式子是否只有一項，以及分母是否含變數。','Check whether the whole expression has one term and whether its denominator contains a variable.')):L(q.explain)):'')+(checked?'<div id="answer-feedback">'+feedback()+'</div>':'');
   }
@@ -132,12 +131,10 @@
     return out((good?T('正確。','Correct.'):T('再核對。','Check your reasoning.'))+' '+L(q.explain),good)+work;
   }
   function render(focus){
-    document.documentElement.lang=lang==='en'?'en':'zh-Hant';
-    root.innerHTML='<header><div><a href="../../../../index.html">Math Learning Hub</a><h1>S1 6.1 · '+T('多項式','Polynomials')+'</h1></div>'+
-      '<div class="row">'+['zh','en','bi'].map((k,i)=>button('language:'+k,['繁中','English','中英'][i],lang===k)).join('')+'</div></header>'+
-      '<nav class="lab-nav"><a href="../6.2-addition-and-subtraction/">6.2 '+T('加減','Add and subtract')+'</a> <a href="../6.3-multiplication/">6.3 '+T('乘法','Multiply')+'</a> <a href="../review/">'+T('全章練習','Chapter review')+'</a></nav>'+
-      '<nav aria-label="'+T('互動模組','Lab modules')+'">'+modules.map((m,i)=>button('tab:'+i,L(m),i===tab)).join('')+'</nav>'+
-      panel(modules[tab],tab===5?quiz():guided());
+    const modulesNav='<nav class="module-tabs" aria-label="'+T('互動模組','Lab modules')+'">'+
+      modules.map((m,i)=>button('tab:'+i,L(m),i===tab)).join('')+'</nav>';
+    root.innerHTML=shell.shell({chapter,index:0,lang,body:modulesNav+panel(modules[tab],tab===5?quiz():guided()),
+      languageButton:(key,label,on)=>button('language:'+key,label,on)});
     const input=root.querySelector('[data-field="answer"]');
     if(input)input.value=response??'';
     if(focus)root.querySelector(focus)?.focus({preventScroll:true});
@@ -193,7 +190,6 @@
     }
     else if(key==='axis'){axis=raw;showOrder=false;}
     else if(key==='dir'){dir=v;showOrder=false;}
-    else if(key==='level'){level=v;newQuestion();}
     else if(key==='type')newQuestion(raw);
     render('[data-field="'+key+'"]');
   });
@@ -202,7 +198,7 @@
     if(!el)return;
     const [action,arg]=el.dataset.action.split(':'),i=+arg;
     if(action==='tab'){tab=i;moveFrom=null;}
-    if(action==='language'){lang=arg;localStorage.setItem('mathLabLanguage',arg);}
+    if(action==='language'){lang=arg;shell.save(arg);}
     if(action==='category')category=arg==='true';
     if(action==='new-class'){classifier=Q.generate('monomial');category=null;}
     if(action==='inspect'){selected=i;degreeGuess=null;}
@@ -230,6 +226,7 @@
     if(action==='part')monoFocus=arg;
     if(action==='answer'){response=arg==='true';checked=false;}
     if(action==='pick'){response=q.type==='diagnose'?[i]:response.includes(i)?response.filter(n=>n!==i):response.concat(i);checked=false;}
+    if(action==='level'&&level!==i){level=i;newQuestion();}
     if(action==='new-q')newQuestion(q.type);
     if(action==='hint')hint=!hint;
     if(action==='submit'){

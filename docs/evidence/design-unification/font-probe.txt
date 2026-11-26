@@ -1,0 +1,5 @@
+UI: 479.90/23.30/6.78 · mixed / unresolved
+中文: 288.00/26.24/3.30 · "PingFang TC", sans-serif
+Math: 292.80/23.36/5.95 · "Hub STIX Text"
+5.3 baseline: 308.05/23.94/5.78 · Georgia
+STIX WOFF2: Hub STIX Text normal loaded · Hub STIX Text italic loaded · Hub STIX Math normal loaded

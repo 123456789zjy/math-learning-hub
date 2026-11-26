@@ -1,4 +1,5 @@
 (function (root) {
+  const math=root.MathRenderer||(typeof require==="function"?require("./shared/math-renderer"):null);
   const degree = t => t.x + t.y;
   const signature = t => t.x + ',' + t.y;
   const valid = t => Number.isInteger(t.n) && Math.abs(t.n) <= 99 &&
@@ -26,20 +27,21 @@
     const divisor=gcd(Math.abs(n),d);
     return [n/divisor,d/divisor];
   }
-  function number(n,d=1) {
-    return (n < 0 ? '−' : '') + (d === 1 ? Math.abs(n) : '<span class="frac"><span>'+Math.abs(n)+'</span><span>'+d+'</span></span>');
-  }
+  const {number,variable,power}=math;
   function display(t, signed=false, values) {
     const hasFactors = t.x || t.y;
     const sign = t.n < 0 ? '−' : signed ? '+' : '';
     const factors = ['x','y'].filter(k => t[k]).map(k => {
-      const base = values ? '('+number(values[k])+')' : '<i>'+k+'</i>';
-      return base + (t[k] > 1 ? '<sup>'+t[k]+'</sup>' : '');
+      const base = values ? '('+number(values[k])+')' : variable(k);
+      return t[k] > 1 ? power(base,t[k]) : base;
     });
     if (!hasFactors || Math.abs(t.n) !== t.d) factors.unshift(number(Math.abs(t.n),t.d));
     return sign + factors.join(values ? ' × ' : '');
   }
-  const expression = (terms, values) => terms.map((t,i) => display(t,i>0,values)).join(' ');
+  const expression = (terms, values, decorate=(html)=>html) => terms.map((t,i) => {
+    const signed=display(t,i>0,values);
+    return decorate(i?signed[0]+' '+signed.slice(1):signed,i);
+  }).join(' ');
   // Accept only an explicit coefficient and distinct x/y factors with small positive integer powers.
   function parseTerm(input) {
     if(typeof input !== 'string' || input.length > 50) return null;

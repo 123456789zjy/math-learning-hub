@@ -10,3 +10,5 @@ invalid, repeated and cancelled operations, undo/redo/reset and returning to the
 task after a language change. Verify exact symbolic equivalence, submitted form,
 and out-of-scope or unsupported input separately. Label simulated and physical
 device evidence accurately.
+
+For visual updates, capture same-width baseline and candidate screenshots at normal zoom. Verify computed roles, resolved fallbacks, superscript/fraction/radical clipping, signed cards, formula wrapping and selected/disabled/focus states. Open the reference gallery and distinguish simulated viewport checks from independent desktop OS, Safari and physical touch-device acceptance.

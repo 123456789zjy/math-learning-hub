@@ -1,0 +1,22 @@
+.math,.equation,.math-input,.term-card{
+  font-family:var(--font-math);
+  font-size:var(--lab-math);
+  font-weight:400;
+  line-height:var(--lab-math-leading);
+  letter-spacing:normal;
+  font-variant-numeric:lining-nums;
+  overflow-wrap:anywhere;
+}
+.math i,.equation i,.math-variable,.term-card i{font-family:var(--font-math-italic);font-style:italic;font-weight:400}
+.math sup,.equation sup,.term-card sup{font-size:.68em;line-height:0;vertical-align:.55em}
+.math sup sup,.term-card sup sup{font-size:.75em}
+.frac{
+  display:inline-flex;vertical-align:middle;flex-direction:column;align-items:stretch;
+  text-align:center;font-size:.9em;line-height:1.25;margin:0 .15em;white-space:nowrap
+}
+.frac>span{padding:0 .15em}
+.frac>span:first-child{border-bottom:1px solid currentColor}
+.term-card{font-size:var(--lab-term);line-height:1.45}
+math{font-family:var(--font-math-structures);font-size:1em}
+svg .math-variable{font-family:var(--font-math-italic);font-style:italic}
+svg .math-label{font-family:var(--font-math);font-style:normal;font-weight:400}
