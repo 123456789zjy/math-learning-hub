@@ -18,3 +18,5 @@
 5.1、5.2 及 5.4 深度改造已有本地審查版。見[操作及數學驗證紀錄](audits/S1_CH05_DEEP_REDESIGN_QA.md)。正式站版本以 GitHub Pages 部署狀態為準。
 
 Chapter 5 整合版已完成跨節模型接線及代表性瀏覽器回歸，待人工驗收。見[整合 QA 紀錄](audits/S1_CH05_INTEGRATION_QA.md)。
+
+- S1 6.1 Polynomials — teacher review. See [design blueprint](blueprints/S1_6_1_POLYNOMIALS.md) and [QA evidence](audits/S1_6_1_QA.md).

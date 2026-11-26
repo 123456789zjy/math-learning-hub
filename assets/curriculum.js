@@ -7,7 +7,7 @@ const CURRICULUM = {
       ["Algebraic Expressions", "代數式", ["代數符號與項", "同類項", "代入法與化簡"]],
       ["Linear Equations in One Unknown (I)", "一元一次方程（一）", ["等式性質", "建立及解簡單方程", "答案驗算"]],
       ["Areas and Volumes (I)", "面積和體積（一）", ["多邊形及面積", "稜柱", "稜柱體積", "直稜柱總表面面積"], ["https://123456789zjy.github.io/math-learning-hub/labs/s1/chapter-05/5.1-polygons-and-areas/", "https://123456789zjy.github.io/math-learning-hub/labs/s1/chapter-05/5.2-prisms/", "https://123456789zjy.github.io/math-learning-hub/labs/s1/chapter-05/5.3-volume-of-prisms/", "https://123456789zjy.github.io/math-learning-hub/labs/s1/chapter-05/5.4-surface-area/"]],
-      ["Manipulations of Polynomials", "多項式的運算", ["多項式加減", "單項式乘法", "展開簡單代數式"]],
+      ["Manipulations of Polynomials", "多項式的運算", ["多項式", "多項式的加減", "多項式的乘法"], ["labs/s1/chapter-06/6.1-polynomials/"]],
       ["Linear Equations in One Unknown (II)", "一元一次方程（二）", ["含括號及分數的方程", "應用題建模"]],
       ["Statistics (I)", "統計（一）", ["數據搜集與分類", "頻數表", "統計圖表"]],
       ["Percentages (I)", "百分法（一）", ["百分數互換", "百分改變", "生活應用"]],

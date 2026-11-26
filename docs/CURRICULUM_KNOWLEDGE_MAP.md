@@ -10,3 +10,7 @@ Source: school [S1 Chapter 5 Notes](https://docs.google.com/document/d/1zdBkGtkW
 | 5.4 p.22, lateral rectangles and nets, triangular-prism and find-y examples, cutaway block and painting cost | 5.1 area/perimeter, 5.2 right prism, 5.3 volume for comparison | Perimeter, side area, total area, inverse height, full-height corner cut, cost | Add supplied edges, use Ph, add the applicable bases, divide to find h, multiply by cost and quantity |
 
 Out of scope throughout: Cartesian distance, coordinate area, Pythagoras, trigonometry, vectors and Heron. Internal algorithms may use them. Opening one end is a direct face-count application of the Notes’ right-prism surface methods; supplied measurements make it solvable by addition, multiplication and triangle area. Equal-volume comparison is a transfer task using only previously taught volume and surface methods. Reconfirm textbook sequencing before broadening scope.
+
+## S1 Chapter 6
+
+[School Notes](https://docs.google.com/document/d/1lfOXc-bKhI2Uc9hPSsm0mjXisNhStBD9/edit), pp.3–9. Section 6.1 covers the definition of a monomial and a polynomial, signed coefficients, terms, total degree, ascending and descending powers (including by one chosen variable), and substitution with signed and zero inputs. Fractional coefficients occur in the Notes. Combining like terms starts in 6.2. The zero polynomial's degree is outside assessed scope. See the [lesson blueprint](blueprints/S1_6_1_POLYNOMIALS.md).
