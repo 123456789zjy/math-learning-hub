@@ -42,4 +42,18 @@ assert.equal(A.polynomialDegree([A.term(1,5),A.term(-1,5)]),null);
 assert.match(A.display(A.term(1,2),false,{x:-3}),/\(−3\)<sup>2<\/sup>/);
 assert.equal(A.evaluate([A.term(-1,2),A.term(3)],{x:-2,y:0}),-1);
 assert.deepEqual(A.rationalValue([A.term(1,2,0,3),A.term(-1,0,0,2)],{x:-2,y:0}),[5,6]);
-console.log('13 templates × 100 seeded cases = 1,300; parser, fractions, cancellation, exponents, sign and ordering ties passed.');
+
+// Reproduce the reported −8/2 in both classification prompts.
+function negativeFraction(type) {
+  // Initial term count and three terms, then category and coefficient sign.
+  const draws=[...Array(12).fill(0),.8,.25];
+  return Q.generate(type,()=>draws.shift()??0);
+}
+const asPolynomial=negativeFraction('polynomial');
+assert.deepEqual(asPolynomial.terms,[A.term(-8,0,0,2)]);
+assert.deepEqual(negativeFraction('monomial').terms,asPolynomial.terms);
+assert(Q.grade(asPolynomial,true));
+assert(Q.grade(negativeFraction('monomial'),true));
+assert.match(asPolynomial.explain[0],/單項式本身也是多項式/);
+assert.match(asPolynomial.explain[1],/polynomial with one term/);
+console.log('13 templates × 100 seeded cases = 1,300; parser, fractions, cancellation, exponents, sign, ordering ties and classification regression passed.');

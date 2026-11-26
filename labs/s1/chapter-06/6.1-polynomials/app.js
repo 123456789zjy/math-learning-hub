@@ -55,7 +55,7 @@
     if(tab===1)return stage('<span class="drag" draggable="true" data-drag="class" tabindex="0">'+Q.classification(classifier,category!==null)+'</span>')+
       note(T('將算式拖到分類，或直接按分類按鈕。','Drag the expression to a category, or press a category button.'))+
       '<div class="row">'+[true,false].map((c,i)=>'<div class="target" data-drop-class="'+c+'">'+button('category:'+c,i?T('非單項式','Not a monomial'):T('單項式','Monomial'),category===c)+'</div>').join('')+'</div>'+
-      (category!==null?out(L(classifier.explain)+(classifier.kind===3?' '+T('加號將兩項連接，所以整式是多項式。','The sum joins two terms, so the whole expression is a polynomial.') : ''),category===classifier.answer):'')+
+      (category!==null?out(L(classifier.explain),category===classifier.answer):'')+
       row(button('new-class',T('下一個算式','New expression')));
     if(tab===2)return stage(A.expression(terms))+cards(terms,'inspect',ids(terms),[selected],[],true)+termDetails(terms[selected])+
       row(button('add',T('增加一項','Add term'))+button('remove',T('移除所選項','Remove selected term'))+
@@ -103,7 +103,7 @@
       '<h3>'+L(q.prompt)+'</h3>'+questionDisplay+
       (q.values?'<p class="math">x = '+A.number(q.values.x)+(q.type==='mixedValue'?', y = '+A.number(q.values.y):'')+'</p>':'')+
       answerControl+row(button('hint',T('提示','Hint'),hint)+button('submit',T('提交','Submit')))+
-      (hint?note(q.mode==='classify'?T('看看變數有否出現在分母，並數一數項。','Check the denominator for a variable and count the terms.'):L(q.explain)):'')+(checked?'<div id="answer-feedback">'+feedback()+'</div>':'');
+      (hint?note(q.mode==='classify'?(q.type==='polynomial'?T('問自己：這是一個單項式，還是幾個單項式的和？','Ask whether this is one monomial or a sum of monomials.'):T('看看整個式子是否只有一項，以及分母是否含變數。','Check whether the whole expression has one term and whether its denominator contains a variable.')):L(q.explain)):'')+(checked?'<div id="answer-feedback">'+feedback()+'</div>':'');
   }
   function feedback(){
     const good=Q.grade(q,q.mode==='construct'?draft:response);

@@ -27,13 +27,28 @@
     diagnose:['每項的次數是指數之和。係數不影響這個和。','Degree is the sum of the variable indices. The coefficient does not affect that sum.']
   };
   const shapes = [[0,0],[1,0],[0,1],[2,0],[0,2],[1,1],[2,1],[1,2],[3,0],[0,3],[2,2],[4,0]];
-  const categories = [
-    [['正或負的常數是單項式。','A positive or negative constant is a monomial.'], 'constant'],
-    [['單一變數本身是單項式。','A single variable is a monomial.'], 'variable'],
-    [['數值與含正整數指數的變數相乘，形成單項式。','A number times variables with positive integer indices forms a monomial.'], 'product'],
-    [['這是兩個單項式的和，可以構成多項式。','This is a sum of two monomials, which forms a polynomial.'], 'sum'],
-    [['分母含變數，這個式子不能用本節的單項式形式表示。','The denominator contains a variable, so the expression does not have the required monomial form.'], 'division']
+  const classificationReasons = [
+    ['這個分數是常數，所以是單項式。','This fraction represents a constant, so it is a monomial.'],
+    ['單一變數本身是單項式。','A single variable is a monomial.'],
+    ['數值與含正整數指數的變數相乘，形成單項式。','A number times variables with positive integer indices forms a monomial.'],
+    ['這是兩個單項式的和，所以是多項式，含有兩項。','This is a polynomial with two terms because it is the sum of two monomials.'],
+    ['分母含變數，所以既不是單項式，也不是多項式。','The denominator contains a variable, so this is neither a monomial nor a polynomial.']
   ];
+  function classificationExplanation(q) {
+    let reason = classificationReasons[q.kind];
+    if (q.kind === 0 && q.terms[0].d === 1) {
+      reason = ['這是一個常數，所以是單項式。','This is a constant, so it is a monomial.'];
+    }
+    if (q.kind < 3 && q.type === 'polynomial') {
+      return [reason[0]+' 單項式本身也是多項式，只有一項。',
+        reason[1]+' Every monomial is also a polynomial with one term.'];
+    }
+    if (q.kind === 3 && q.type === 'monomial') {
+      return ['這個式子有兩項，所以不是單項式。兩項都是單項式，它們的和是多項式。',
+        'The expression has two terms, so it is not a monomial. Both terms are monomials, so their sum is a polynomial.'];
+    }
+    return reason;
+  }
   function pedagogical(q) {
     const spec = templates[q.type];
     return !!spec && q.level === spec[0] && q.mode === spec[1] &&
@@ -76,7 +91,7 @@
       q.kind=pick(5);
       terms.splice(0,terms.length,...[ [A.term(signed(),0,0,1+pick(4))],[A.term(1,1)],[A.term(signed(),1+pick(3),1+pick(2))],[A.term(signed(),1),A.term(signed())],[A.term(signed(),0,1)] ][q.kind]);
       q.answer=q.kind<(type==='monomial'?3:4);
-      q.explain=categories[q.kind][0];
+      q.explain=classificationExplanation(q);
     }
     if(type==='coefficient'){
       q.highlight=pick(terms.length);
