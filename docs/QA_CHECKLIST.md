@@ -42,3 +42,8 @@ that archival difficulty labels come from verified metadata or show Unclassified
 controls during an active question and confirm selection, draft, progress and
 solution access still follow the active mode. Repeat the critical operations
 after a language switch and retain actual browser evidence.
+
+For the S1 Chapters 7–14 preview, run the seeded regression suite with
+`node --test tests/*.test.cjs` and use `python3 scripts/serve-school-review.py --port 4210`
+for classroom and private-bank browser checks. See the [verification report](audits/S1_CH07_14_REVIEW_QA.md)
+for viewports, bank coverage and limits of the assessment.

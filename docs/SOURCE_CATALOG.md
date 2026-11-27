@@ -11,3 +11,12 @@
 
 公開的中一資料只納入明確獲校方批准的題目裁圖與相應核准解答。
 原卷、校內來源識別資料和審核證據按[處理流程](PAST_PAPER_PROCESSING.md)保存。
+
+## Chapters 7–14 local review
+
+The source pairs already located for earlier chapters were reused for upper
+chapter selections. Record the original question and solution page boxes,
+paper session, question number, marks and curriculum mapping before adding
+a selection to the private manifest. Store each page of a split scheme in
+source order. The [Chapter 7–14 audit](audits/S1_CH07_14_REVIEW_QA.md) lists
+verified selections separately from complete paper audits.

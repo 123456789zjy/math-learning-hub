@@ -1,0 +1,335 @@
+(function (root) {
+  const L = root.LabShell, M = root.MathRenderer;
+  const host = document.querySelector('[data-s1-lab]');
+  if (!host) return;
+
+  const chapterNumber = Number(host.dataset.chapter);
+  const chapter = root.S1Labs[chapterNumber];
+  const section = chapter.sections.find(entry => entry.path === host.dataset.section);
+  const index = section ? chapter.sections.indexOf(section) : chapter.sections.length;
+  const navigation = {
+    chapter: chapterNumber,
+    paths: [...chapter.sections.map(entry => entry.path), 'review'],
+    titles: [...chapter.sections.map(entry => entry.title), ['全章複習', 'Chapter Review']]
+  };
+
+  let lang = L.read(), active = 0, level = 0, teacher = false, concealResults = false, figureZoom = 1;
+  let practiceVisible = location.hash === '#practice', question, draft = '', submitted = null, hint = false, showSolution = false;
+  let previous = [], next = [], gesture = null, rangeDrag = null;
+  const models = section?.modules.map(module => module.initial()) || [];
+  const esc = M.escape, t = (zh, en) => L.text(lang, zh, en);
+  const labelText = label => Array.isArray(label) ? t(...label) : String(label);
+  const label = value => esc(labelText(value));
+  const pressed = selected => selected === undefined ? '' : ' aria-pressed="' + selected + '"';
+  const ui = {
+    t,
+    text: labelText,
+    escape: esc,
+    range(key, name, value, min, max, step = 1) {
+      const attrs = ' min="' + min + '" max="' + max + '" step="' + step + '" value="' + value + '"';
+      return '<div class="upper-range"><span>' + label(name) + '</span><input type="range" aria-label="' + label(name) +
+        '" data-lab-control="' + esc(key) + '"' + attrs + '><input type="number" inputmode="decimal" aria-label="' +
+        label(name) + '" data-lab-control="' + esc(key) + '"' + attrs + '></div>';
+    },
+    select(key, name, value, options) {
+      return '<label>' + label(name) + '<select data-lab-control="' + esc(key) + '">' +
+        options.map(([id, title]) => '<option value="' + esc(id) + '"' + (String(id) === String(value) ? ' selected' : '') +
+          '>' + label(title) + '</option>').join('') + '</select></label>';
+    },
+    button(key, name, value, selected) {
+      return '<button type="button" data-lab-action="' + esc(key) + '"' +
+        (value === undefined ? '' : ' data-value="' + esc(value) + '"') + pressed(selected) + '>' + label(name) + '</button>';
+    },
+    svg(body, name, w = 640, h = 360) {
+      return '<svg class="upper-diagram" viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="' + label(name) + '">' + body + '</svg>';
+    },
+    math: html => M.equation(html)
+  };
+  const currentModule = () => section.modules[active];
+
+  function newQuestion() {
+    question = section.generate(Math.random, level);
+    draft = '';
+    submitted = null;
+    hint = false;
+    showSolution = false;
+  }
+
+  function renderPractice() {
+    const target = host.querySelector('#practice');
+    if (!target) return;
+    if (!practiceVisible) {
+      target.innerHTML = ui.button('practice-open', ['開啟獨立練習', 'Open independent practice']);
+      return;
+    }
+    question ||= section.generate(Math.random, level);
+    const locked = submitted !== null;
+    const options = question.options?.map((option, i) => ui.button('option', option, i, draft === String(i))
+      .replace('<button', locked ? '<button disabled' : '<button')).join('');
+    const feedback = submitted === null ? '' : '<p role="status" class="' + (submitted ? 'upper-correct' : 'upper-incorrect') + '"><b>' +
+      label(submitted ? ['正確。', 'Correct.'] : ['請核對。', 'Check your answer.']) + '</b> ' +
+      label(submitted ? question.solution : question.feedback || question.hint || ['重新核對圖上標示和題目條件。', 'Check the diagram labels and the conditions in the question.']) + '</p>';
+    target.innerHTML = '<h2>' + label(['獨立練習', 'Independent Practice']) + '</h2>' +
+      L.difficulty(lang, level, (value, name, selected) => ui.button('level', name, value, selected)) +
+      '<p>' + label(question.prompt) + '</p>' + (typeof question.figure === 'function' ? question.figure(ui) : question.figure || '') +
+      (options ? '<div class="controls">' + options + '</div>' :
+        '<label>' + label(['答案', 'Answer']) + '<input id="upper-answer" data-upper-answer value="' + esc(draft) + '"' +
+        (locked ? ' readonly' : '') + '></label>') +
+      '<div class="controls">' + (locked ? (submitted ? '' : ui.button('solution', ['查看解法', 'Show solution'], undefined, showSolution)) :
+        ui.button('submit', ['提交', 'Submit']) + ui.button('hint', ['提示', 'Hint'], undefined, hint)) +
+      ui.button('new', ['下一題', 'New question']) + '</div>' +
+      (hint && !locked ? '<p class="lab-caption">' + label(question.hint || ['先找出題目問的量。', 'Locate the quantity being asked for.']) + '</p>' : '') +
+      feedback + (showSolution ? '<p>' + label(question.solution) + '</p>' : '') + '<p data-practice-message role="status"></p>';
+  }
+
+  function replaceKeeping(oldParent, newParent, kept, placeholder) {
+    const oldChild = Array.from(oldParent.children).find(node => node.contains(kept));
+    const newChild = Array.from(newParent.children).find(node => node.contains(placeholder));
+    if (oldChild !== kept) replaceKeeping(oldChild, newChild, kept, placeholder);
+    const next = newChild.nextSibling;
+    while (oldChild.previousSibling) oldChild.previousSibling.remove();
+    while (oldChild.nextSibling) oldChild.nextSibling.remove();
+    while (newChild.previousSibling) oldParent.insertBefore(newParent.firstChild, oldChild);
+    for (let sibling = next; sibling;) {
+      const following = sibling.nextSibling;
+      oldParent.append(sibling);
+      sibling = following;
+    }
+  }
+
+  function renderModel(restoreFocus = true, kept = null) {
+    const model = host.querySelector('#lab-model');
+    if (!model) return;
+    const focused = restoreFocus && document.activeElement;
+    const selector = focused && model.contains(focused) ?
+      ['labControl', 'labAction', 'labPoint'].find(key => focused.dataset?.[key] !== undefined) : null;
+    const selection = selector && ['text', 'search'].includes(focused.type) ? [focused.selectionStart, focused.selectionEnd] : null;
+    const markup = currentModule().render(models[active], ui);
+    if (kept) {
+      const replacement = document.createElement('div');
+      replacement.innerHTML = markup;
+      const placeholder = Array.from(replacement.querySelectorAll('input[type="range"]')).find(node =>
+        node.dataset.labControl === kept.dataset.labControl);
+      if (placeholder) replaceKeeping(model, replacement, kept, placeholder);
+      else model.innerHTML = markup;
+    } else model.innerHTML = markup;
+    const diagrams = model.querySelectorAll('svg.upper-diagram, svg.lab-diagram');
+    diagrams.forEach(svg => {
+      if (figureZoom !== 1) svg.style.setProperty('--diagram-zoom', figureZoom);
+    });
+    host.querySelectorAll('[data-lab-action="zoom"]').forEach(button => { button.hidden = diagrams.length === 0; });
+    if (selector) {
+      const replacement = Array.from(model.querySelectorAll('input,select,button,[tabindex]')).find(node =>
+        node.dataset[selector] === focused.dataset[selector] && node.dataset.value === focused.dataset.value && node.type === focused.type);
+      replacement?.focus({preventScroll: true});
+      if (selection) replacement?.setSelectionRange(...selection);
+    }
+    const results = model.querySelectorAll('[data-lab-result]');
+    results.forEach(node => node.toggleAttribute('hidden', teacher && concealResults));
+    const resultToggle = host.querySelector('[data-lab-action="conceal"]');
+    if (resultToggle) resultToggle.hidden = results.length === 0;
+    const undo = host.querySelector('[data-lab-action="undo"]'), redo = host.querySelector('[data-lab-action="redo"]');
+    if (undo) undo.disabled = previous.length === 0;
+    if (redo) redo.disabled = next.length === 0;
+  }
+
+  function render() {
+    const modules = section?.modules.map((module, i) => ui.button('module', module.title, i, active === i)).join('');
+    const modelTools = '<div class="controls upper-model-tools">' +
+      ui.button('reset', ['重設', 'Reset']) + ui.button('undo', ['撤銷', 'Undo']) + ui.button('redo', ['重做', 'Redo']) +
+      ui.button('zoom', ['− 縮小', '− Zoom out'], -1) + ui.button('zoom', ['＋ 放大', '+ Zoom in'], 1) +
+      (teacher ? ui.button('conceal', concealResults ? ['揭示結果', 'Reveal results'] : ['隱藏結果', 'Hide results'], undefined, concealResults) : '') +
+      '</div>';
+    const body = section ? '<div class="upper-lab-toolbar"><nav class="module-tabs" aria-label="' + label(['互動模組', 'Interactive modules']) + '">' +
+      modules + '</nav>' + ui.button('teacher', teacher ? ['退出展示', 'Exit presentation'] : ['教師展示', 'Teacher presentation'], undefined, teacher) + '</div>' +
+      L.card('<div id="lab-model"></div>' + modelTools) +
+      (teacher ? '' : '<section class="lab-panel panel lab-practice" id="practice"></section>') :
+      '<section id="upper-review-original" class="lab-panel panel" data-no-inline-practice hidden></section>';
+    host.innerHTML = L.shell({chapter: navigation, index, lang, body, languageButton: (value, name, selected) => ui.button('language', name, value, selected)});
+    if (section) {
+      renderModel(false);
+      renderPractice();
+    } else {
+      root.ChapterReview.attach(host.querySelector('#upper-review-original'), chapterNumber, lang, chapter.sections.map(entry => [entry.path, entry.title]));
+    }
+  }
+
+  function change(model, record = true) {
+    if (!model || model === models[active]) return;
+    if (record) {
+      previous.push(models[active]);
+      if (previous.length > 100) previous.shift();
+      next = [];
+    }
+    models[active] = model;
+    renderModel();
+  }
+
+  host.addEventListener('click', event => {
+    const node = event.target.closest('[data-lab-action]');
+    if (!node) return;
+    const {labAction: key, value} = node.dataset;
+    if (key === 'language') {
+      lang = L.normalize(value);
+      L.save(lang);
+      render();
+      host.querySelector('[data-lab-action="language"][data-value="' + value + '"]')?.focus({preventScroll: true});
+    } else if (key === 'module') {
+      if (active === Number(value)) return;
+      active = Number(value);
+      figureZoom = 1;
+      previous = [];
+      next = [];
+      render();
+      host.querySelector('[data-lab-action="module"][data-value="' + active + '"]')?.focus({preventScroll: true});
+    } else if (key === 'teacher') {
+      teacher = !teacher;
+      render();
+    } else if (key === 'conceal') {
+      concealResults = !concealResults;
+      render();
+      host.querySelector('[data-lab-action="conceal"]')?.focus({preventScroll: true});
+    } else if (key === 'reset') {
+      figureZoom = 1;
+      change(currentModule().initial());
+    } else if (key === 'zoom') {
+      figureZoom = Math.max(0.75, Math.min(1.75, figureZoom + Number(value) * .25));
+      renderModel();
+    } else if (key === 'undo' || key === 'redo') {
+      const from = key === 'undo' ? previous : next, to = key === 'undo' ? next : previous;
+      if (from.length) {
+        to.push(models[active]);
+        change(from.pop(), false);
+      }
+    } else if (key === 'practice-open') {
+      practiceVisible = true;
+      renderPractice();
+      host.querySelector('#practice')?.scrollIntoView({block: 'nearest'});
+    } else if (key === 'level' || key === 'new') {
+      if (key === 'level') level = Number(value);
+      newQuestion();
+      renderPractice();
+    } else if (key === 'option' || key === 'hint' || key === 'submit' || key === 'solution') {
+      if (key === 'submit' && !draft.trim()) {
+        host.querySelector('[data-practice-message]').textContent = t('請先作答。', 'Enter or select an answer.');
+        return;
+      }
+      if (key === 'option') draft = value;
+      if (key === 'hint') hint = !hint;
+      if (key === 'solution') showSolution = !showSolution;
+      if (key === 'submit') {
+        const response = question.options ? question.options[Number(draft)] : draft;
+        submitted = root.ReviewMock.grade({source: 'upper', q: question}, response);
+      }
+      renderPractice();
+      const focus = key === 'submit' ? (submitted ? 'new' : 'solution') : key;
+      host.querySelector('[data-lab-action="' + focus + '"]' + (key === 'option' ? '[data-value="' + value + '"]' : ''))?.focus({preventScroll: true});
+    } else if (section) {
+      const module = currentModule();
+      change(module.act(models[active], key, value));
+    }
+  });
+
+  function useControl(node) {
+    if (node.type === 'number' && (node.value === '' || !node.validity.valid)) return;
+    const value = ['number', 'range'].includes(node.type) ? Number(node.value) : node.value;
+    change(currentModule().act(models[active], node.dataset.labControl, value));
+  }
+  host.addEventListener('input', event => {
+    const node = event.target;
+    if (node.hasAttribute('data-upper-answer')) draft = node.value;
+    else if (node.dataset.labControl && node.type === 'range') {
+      // Replace the visual output, then keep the active native slider node alive.
+      const value = Number(node.value), module = currentModule(), changed = module.act(models[active], node.dataset.labControl, value);
+      if (!changed || changed === models[active]) return;
+      if (!rangeDrag?.changed) {
+        previous.push(models[active]);
+        if (previous.length > 100) previous.shift();
+        next = [];
+      }
+      if (rangeDrag) rangeDrag.changed = true;
+      models[active] = changed;
+      renderModel(false, node);
+    }
+  });
+  host.addEventListener('change', event => {
+    const node = event.target;
+    if (node.dataset.labControl && node.type !== 'range') useControl(node);
+  });
+
+  host.addEventListener('keydown', event => {
+    const node = event.target;
+    if (node.hasAttribute('data-upper-answer') && event.key === 'Enter') {
+      host.querySelector('[data-lab-action="submit"]')?.click();
+    } else if (node instanceof SVGElement && node.dataset.labAction && ['Enter', ' '].includes(event.key)) {
+      event.preventDefault();
+      node.dispatchEvent(new MouseEvent('click', {bubbles: true}));
+    } else if (node.dataset.labPoint && currentModule().move) {
+      const step = Number(node.dataset.step) || 4;
+      const delta = {ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step]}[event.key];
+      if (!delta) return;
+      const x = Number(node.dataset.x ?? node.getAttribute('cx')), y = Number(node.dataset.y ?? node.getAttribute('cy'));
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+      event.preventDefault();
+      change(currentModule().move(models[active], node.dataset.labPoint, [x + delta[0], y + delta[1]]));
+    }
+  });
+  host.addEventListener('pointerdown', event => {
+    const slider = event.target.closest('input[type="range"][data-lab-control]');
+    if (slider && !rangeDrag) rangeDrag = {id: event.pointerId, original: models[active], redo: next, changed: false};
+    const point = event.target.closest('[data-lab-point]');
+    const inverse = point?.ownerSVGElement?.getScreenCTM()?.inverse();
+    if (!inverse || gesture || !currentModule().move) return;
+    gesture = {id: event.pointerId, key: point.dataset.labPoint, inverse, original: models[active], changed: false};
+    host.setPointerCapture(event.pointerId);
+  });
+  host.addEventListener('pointermove', event => {
+    if (gesture?.id !== event.pointerId) return;
+    const {x, y} = new DOMPoint(event.clientX, event.clientY).matrixTransform(gesture.inverse);
+    const model = currentModule().move(models[active], gesture.key, [x, y]);
+    if (!model || model === models[active]) return;
+    gesture.changed = true;
+    change(model, false);
+  });
+  function endGesture(event) {
+    if (rangeDrag?.id === event.pointerId) {
+      if (event.type === 'pointercancel' && rangeDrag.changed) {
+        previous.pop();
+        next = rangeDrag.redo;
+        change(rangeDrag.original, false);
+      }
+      rangeDrag = null;
+    }
+    if (gesture?.id !== event.pointerId) return;
+    const {changed, original, key, inverse} = gesture;
+    gesture = null;
+    const {x, y} = new DOMPoint(event.clientX, event.clientY).matrixTransform(inverse);
+    const valid = currentModule().dropAt?.(key, [x, y], original);
+    if (event.type === 'pointercancel' || valid === false) change(original, false);
+    else if (changed) {
+      previous.push(original);
+      if (previous.length > 100) previous.shift();
+      next = [];
+      renderModel(false);
+    }
+  }
+  host.addEventListener('pointerup', endGesture);
+  host.addEventListener('pointercancel', endGesture);
+  host.addEventListener('lostpointercapture', endGesture);
+  if (section && root.AlgebraDrag) root.AlgebraDrag.connect(host, {
+    target(from, to) {
+      const module = currentModule();
+      return from !== to && (module.canDrop?.(models[active], from, to) ?? true);
+    },
+    drop(from, to) {
+      const module = currentModule(), state = models[active];
+      if (module.canDrop?.(state, from, to) === false) {
+        const status = host.querySelector('[data-lab-invalid-drop]');
+        if (status && module.invalidDrop) status.textContent = labelText(module.invalidDrop);
+        return;
+      }
+      change(module.act(state, 'drop', from + '|' + to));
+    }
+  });
+  render();
+})(globalThis);

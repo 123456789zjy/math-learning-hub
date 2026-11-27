@@ -85,3 +85,9 @@ inspection in the private workspace. Closing the local bank clears its
 in-memory preview and keeps recorded local progress. The production website
 uses static files. Classroom mode offers one-click reveal for display and
 does not restrict access to published content.
+
+New review pages can opt into automatic private-bank loading on loopback with
+`data-school-bank="local-preview"`. Such pages use the same compact controls,
+original image layout and progress keys. Generated chapter mocks remain
+independently available when the school bank is closed. The local endpoint
+serves only images referenced by reviewed manifests.

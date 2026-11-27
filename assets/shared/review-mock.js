@@ -11,6 +11,12 @@
       return plan.map(([section,level])=>({source:'foundation',q:Q.build(chapter+'.'+section,level,random)}));
     }
     if(chapter===5)return chapterFive.map(type=>({source:'geometry',q:root.ChapterAssessment.make(type,random)}));
+    if(chapter>=7){
+      const sections=root.S1Labs?.[chapter]?.sections||[];
+      return sections.flatMap(section=>(sections.length<=3?[1,2]:[1]).map(level=>({
+        source:'upper',q:section.generate(random,level)
+      })));
+    }
     return chapterSix.map(type=>({source:'algebra',q:root.ChapterSixQuestions.generate(type,random)}));
   }
   function describe({source,q},lang){
@@ -18,6 +24,13 @@
     const local=value=>Array.isArray(value)?T(...value):value;
     const yesNo=[[true,T('是','Yes')],[false,T('否','No')]];
     const markup=value=>root.MathRenderer.equation(value);
+    if(source==='upper'){
+      const ui={t:T,text:local,escape:root.MathRenderer.escape,
+        svg:(body,label,w=640,h=360)=>'<svg class="upper-diagram" viewBox="0 0 '+w+' '+h+'" role="img" aria-label="'+
+          root.MathRenderer.escape(local(label))+'">'+body+'</svg>',math:markup};
+      return {prompt:local(q.prompt),figure:typeof q.figure==='function'?q.figure(ui):q.figure||'',
+        options:q.options?.map(option=>[option,local(option)]),steps:root.MathRenderer.escape(local(q.solution))};
+    }
     if(source==='foundation'){
       const pairs={yes:yesNo,choice:q.options?.map((option,i)=>[i,option]),
         prime:[['prime',T('質數','Prime')],['composite',T('合成數','Composite')],['neither',T('兩者皆非','Neither')]]};
@@ -45,6 +58,12 @@
     if(source==='foundation'){
       if(q.kind==='digits'&&['無','none'].includes(String(response).trim().toLowerCase()))response=[];
       return root.FoundationQuestions.grade(q,response);
+    }
+    if(source==='upper'){
+      if(q.grade)return q.grade(response);
+      if(Array.isArray(response))return response.some(value=>String(value)===String(q.answer));
+      const exact=root.SchoolNumbers;
+      return String(response).trim()===String(q.answer)||Boolean(exact?.same(exact.parse(response),exact.parse(q.answer)));
     }
     if(source==='algebra')return root.ChapterSixQuestions.grade(q,response);
     const expected=q.expectedAnswer;

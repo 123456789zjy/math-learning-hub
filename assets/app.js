@@ -23,10 +23,10 @@
                     const sectionCode = `${chapterIndex + 1}.${sectionIndex + 1}`;
                     const url = sectionUrl(ch, sectionIndex);
                     return url
-                      ? `<a class="section-row section-live" href="${url}"><span>${sectionCode}</span><b>${section}</b><em>互動程式 ↗</em></a>`
+                      ? `<a class="section-row section-live" href="${url}"><span>${sectionCode}</span><b>${section}</b><em>${ch[5] === 'preview' ? '本機審閱 ↗' : '互動程式 ↗'}</em></a>`
                       : `<div class="section-row"><span>${sectionCode}</span><b>${section}</b><em>準備中</em></div>`;
                   }).join('')}
-                  ${ch[4] ? `<a class="section-row section-live" href="${resourceUrl(ch[4])}"><span>複習</span><b>全章練習</b><em>↗</em></a>` : ''}
+                  ${ch[4] ? `<a class="section-row section-live" href="${resourceUrl(ch[4])}"><span>複習</span><b>全章複習</b><em>↗</em></a>` : ''}
                 </div>
               </details>`).join('')}
           </div>
@@ -79,7 +79,7 @@
         <span><strong>數學學習導航</strong><small>Math Learning Hub</small></span>
       </a>
       <nav aria-label="年級導覽">${navItems}</nav>
-      <div class="sidebar-footer"><span class="status-dot"></span><span>${form.chapters.reduce((sum, ch) => sum + resourceCount(ch), 0)} 個互動程式已上線</span></div>
+      <div class="sidebar-footer"><span class="status-dot"></span><span>${form.chapters.reduce((sum, ch) => sum + resourceCount(ch), 0)} ${level === 's1' ? '個學習資源' : '個互動程式已上線'}</span></div>
     </aside>
 
     <div class="page-wrap">
@@ -141,14 +141,14 @@
       <div class="chapter-content">
         <div class="chapter-heading">
           <div><p>${zh}</p><h2>${en}</h2></div>
-          ${liveCount ? `<span class="available-tag">● ${liveCount} 個資源已上線</span>` : '<span class="coming-tag">準備中</span>'}
+          ${liveCount ? `<span class="available-tag">${ch[5] === 'preview' ? '本機審閱' : liveCount + ' 個資源已上線'}</span>` : '<span class="coming-tag">準備中</span>'}
         </div>
         <div class="knowledge-points">${points.map((p, sectionIndex) => {
           const url = sectionUrl(ch, sectionIndex);
           const content = `<b>${index + 1}.${sectionIndex + 1}</b>${p}${url ? '<em>↗</em>' : ''}`;
           return url ? `<a class="knowledge-link" href="${url}">${content}</a>` : `<span>${content}</span>`;
-        }).join('')}${ch[4] ? `<a class="knowledge-link" href="${resourceUrl(ch[4])}">全章練習<em>↗</em></a>` : ''}</div>
-        ${liveCount ? '<p class="coming-copy">點擊已上線的知識點進入互動程式</p>' : '<p class="coming-copy">互動內容將逐步加入</p>'}
+        }).join('')}${ch[4] ? `<a class="knowledge-link" href="${resourceUrl(ch[4])}">全章複習<em>↗</em></a>` : ''}</div>
+        ${liveCount ? '<p class="coming-copy">點擊知識點進入互動程式</p>' : '<p class="coming-copy">互動內容將逐步加入</p>'}
       </div>
     </article>`;
   }

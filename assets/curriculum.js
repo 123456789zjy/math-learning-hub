@@ -7,16 +7,16 @@ const CURRICULUM = {
       ["Directed Numbers", "有向數", ["負數與有向數", "有向數加減", "有向數乘除"], [new URL('labs/s1/chapter-02/2.1-directed-numbers/index.html', curriculumBase).href, new URL('labs/s1/chapter-02/2.2-directed-add-subtract/index.html', curriculumBase).href, new URL('labs/s1/chapter-02/2.3-directed-multiply-divide/index.html', curriculumBase).href], new URL('labs/s1/chapter-02/review/', curriculumBase).href],
       ["Algebraic Expressions", "代數式", ["代數簡介", "公式與代入", "數列"], [new URL('labs/s1/chapter-03/3.1-introduction-to-algebra/index.html', curriculumBase).href, new URL('labs/s1/chapter-03/3.2-formulas/index.html', curriculumBase).href, new URL('labs/s1/chapter-03/3.3-sequences/index.html', curriculumBase).href], new URL('labs/s1/chapter-03/review/', curriculumBase).href],
       ["Linear Equations in One Unknown (I)", "一元一次方程（一）", ["解簡單一元一次方程", "簡單一元一次方程的應用"], [new URL('labs/s1/chapter-04/4.1-equations/index.html', curriculumBase).href, new URL('labs/s1/chapter-04/4.2-applications/index.html', curriculumBase).href], new URL('labs/s1/chapter-04/review/', curriculumBase).href],
-      ["Areas and Volumes (I)", "面積和體積（一）", ["多邊形及面積", "稜柱", "稜柱體積", "直稜柱總表面面積"], ["https://123456789zjy.github.io/math-learning-hub/labs/s1/chapter-05/5.1-polygons-and-areas/", "https://123456789zjy.github.io/math-learning-hub/labs/s1/chapter-05/5.2-prisms/", "https://123456789zjy.github.io/math-learning-hub/labs/s1/chapter-05/5.3-volume-of-prisms/", "https://123456789zjy.github.io/math-learning-hub/labs/s1/chapter-05/5.4-surface-area/"], new URL('labs/s1/chapter-05/review/', curriculumBase).href],
+      ["Areas and Volumes (I)", "面積和體積（一）", ["多邊形及面積", "稜柱", "稜柱體積", "直稜柱總表面面積"], ["labs/s1/chapter-05/5.1-polygons-and-areas/", "labs/s1/chapter-05/5.2-prisms/", "labs/s1/chapter-05/5.3-volume-of-prisms/", "labs/s1/chapter-05/5.4-surface-area/"], new URL('labs/s1/chapter-05/review/', curriculumBase).href],
       ["Manipulations of Polynomials", "多項式的運算", ["多項式", "多項式的加減", "多項式的乘法"], ["labs/s1/chapter-06/6.1-polynomials/", "labs/s1/chapter-06/6.2-addition-and-subtraction/", "labs/s1/chapter-06/6.3-multiplication/"], "labs/s1/chapter-06/review/"],
-      ["Linear Equations in One Unknown (II)", "一元一次方程（二）", ["含括號及分數的方程", "應用題建模"]],
-      ["Statistics (I)", "統計（一）", ["數據搜集與分類", "頻數表", "統計圖表"]],
-      ["Percentages (I)", "百分法（一）", ["百分數互換", "百分改變", "生活應用"]],
-      ["Introduction to Coordinates", "坐標簡介", ["直角坐標系", "點的坐標", "簡單圖形與距離"]],
-      ["Angles Related to Straight Lines and Triangles", "與直線和三角形相關的角", ["相交線與平行線", "三角形內角和", "外角關係"]],
-      ["Congruent Triangles", "全等三角形", ["全等概念", "全等條件", "簡單幾何應用"]],
-      ["Numerical Estimation", "數值估算", ["有效數字", "小數位取近似值", "估算與合理性"]],
-      ["Rate, Ratio and Proportion", "率、比和比例", ["率與比", "比例式", "正比例應用"]]
+      ["Linear Equations in One Unknown (II)","一元一次方程（二）",["解較複雜的一元一次方程","較複雜的一元一次方程的應用"],["labs/s1/chapter-07/7.1-solving-more-complicated-linear-equations/","labs/s1/chapter-07/7.2-applications-of-linear-equations/"],"labs/s1/chapter-07/review/","preview"],
+      ["Statistics (I)","統計（一）",["簡單統計圖重溫","表示兩組不同數據的統計圖","數據分類","數據整理","莖葉圖"],["labs/s1/chapter-08/8.1-statistical-diagrams/","labs/s1/chapter-08/8.2-two-data-sets/","labs/s1/chapter-08/8.3-classifying-data/","labs/s1/chapter-08/8.4-organizing-data/","labs/s1/chapter-08/8.5-stem-and-leaf/"],"labs/s1/chapter-08/review/","preview"],
+      ["Percentages (I)","百分法（一）",["百分數重溫","百分數簡易問題","百分變化","盈利與虧損","折扣"],["labs/s1/chapter-09/9.1-percentages-review/","labs/s1/chapter-09/9.2-percentage-problems/","labs/s1/chapter-09/9.3-percentage-change/","labs/s1/chapter-09/9.4-profit-and-loss/","labs/s1/chapter-09/9.5-discount/"],"labs/s1/chapter-09/review/","preview"],
+      ["Introduction to Coordinates","坐標簡介",["直角坐標系","直角坐標平面上的點之間的距離","直角坐標平面上多邊形的面積","直角坐標平面上點的變換"],["labs/s1/chapter-10/10.1-rectangular-coordinates/","labs/s1/chapter-10/10.2-coordinate-distances/","labs/s1/chapter-10/10.3-coordinate-areas/","labs/s1/chapter-10/10.4-coordinate-transformations/"],"labs/s1/chapter-10/review/","preview"],
+      ["Angles Related to Straight Lines and Triangles","與直線和三角形相關的角",["相交線的角","平行線的角","三角形的內角和"],["labs/s1/chapter-11/11.1-intersecting-lines/","labs/s1/chapter-11/11.2-parallel-lines/","labs/s1/chapter-11/11.3-triangle-angle-sum/"],"labs/s1/chapter-11/review/","preview"],
+      ["Congruent Triangles","全等三角形",["全等三角形及其性質","三角形全等的條件","全等平面圖形"],["labs/s1/chapter-12/12.1-congruent-triangles/","labs/s1/chapter-12/12.2-congruence-conditions/","labs/s1/chapter-12/12.3-congruent-figures/"],"labs/s1/chapter-12/review/","preview"],
+      ["Numerical Estimation","數值估算",["有效數字","數值估算"],["labs/s1/chapter-13/13.1-significant-figures/","labs/s1/chapter-13/13.2-numerical-estimation/"],"labs/s1/chapter-13/review/","preview"],
+      ["Rate, Ratio and Proportion","率、比和比例",["率","比","比例圖","比例"],["labs/s1/chapter-14/14.1-rate/","labs/s1/chapter-14/14.2-ratio/","labs/s1/chapter-14/14.3-scale-drawings/","labs/s1/chapter-14/14.4-proportion/"],"labs/s1/chapter-14/review/","preview"]
     ]
   },
   s2: {

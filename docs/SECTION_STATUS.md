@@ -22,3 +22,18 @@ Chapter 5 整合版已完成跨節模型接線及代表性瀏覽器回歸，待�
 - S1 6.1 Polynomials — teacher review. See [design blueprint](blueprints/S1_6_1_POLYNOMIALS.md) and [QA evidence](audits/S1_6_1_QA.md).
 
 - S1 Chapter 6 classroom upgrade — 6.1–6.3 and chapter review available locally for teacher acceptance. See [mathematics and classroom QA](audits/S1_6_DIRECT_QA.md).
+
+## 中一第 7–14 章
+
+第 7–14 章的 28 小節及 8 個全章複習頁已有本機審閱版本。逐章課堂操作、數學測試、題庫覆蓋、實體裝置及人工驗收狀態見[整合驗證報告](audits/S1_CH07_14_REVIEW_QA.md)。
+
+| 章 | 開放給教師審閱的核心操作 |
+|---|---|
+| 7 一元一次方程（二） | 方程同乘同除、拖移及分配代數項、比較建模及年齡時間線 |
+| 8 統計（一） | 編輯同源數據、操作圖表、分類及還原莖葉圖 |
+| 9 百分法（一） | 切換比較基準、反求原值、比較盈虧及折扣 |
+| 10 坐標簡介 | 移動坐標點、量度距離、分割面積及作坐標變換 |
+| 11 與直線和三角形相關的角 | 操作交線、截線、平行條件及拼合內角 |
+| 12 全等三角形 | 疊合、對應頂點、建構全等條件及找反例 |
+| 13 數值估算 | 定位有效數字、數線取近似值、比較購物估算的界限 |
+| 14 率、比和比例 | 單位轉換、等值比、連比、比例尺及正反比例 |

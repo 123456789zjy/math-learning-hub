@@ -1,9 +1,9 @@
 (function(root){
-  const sectionCounts=[4,3,3,2,4,3];
+  const sectionCounts=[4,3,3,2,4,3,2,5,5,4,3,3,2,4];
   const idPattern=/^[a-z0-9][a-z0-9._-]{0,119}$/i;
   const mediaPattern=/^(?:[a-z0-9_-]+\/)*[a-z0-9_.-]+\.(?:png|webp|jpe?g)$/i;
   const hasSection=(section,chapter)=>typeof section==='string'&&section.startsWith(chapter+'.')&&
-    /^[1-6]\.[1-4]$/.test(section)&&Number(section.at(-1))<=sectionCounts[chapter-1];
+    /^(?:[1-9]|1[0-4])\.[1-5]$/.test(section)&&Number(section.at(-1))<=sectionCounts[chapter-1];
   const hasText=value=>typeof value==='string'?Boolean(value.trim()):
     Array.isArray(value)&&value.length===2&&value.every(text=>typeof text==='string'&&text.trim());
   const media=value=>Array.isArray(value)?value.filter(path=>typeof path==='string'&&mediaPattern.test(path)):[];

@@ -1,7 +1,8 @@
 (function(root){
   const Bank=root.TopicalBank,L=root.LabShell,Mock=root.ReviewMock;
   const script=typeof document==='undefined'?null:document.currentScript;
-  const publicRoot=script?.dataset.schoolBank==='public'?new URL('../../school-review/s1/',script.src):null;
+  const bankMode=script?.dataset.schoolBank;
+  const publicRoot=bankMode==='public'?new URL('../../school-review/s1/',script.src):null;
   const sessions=new Map();
   const tabNames={
     notes:['重點例題','Key Examples'],topics:['考查紀錄','Frequently Tested Topics'],
@@ -247,7 +248,8 @@
         T('限題數練習涵蓋本章各小節。完成整組後可核對解法。','The set covers every section in this chapter. Check the solutions after finishing the set.')+'</p>'+
         '<div class="review-actions">'+button('mock-start',T('開始原創模擬','Start original mock'),'class="primary"')+
         (Bank.mockItems(all(),chapter).length>=3?button('mock-past',T('開始歷年試題模擬','Start past-paper mock')):'')+
-        '</div><p class="review-meta">'+T('下方亦可選用逐題練習。','Individual generated practice is also available below.')+'</p>';
+        '</div>'+(!mock.hasAttribute('data-no-inline-practice')?'<p class="review-meta">'+
+        T('下方亦可選用逐題練習。','Individual generated practice is also available below.')+'</p>':'');
       const total=run.items.length, done=run.responses.length===total;
       if(done)return '<div class="review-actions">'+button('mock-reset',T('返回模擬首頁','Back to mock setup'))+'</div>'+
         '<h2>'+T('已完成測驗','Mock complete')+'</h2><p>'+
@@ -457,7 +459,7 @@
       (target&&!target.disabled?target:control('jump-toggle')??control('filters-toggle'))?.focus({preventScroll:true});
     };
     state.render=render;
-    if(publicRoot&&state.status==='idle')loadBank();
+    if((publicRoot||local&&bankMode==='local-preview')&&state.status==='idle')loadBank();
     else render();
   }
   root.ChapterReview={attach};
