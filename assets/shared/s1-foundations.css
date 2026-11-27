@@ -1,0 +1,30 @@
+#foundation-lessons{display:grid;gap:var(--lab-section-gap)}
+#foundation-lessons .lab-panel{overflow-wrap:anywhere;margin:0}
+#foundation-lessons button{margin:.15rem}
+#foundation-lessons label{margin-right:.5rem}
+#foundation-lessons output,#foundation-lessons pre{display:block;white-space:pre-wrap;margin:.55rem 0}
+#foundation-lessons canvas{touch-action:none;display:block;max-width:100%}
+#foundation-lessons .fraction{display:inline-flex;vertical-align:middle;flex-direction:column;text-align:center;font:inherit;font-size:.9em;line-height:1.25}
+#foundation-lessons .fraction span:first-child{border-bottom:1px solid currentColor}
+#foundation-lessons .focus{border-color:var(--lab-accent);background:var(--lab-metric)}
+#foundation-lessons .bar span,#foundation-lessons .groups span,#foundation-lessons .weight{background:var(--lab-metric)}
+#foundation-lessons .weight.unknown{background:var(--lab-primary)}
+#foundation-lessons .dot{background:var(--lab-accent)}
+#foundation-lessons .dot.added{background:var(--lab-success)}
+.foundation-model svg{display:block;width:100%;max-width:740px;height:auto}
+.foundation-model .line-target{touch-action:none;cursor:ew-resize}
+.foundation-model .math{overflow-wrap:anywhere}
+.foundation-model .cards button{line-height:1.3}
+.foundation-model details{margin:.5rem 0}
+.foundation-model summary{cursor:pointer;font-weight:650}
+.pattern{display:grid;grid-template-columns:repeat(var(--columns),minmax(4px,13px));gap:3px;margin:.65rem 0}
+.pattern-row{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0}
+.pattern-dot{width:13px;height:13px;border-radius:50%;background:var(--lab-accent)}
+.pattern-dot.fresh{background:var(--lab-focus)}
+.bar-model>div{padding:.45rem .8rem;background:var(--lab-metric);border-left:4px solid var(--lab-accent);margin:.35rem 0;min-width:min(100%,10rem)}
+.foundation-model input[type=range]{touch-action:none}
+.tree-node{text-align:center;min-width:0}
+.tree-branches{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin:.4rem 0}
+.tree-node>.tree-branches{border-top:1px solid var(--lab-border);padding-top:5px}
+
+#foundation-shell [hidden]{display:none!important}

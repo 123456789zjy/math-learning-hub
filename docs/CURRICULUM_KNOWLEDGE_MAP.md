@@ -17,3 +17,11 @@ Out of scope throughout: Cartesian distance, coordinate area, Pythagoras, trigon
 
 - **6.2 pp.10–25:** compare each variable's index, collect signed coefficients, remove additive/subtractive brackets including nesting, match a coefficient with a uniquely determined unknown constant.
 - **6.3 pp.26–46:** multiply coefficients and add same-variable indices, distribute across every term, expand binomial products and squares, then collect, including mixed operations and matching a linear unknown coefficient. Use only positive lengths in a geometric model.
+
+## S1 Chapters 1–4
+
+See the [lesson blueprints](blueprints/S1_1_TO_4.md) for the twelve
+school section boundaries, taught methods and interaction checks. In this
+sequence arithmetic precedes directed numbers; formula substitution and
+sequences precede linear equation solving. Practice does not import Chapter 6
+expansion, Chapter 7 equation work, later geometry or sequence-sum formulas.

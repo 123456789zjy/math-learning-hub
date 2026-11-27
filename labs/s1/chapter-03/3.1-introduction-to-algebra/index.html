@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>S1 3.1 · 代數簡介</title>
+<link rel="stylesheet" href="../../../../assets/shared/lab.css">
+<link rel="stylesheet" href="../../../../assets/chapter-six.css">
+<link rel="stylesheet" href="../../../../assets/shared/s1-foundations.css?v=3">
+<style>
+output{display:block;margin:.5rem 0}.groups{display:flex;flex-wrap:wrap;gap:.4rem}.groups span{background:#d7ecff;border-radius:.35rem;padding:.25rem .6rem}.fraction{display:inline-grid;text-align:center;vertical-align:middle;line-height:1.15}.fraction span:first-child{border-bottom:1px solid}
+</style>
+<body data-foundation="3.1">
+<header><a href="../../../../index.html">← Math Learning Hub</a>
+<h1>S1 3.1 · <span data-t="代數簡介|Introduction to algebra"></span></h1>
+<select id="lang" aria-label="語言 Language"><option>中文</option><option>English</option><option>中英</option></select>
+</header>
+<section>
+<h2 data-t="由語句到代數式|From words to expressions"></h2>
+<select id="example" aria-label="例題 Example"><option data-t="先減再乘|Subtract, then multiply"></option><option data-t="除法語序|Division word order"></option></select>
+<p id="sentence"></p>
+<button id="next" data-t="揭示下一步|Reveal next step"></button>
+<button id="reset" data-t="重設|Reset"></button>
+<output id="work" class="math" aria-live="polite"></output>
+<output id="reason"></output>
+</section>
+<section>
+<h2 data-t="一把尺是一整組|Each ruler is one whole group"></h2>
+<p data-t="夾子重 x g，尺比夾子重 5 g。|A clip weighs x g. Each ruler weighs 5 g more."></p>
+<label><span data-t="尺的數量|Number of rulers"></span> <input id="count" type="range" min="1" max="20" value="3"></label>
+<div class="groups" id="groups"></div>
+<output id="total" class="math" aria-live="polite"></output>
+</section>
+<section>
+<h2 data-t="分級隨機練習|Graded random practice"></h2>
+<select id="level" aria-label="難度 Difficulty"><option data-t="辨認變量|Identify a variable"></option><option data-t="單步翻譯|One operation"></option><option data-t="多步翻譯|Multiple operations"></option></select>
+<button id="new" data-t="換題|New question"></button>
+<p id="question"></p><div id="choices"></div><output id="feedback" aria-live="polite"></output>
+</section>
+<script src="../../../../assets/shared/math-renderer.js"></script>
+<script src="../../../../assets/shared/lab-shell.js"></script>
+<script src="../../../../assets/shared/number-engine.js?v=3"></script>
+<script src="../../../../assets/shared/s1-foundations-questions.js?v=3"></script>
+<script src="../../../../assets/algebra-drag.js"></script>
+<script src="../../../../assets/shared/s1-foundations.js?v=3"></script>
+<script src="app.js"></script>
+<script src="../../../../assets/shared/s1-foundation-models.js?v=3"></script>

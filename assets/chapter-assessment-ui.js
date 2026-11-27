@@ -91,6 +91,28 @@
     if(type==='side'){const a=pr(model.rows[0][0]),b=pr(model.rows[0][1]);art+=line(a,b)+label([(a[0]+b[0])/2,(a[1]+b[1])/2+24],m.b+' cm');}
     return svg(art+label([35,30],tag));
   }
+  function diagram(q,lang,camera={...R.isometric},faces=new Set()){
+    const T=(z,e)=>C.text(lang,z,e);
+    const type=q.questionType,m=q.givenMeasurements;
+    const planeOnly=['identify','regular','triangle','trapezium','shaded','inverseArea','perimeter'].includes(type);
+    const needsPlan=['cubes','triangleVolume','trapeziumVolume','surface','inverseSurface','open','cost','composite','transfer'].includes(type);
+    let images=planeOnly?plane(q):solid(q,camera,q.internalGeometry.model,'',faces)+(needsPlan?plane(q):'');
+    if(type==='compare'){
+      const first=q.internalGeometry.model,second=P.geometry(A.rect(0,0,2*m.b,m.d),m.h/2);
+      images=solid(q,camera,first,'A',faces,8)+solid(q,camera,second,'B',faces,8);
+    }
+    let facts='';
+    if(type==='inverseArea')facts=T('面積','Area')+' = '+m.area+' cm²';
+    if(type==='inverseVolume')facts='B = '+m.area+' cm² · V = '+m.volume+' cm³';
+    if(type==='inverseSurface')facts=T('總表面面積','Total surface area')+' = '+m.total+' cm²';
+    if(type==='transfer')facts=T('接收容器底面積','Receiving base area')+' = '+m.receiver+' cm²';
+    if(type==='cost')facts=T('盒子數量','Number of boxes')+' = '+m.copies+' · $'+m.rate+' / cm² · '+T('橙色虛線為開口','Dashed outline marks the opening');
+    if(type==='open')facts=T('橙色虛線為開口','Dashed outline marks the opening');
+    if(type==='compare')facts='A: '+m.b+' × '+m.d+' × '+m.h+' cm · B: '+2*m.b+' × '+m.d+' × '+m.h/2+' cm';
+    if(type==='composite')facts='ABCD: '+m.b+' × '+m.d+' cm · '+T('缺角','Cutout')+' '+m.cutW+' × '+m.cutH+' cm';
+    if(type==='regular')facts='AB = CD = '+m.b+' cm · BC = DA = '+m.d+' cm · 90°';
+    return {images,facts};
+  }
   function mount(host,section,lang){
     const T=(z,e)=>C.text(lang,z,e);
     if(!sessions.has(section))sessions.set(section,{level:'foundation',q:null,index:0,score:0,answer:'',checked:false,camera:{...R.isometric},faces:new Set()});
@@ -103,24 +125,9 @@
     }
     if(!state.q)next();
     function render(){
-      const q=state.q,type=q.questionType,m=q.givenMeasurements;
+      const q=state.q,type=q.questionType;
       const planeOnly=['identify','regular','triangle','trapezium','shaded','inverseArea','perimeter'].includes(type);
-      const needsPlan=['cubes','triangleVolume','trapeziumVolume','surface','inverseSurface','open','cost','composite','transfer'].includes(type);
-      let images=planeOnly?plane(q):solid(q,state.camera,q.internalGeometry.model,'',state.faces)+(needsPlan?plane(q):'');
-      if(type==='compare'){
-        const first=q.internalGeometry.model,second=P.geometry(A.rect(0,0,2*m.b,m.d),m.h/2);
-        images=solid(q,state.camera,first,'A',state.faces,8)+solid(q,state.camera,second,'B',state.faces,8);
-      }
-      let facts='';
-      if(type==='inverseArea')facts=T('面積','Area')+' = '+m.area+' cm²';
-      if(type==='inverseVolume')facts='B = '+m.area+' cm² · V = '+m.volume+' cm³';
-      if(type==='inverseSurface')facts=T('總表面面積','Total surface area')+' = '+m.total+' cm²';
-      if(type==='transfer')facts=T('接收容器底面積','Receiving base area')+' = '+m.receiver+' cm²';
-      if(type==='cost')facts=T('盒子數量','Number of boxes')+' = '+m.copies+' · $'+m.rate+' / cm² · '+T('橙色虛線為開口','Dashed outline marks the opening');
-      if(type==='open')facts=T('橙色虛線為開口','Dashed outline marks the opening');
-      if(type==='compare')facts='A: '+m.b+' × '+m.d+' × '+m.h+' cm · B: '+2*m.b+' × '+m.d+' × '+m.h/2+' cm';
-      if(type==='composite')facts='ABCD: '+m.b+' × '+m.d+' cm · '+T('缺角','Cutout')+' '+m.cutW+' × '+m.cutH+' cm';
-      if(type==='regular')facts='AB = CD = '+m.b+' cm · BC = DA = '+m.d+' cm · 90°';
+      const {images,facts}=diagram(q,lang,state.camera,state.faces);
       const buttons=qualitative[type]?.map(key=>'<button data-assess-option="'+key+'" aria-pressed="'+(state.answer===key)+'">'+T(...labels[key])+'</button>').join('');
       const entry=type==='bases'?'<button data-assess-face="0" aria-pressed="'+state.faces.has(0)+'">B₁</button><button data-assess-face="1" aria-pressed="'+state.faces.has(1)+'">B₂</button><button data-assess-face="2" aria-pressed="'+state.faces.has(2)+'">S₁</button>':buttons||'<label>'+T('答案','Answer')+' <input aria-label="'+T('答案','Answer')+'" data-assess-answer type="number" step="any"> '+(units[type]||'')+'</label>';
       const level=section===0?T('題目','Question')+' '+(state.index%reviewTypes.length+1)+' / '+reviewTypes.length:['foundation','application','challenge'].map((key,i)=>'<button data-assess-level="'+key+'" aria-pressed="'+(state.level===key)+'">'+[T('基礎','Foundation'),T('應用','Application'),T('挑戰','Challenge')][i]+'</button>').join('');
@@ -151,5 +158,5 @@
   }
   const reviewTypes=['shaded','prism','perimeter','trapeziumVolume','surface','compare','cost','composite','inverseSurface','transfer'];
   const review=reviewTypes.map(type=>Q.methods[type][2]);
-  window.ChapterAssessmentUI={mount};
+  window.ChapterAssessmentUI={mount,diagram,prompts,qualitative,labels,units};
 })();

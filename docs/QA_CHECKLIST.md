@@ -12,3 +12,33 @@ and out-of-scope or unsupported input separately. Label simulated and physical
 device evidence accurately.
 
 For visual updates, capture same-width baseline and candidate screenshots at normal zoom. Verify computed roles, resolved fallbacks, superscript/fraction/radical clipping, signed cards, formula wrapping and selected/disabled/focus states. Open the reference gallery and distinguish simulated viewport checks from independent desktop OS, Safari and physical touch-device acceptance.
+
+For school-based Review, check school year, form, term, assessment type, source
+version, page order, complete question crop, answer pairing, independent math,
+original marks and classification before admitting each record to local review.
+Check publication eligibility separately. Test canonical-paper deduplication,
+topic joins, multi-tag marks, filters, image zoom, answer reveal, teacher
+override, bookmark and error recovery, draft retention under language changes,
+and end-to-end original mock scoring. Document which historical records,
+downloaded files and physical devices were actually tested. Verify restricted
+paths are unavailable to the static build and inspect the local server's
+loopback and response configuration.
+
+Before publishing the approved public subset, compare the manifest and
+its referenced files with the approval list. Verify the static routes for
+each public crop and the related solution in each tested chapter. Review
+the publication tree for private source IDs, Drive URLs, raw assessment
+files and review evidence. Classroom reveal timing is a UI check.
+
+For the shared Review controls, test a fresh open on phone, iPad-sized portrait
+and landscape, and desktop with filters collapsed and counts accessible in the
+compact toolbar.
+Check immediate application, dependent options, clearing, and zero results.
+Run one case where the selected record survives a filter change and one where
+it falls back to the first match. Test adjacent navigation and the inline
+searchable jump list with keyboard and touch-sized targets, including first and
+last positions. Check that list search leaves the result total intact and
+that archival difficulty labels come from verified metadata or show Unclassified. Collapse teacher
+controls during an active question and confirm selection, draft, progress and
+solution access still follow the active mode. Repeat the critical operations
+after a language switch and retain actual browser evidence.

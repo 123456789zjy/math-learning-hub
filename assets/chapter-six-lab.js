@@ -183,11 +183,15 @@
     return '<nav class="module-tabs" aria-label="'+tx('互動模組','Lab modules')+'">'+choices.map(s=>button('scene:'+s,l(scenes[s]),active(scene===s))).join('')+'</nav>'+row(controls)+
       (scene==='area'?areaScene():section===2?addScene():multiplyScene());
   }
-  function practice(){
+  function practice(filtersOpen){
     const types=practiceTypes();
     const label=tx('題型','Question type');
-    return shell.difficulty(lang,level,(key,name,on)=>button('level:'+key,name,active(on)))+row('<label>'+label+'<select data-type>'+types.map(k=>'<option value="'+k+'" '+(k===type?'selected':'')+'>'+kTitle(k)+'</option>').join('')+'</select></label>'+
-      button('next',tx('換一題','New question')))+
+    const difficulty=shell.difficulty(lang,level,(key,name,on)=>button('level:'+key,name,active(on)));
+    const typeSelect='<label>'+label+'<select data-type>'+types.map(k=>'<option value="'+k+'" '+(k===type?'selected':'')+'>'+kTitle(k)+'</option>').join('')+'</select></label>';
+    const nextQuestion=button('next',tx('換一題','New question'));
+    const filters=section?difficulty+row(typeSelect+nextQuestion):
+      '<details class="review-generator-filters"'+(filtersOpen?' open':'')+'><summary>'+tx('練習篩選','Practice filters')+'</summary>'+difficulty+typeSelect+'</details>'+row(nextQuestion);
+    return filters+
       '<h2>'+l(q.prompt)+'</h2>'+stage(Q.question(q))+
       (q.values?stage(R.variable('x')+' = '+A.number(q.values.x)+', '+R.variable('y')+' = '+A.number(q.values.y)):'')+
       (q.build?'<p>'+tx('x 的係數是 ','The coefficient of x is ')+A.number(q.target)+'.</p>':'')+
@@ -224,9 +228,11 @@
     const current=section?section-1:3;
     const modes=section?'<div class="module-tabs">'+button('mode:explore',tx('課堂探索','Classroom'),active(mode==='explore'))+
       button('mode:practice',tx('獨立練習','Practice'),active(mode==='practice'))+'</div>':'';
-    const body=modes+shell.card(mode==='practice'?practice():explore(),mode==='practice');
+    const filtersOpen=root.querySelector('.review-generator-filters')?.open;
+    const body=modes+shell.card(mode==='practice'?practice(filtersOpen):explore(),mode==='practice');
     root.innerHTML=shell.shell({chapter,index:current,lang,body,
       languageButton:(key,label,on)=>button('language:'+key,label,active(on))});
+    if(!section)window.ChapterReview?.attach(root.querySelector('.lab-practice'),6,lang,chapter.paths.slice(0,-1).map((path,i)=>[path,chapter.titles[i]]));
     const input=root.querySelector('[data-answer]');
     if(input)input.value=response;
     if(focus)Array.from(root.querySelectorAll('[data-action]')).find(el=>el.dataset.action===focus)?.focus({preventScroll:true});
@@ -368,7 +374,10 @@
     }
   });
   root.addEventListener('change',e=>{
-    if(e.target.hasAttribute('data-type')){newQuestion(e.target.value);render();}
+    if(e.target.hasAttribute('data-type')){
+      newQuestion(e.target.value);render();
+      if(!section)root.querySelector('[data-type]').focus({preventScroll:true});
+    }
     if(e.target.dataset.area){saveArea(areaStart);areaStart=null;}
   });
   root.addEventListener('click',e=>{

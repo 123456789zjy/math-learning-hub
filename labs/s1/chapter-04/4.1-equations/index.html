@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>S1 4.1 · 解簡單方程</title>
+<link rel="stylesheet" href="../../../../assets/shared/lab.css">
+<link rel="stylesheet" href="../../../../assets/chapter-six.css">
+<link rel="stylesheet" href="../../../../assets/shared/s1-foundations.css?v=3">
+<style>
+input[type=number]{width:6rem}.scale{display:grid;grid-template-columns:1fr 1fr;gap:1rem;border-bottom:4px solid #3c5876;margin:.8rem 0;padding-bottom:.3rem}.pan{display:flex;justify-content:center;align-items:flex-end;flex-wrap:wrap;gap:.25rem;min-height:3rem}.weight{padding:.35rem .55rem;border-radius:.3rem;background:#e0ecf7}.unknown{background:#164e88;color:white}.gone{opacity:.45;text-decoration:line-through}output{display:block;margin:.5rem 0;white-space:pre-line}
+</style>
+<body data-foundation="4.1">
+<header><a href="../../../../index.html">← Math Learning Hub</a>
+<h1>S1 4.1 · <span data-t="解簡單一元一次方程|Solving simple linear equations"></span></h1>
+<select id="lang" aria-label="語言 Language"><option>中文</option><option>English</option><option>中英</option></select>
+</header>
+<section>
+<h2 data-t="保持兩邊平衡|Keep both sides balanced"></h2>
+<select id="example" aria-label="例題 Example"><option>x + 1 = 2</option><option>2x + 2 = 8</option></select>
+<div class="scale"><div id="left" class="pan"></div><div id="right" class="pan"></div></div>
+<button id="subtract" data-t="兩邊減去相同數量|Subtract the same amount from both sides"></button>
+<button id="divide" data-t="兩邊平分|Divide both sides equally"></button>
+<button id="reset" data-t="重設|Reset"></button>
+<output id="work" class="math" aria-live="polite"></output>
+</section>
+<section>
+<h2 data-t="代入驗根|Check a proposed root"></h2>
+<p class="math">3x = 36</p>
+<label>x = <input id="root" type="number" value="12" step="any"></label>
+<button id="verify" data-t="比較左右兩邊|Compare both sides"></button>
+<output id="root-result" class="math" aria-live="polite"></output>
+</section>
+<section>
+<h2 data-t="分級隨機練習|Graded random practice"></h2>
+<select id="level" aria-label="難度 Difficulty"><option data-t="驗根|Check a root"></option><option data-t="一步求解|One-step equation"></option><option data-t="兩步求解|Two-step equation"></option></select>
+<button id="new" data-t="換題|New question"></button>
+<p id="question" class="math"></p><div id="root-choices"><button id="yes" data-t="是|Yes"></button><button id="no" data-t="否|No"></button></div>
+<div id="solve-input"><input id="answer" type="number" aria-label="答案 Answer"><button id="check" data-t="檢查|Check"></button></div>
+<output id="feedback" aria-live="polite"></output>
+</section>
+<script src="../../../../assets/shared/math-renderer.js"></script>
+<script src="../../../../assets/shared/lab-shell.js"></script>
+<script src="../../../../assets/shared/number-engine.js?v=3"></script>
+<script src="../../../../assets/shared/s1-foundations-questions.js?v=3"></script>
+<script src="../../../../assets/algebra-drag.js"></script>
+<script src="../../../../assets/shared/s1-foundations.js?v=3"></script>
+<script src="app.js"></script>
+<script src="../../../../assets/shared/s1-foundation-models.js?v=4"></script>

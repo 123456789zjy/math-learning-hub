@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S1 1.4 · Mixed operations</title>
+<link rel="stylesheet" href="../../../../assets/shared/lab.css">
+<link rel="stylesheet" href="../../../../assets/chapter-six.css">
+<link rel="stylesheet" href="../../../../assets/shared/s1-foundations.css?v=3">
+<style>
+output{display:block}.fraction{display:inline-grid;text-align:center;vertical-align:middle;line-height:1.1}.fraction span:first-child{border-bottom:1px solid}
+</style>
+<body data-foundation="1.4">
+<header><a href="../../../../index.html">← Math Learning Hub</a>
+<h1>S1 1.4 · <span data-t="混合運算|Mixed operations"></span></h1>
+<select id="lang" aria-label="語言 Language"><option>中文</option><option>English</option><option>中英</option></select>
+</header>
+<section>
+<h2 data-t="找出下一步|Choose the next operation"></h2>
+<select id="example" aria-label="例題 Example"></select>
+<button id="reset" data-t="重設|Reset"></button>
+<div class="math" id="steps" aria-live="polite"></div>
+<p data-t="請學生先指出應計算哪一部分。|Ask students which part should be evaluated next."></p>
+<div id="choices"></div><output id="hint" aria-live="polite"></output>
+</section>
+<section>
+<h2 data-t="分級隨機練習|Graded random practice"></h2>
+<select id="level" aria-label="難度 Difficulty"><option data-t="基礎|Basic"></option><option data-t="進階|Intermediate"></option><option data-t="挑戰|Challenge"></option></select>
+<button id="new" data-t="換題|New question"></button>
+<p id="question" class="math"></p>
+<input id="answer" type="number" step="any" aria-label="答案 Answer">
+<button id="check" data-t="檢查|Check"></button>
+<output id="feedback" aria-live="polite"></output>
+</section>
+<script src="../../../../assets/shared/math-renderer.js"></script>
+<script src="../../../../assets/shared/lab-shell.js"></script>
+<script src="../../../../assets/shared/number-engine.js?v=3"></script>
+<script src="../../../../assets/shared/s1-foundations-questions.js?v=3"></script>
+<script src="../../../../assets/algebra-drag.js"></script>
+<script src="../../../../assets/shared/s1-foundations.js?v=3"></script>
+<script src="app.js"></script>
+<script src="../../../../assets/shared/s1-foundation-models.js?v=3"></script>

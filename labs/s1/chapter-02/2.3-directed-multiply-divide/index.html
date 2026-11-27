@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>S1 2.3 · 有向數乘除</title>
+<link rel="stylesheet" href="../../../../assets/shared/lab.css">
+<link rel="stylesheet" href="../../../../assets/chapter-six.css">
+<link rel="stylesheet" href="../../../../assets/shared/s1-foundations.css?v=3">
+<style>
+output{display:block}.cards{display:flex;flex-wrap:wrap;gap:.6rem;margin:.8rem 0}.card{padding:.65rem 1rem;border:2px solid currentColor;border-radius:.5rem;color:#174c8b}.negative{color:#8c3020}.removed{text-decoration:line-through}
+</style>
+<body data-foundation="2.3">
+<header><a href="../../../../index.html">← Math Learning Hub</a>
+<h1>S1 2.3 · <span data-t="有向數乘除|Multiplying and dividing directed numbers"></span></h1>
+<select id="lang" aria-label="語言 Language"><option>中文</option><option>English</option><option>中英</option></select>
+</header>
+<section>
+<h2 data-t="加入或移走分數卡|Add or remove score cards"></h2>
+<label><span data-t="每張卡的分值|Points per card"></span> <select id="points"><option>3</option><option selected>-3</option></select></label>
+<label><span data-t="動作|Action"></span> <select id="action"><option data-t="加入|Add"></option><option selected data-t="移走|Remove"></option></select></label>
+<label><span data-t="卡數|Cards"></span> <select id="count"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
+<div id="cards" class="cards"></div>
+<output id="expression" class="math"></output>
+<button id="next" data-t="揭示下一步|Reveal next step"></button>
+<button id="reset" data-t="重新預測|Predict again"></button>
+<output id="reason" aria-live="polite"></output>
+</section>
+<section>
+<h2 data-t="用乘法驗證除法|Check division with multiplication"></h2>
+<label><span data-t="被除數|Dividend"></span> <select id="dividend"><option>0</option><option>12</option><option selected>-12</option></select></label>
+<label><span data-t="除數|Divisor"></span> <select id="divisor"><option>0</option><option>3</option><option selected>-3</option></select></label>
+<button id="division" data-t="顯示／隱藏答案|Show or hide answer"></button>
+<output id="quotient" class="math" aria-live="polite"></output>
+</section>
+<section>
+<h2 data-t="分級隨機練習|Graded random practice"></h2>
+<select id="level" aria-label="難度 Difficulty"><option data-t="兩數相乘|Two factors"></option><option data-t="整數除法|Integer division"></option><option data-t="三個因數|Three factors"></option></select>
+<button id="new" data-t="換題|New question"></button>
+<p id="question" class="math"></p>
+<input id="answer" type="number" aria-label="答案 Answer">
+<button id="check" data-t="檢查|Check"></button>
+<output id="feedback" aria-live="polite"></output>
+</section>
+<script src="../../../../assets/shared/math-renderer.js"></script>
+<script src="../../../../assets/shared/lab-shell.js"></script>
+<script src="../../../../assets/shared/number-engine.js?v=3"></script>
+<script src="../../../../assets/shared/s1-foundations-questions.js?v=3"></script>
+<script src="../../../../assets/algebra-drag.js"></script>
+<script src="../../../../assets/shared/s1-foundations.js?v=3"></script>
+<script src="app.js"></script>
+<script src="../../../../assets/shared/s1-foundation-models.js?v=3"></script>

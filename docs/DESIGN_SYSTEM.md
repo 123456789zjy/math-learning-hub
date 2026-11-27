@@ -11,3 +11,27 @@ Use the audited local Chapter 5 integration as the visual reference. Section 5.3
 - [Lab components](../assets/shared/lab.css) cover tabs, selected/disabled/hover/focus states, controls, panels, feedback, metrics, practice and responsive workspace columns. Chapter 6 owns its grid and drag geometry only.
 - [Lab shell](../assets/shared/lab-shell.js) renders language controls and chapter links from metadata; it shares chapter navigation, previous/next markup and the language preference with Chapter 5. Keep mathematical state owned by the active exercise.
 - Use the [typography standard](MATH_TYPOGRAPHY_STANDARD.md) for mathematical display and the [Visual Reference Gallery](../labs/design-reference/index.html) for component acceptance.
+
+## Chapter Review controls
+
+Place the active question or example above the fold where practical. Use a
+compact filter disclosure, collapsed initially on every viewport. Keep the
+active filter count visible beside Filters. Show the result total once, in the
+current-position control. Keep numerals and identifiers singular in bilingual mode.
+The filter controls and their clear action apply immediately.
+
+Use one question navigation row with Previous, the current position and Next.
+The current position opens a searchable list. Keep the active question visible,
+retain its identity when the result list changes and disable stepping at the
+ends. Anchor desktop panels below the toolbar and keep touch layouts in page
+flow. Use visible keyboard focus, translated controls and standard touch target
+sizes. Teacher mode collapses secondary panels and keeps an exit control.
+
+Use the question-first layout for Key Examples, Past Paper Questions, and
+Chapter Mock Test across all current and future chapters. The compact toolbar
+is followed by one source line with the bookmark where applicable, then the
+original question or figure, answer area, and solution or marking scheme.
+Keep source details in one disclosure, closed initially. Secondary metadata,
+headings and transcriptions belong in that disclosure when the original crop
+contains the question. In teacher mode, keep the source, original question,
+question navigation and direct reveal controls available during projection.

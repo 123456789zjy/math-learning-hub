@@ -35,3 +35,24 @@ All future S1–S6 Sections must use the [Design System](docs/DESIGN_SYSTEM.md),
 components. Keep new section design work focused on mathematical content and
 interactions. Explain the reason and impact of any platform-wide design change
 before making it.
+
+For school-based Chapter Review work, follow the [question bank standard](docs/QUESTION_BANK_STANDARD.md),
+[topic classification standard](docs/TOPIC_CLASSIFICATION_STANDARD.md) and
+[Chapter Review standard](docs/CHAPTER_REVIEW_STANDARD.md). Retain the [source inventory
+and pairing method](docs/SOURCE_CATALOG.md) and [processing procedure](docs/PAST_PAPER_PROCESSING.md).
+Keep school Drive sources read-only and all unreleased original material and
+derived crops outside the published site and out of Git. Do not count located
+papers or pending question candidates as audited questions.
+
+Publish only the school-approved subset of reviewed records and their authorised
+question and answer crops to `school-review/s1/`. Keep complete papers, exact
+Drive identifiers and links, and internal audit evidence under `.school-bank/`.
+Classroom mode changes presentation only. Anything included in the static site
+can be retrieved directly by the public.
+
+Use the shared [question-first presentation](docs/CHAPTER_REVIEW_STANDARD.md#question-first-presentation)
+for Key Examples, Past Paper Questions and Chapter Mock Test across all
+chapters. Keep one compact source line, one visible question-position counter
+and a closed Question Info disclosure. Preserve original questions and
+structured metadata, and keep teacher projection focused on the original
+question, source, navigation and solution reveal.

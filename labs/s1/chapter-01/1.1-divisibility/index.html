@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S1 1.1 | 整除性 Divisibility</title>
+<link rel="stylesheet" href="../../../../assets/shared/lab.css">
+<link rel="stylesheet" href="../../../../assets/chapter-six.css">
+<link rel="stylesheet" href="../../../../assets/shared/s1-foundations.css?v=3">
+<style>
+*{box-sizing:border-box}.digits{display:flex;flex-wrap:wrap}.digits select{font-size:clamp(1.4rem,5vw,3rem);min-width:2.6rem}.focus{background:#d7edff;border:2px solid #1259a0}output{display:block;white-space:pre-line;font-variant-numeric:tabular-nums;margin:.75rem 0}#proof{font-size:clamp(1.05rem,3vw,1.7rem)}
+</style>
+<body data-foundation="1.1">
+<header>
+  <a href="../../../../index.html">← Math Learning Hub</a>
+  <h1>S1 1.1 · <span data-copy="整除性|Divisibility"></span></h1>
+  <select id="language" aria-label="Language / 語言"><option value="0">中文</option><option value="1">English</option><option value="2">中英</option></select>
+</header>
+<section>
+  <h2 data-copy="教師示範|Teacher demonstration"></h2>
+  <label><span data-copy="選擇除數|Choose a divisor"></span> <select id="divisor" aria-label="除數 Divisor"></select></label>
+  <div class="digits" id="digits"></div>
+  <button id="place" data-copy="比較 1628 和 1728|Compare 1628 and 1728"></button>
+  <button id="swap" data-copy="比較 1230 和 1203|Compare 1230 and 1203"></button>
+  <p id="prompt"></p>
+  <button id="reveal" data-copy="逐步揭示|Reveal next step"></button>
+  <output id="proof" aria-live="polite"></output>
+</section>
+<section>
+  <h2 data-copy="學生練習|Student practice"></h2>
+  <select id="level" aria-label="難度 Difficulty"><option value="0" data-copy="基礎|Basic"></option><option value="1" data-copy="進階|Intermediate"></option><option value="2" data-copy="挑戰|Challenge"></option></select>
+  <button id="new" data-copy="換一題|New question"></button>
+  <p id="question"></p>
+  <fieldset><legend id="instruction"></legend><div id="choices"></div></fieldset>
+  <button id="check" data-copy="檢查|Check"></button>
+  <output id="feedback" aria-live="polite"></output>
+</section>
+<script src="../../../../assets/shared/math-renderer.js"></script>
+<script src="../../../../assets/shared/lab-shell.js"></script>
+<script src="../../../../assets/shared/number-engine.js?v=3"></script>
+<script src="../../../../assets/shared/s1-foundations-questions.js?v=3"></script>
+<script src="../../../../assets/algebra-drag.js"></script>
+<script src="../../../../assets/shared/s1-foundations.js?v=3"></script>
+<script src="app.js"></script>
+<script src="../../../../assets/shared/s1-foundation-models.js?v=3"></script>
+</body>
+</html>

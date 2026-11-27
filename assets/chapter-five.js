@@ -18,5 +18,5 @@
     else element.insertAdjacentHTML('afterbegin',shell.chapterNav(chapter,index,lang));
     element.insertAdjacentHTML('beforeend',shell.steps(chapter,index,lang,bridges[index]));
   }
-  root.ChapterFive={read,save,text,mount,normalize};
+  root.ChapterFive={read,save,text,mount,normalize,chapter};
 })(typeof window==='undefined'?globalThis:window);

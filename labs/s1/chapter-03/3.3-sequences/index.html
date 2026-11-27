@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>S1 3.3 · 數列</title>
+<link rel="stylesheet" href="../../../../assets/shared/lab.css">
+<link rel="stylesheet" href="../../../../assets/chapter-six.css">
+<link rel="stylesheet" href="../../../../assets/shared/s1-foundations.css?v=3">
+<style>
+.row{display:flex;gap:clamp(.15rem,1vw,.4rem);margin:.35rem 0}.dot{width:clamp(.65rem,3vw,1.3rem);aspect-ratio:1;border-radius:50%;background:#235b94}.added{background:#bd4d21}output{display:block;margin:.5rem 0}.fraction{display:inline-grid;text-align:center;vertical-align:middle;line-height:1.1}.fraction span:first-child{border-bottom:1px solid}input[type=number]{width:6rem}
+</style>
+<body data-foundation="3.3">
+<header><a href="../../../../index.html">← Math Learning Hub</a>
+<h1>S1 3.3 · <span data-t="數列|Sequences"></span></h1>
+<select id="lang" aria-label="語言 Language"><option>中文</option><option>English</option><option>中英</option></select>
+</header>
+<section>
+<h2 data-t="項次與點數|Term position and number of dots"></h2>
+<select id="pattern" aria-label="數列 Sequence"><option data-t="由 5 點起，每次加 2|Start with 5, add 2"></option><option data-t="正方形數|Square numbers"></option><option data-t="三角形數|Triangular numbers"></option></select>
+<label><span data-t="項次 n|Term position n"></span> <input id="position" type="range" min="1" max="8" value="1"></label>
+<output id="position-label"></output>
+<div id="dots" role="img"></div>
+<p data-t="橙色是這一項新增的點。|Orange dots are added in this term."></p>
+<button id="reveal" data-t="顯示／隱藏通項|Show or hide the general term"></button>
+<output id="rule" class="math" aria-live="polite"></output>
+</section>
+<section>
+<h2 data-t="分級隨機練習|Graded random practice"></h2>
+<select id="level" aria-label="難度 Difficulty"><option data-t="讀取指定項|Read a term"></option><option data-t="找下一項|Find the next term"></option><option data-t="代入通項|Use the general term"></option></select>
+<button id="new" data-t="換題|New question"></button>
+<p id="question"></p><input id="answer" type="number" aria-label="答案 Answer">
+<button id="check" data-t="檢查|Check"></button><output id="feedback" aria-live="polite"></output>
+</section>
+<script src="../../../../assets/shared/math-renderer.js"></script>
+<script src="../../../../assets/shared/lab-shell.js"></script>
+<script src="../../../../assets/shared/number-engine.js?v=3"></script>
+<script src="../../../../assets/shared/s1-foundations-questions.js?v=3"></script>
+<script src="../../../../assets/algebra-drag.js"></script>
+<script src="../../../../assets/shared/s1-foundations.js?v=3"></script>
+<script src="app.js"></script>
+<script src="../../../../assets/shared/s1-foundation-models.js?v=3"></script>

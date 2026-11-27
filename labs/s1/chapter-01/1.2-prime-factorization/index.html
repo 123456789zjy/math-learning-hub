@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S1 1.2 · 冪和質因數分解</title>
+<link rel="stylesheet" href="../../../../assets/shared/lab.css">
+<link rel="stylesheet" href="../../../../assets/chapter-six.css">
+<link rel="stylesheet" href="../../../../assets/shared/s1-foundations.css?v=3">
+<style>
+.row{display:flex;flex-wrap:wrap;gap:.5rem}.tree{display:flex;flex-direction:column;align-items:center}.branches{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem;border-top:2px solid #526c86;padding:.35rem}.prime{color:#116143;font-weight:bold}output{display:block;margin-top:.6rem}.tree,.branches,.row{min-width:0;max-width:100%}
+</style>
+<body data-foundation="1.2">
+<header><a href="../../../../index.html">← Math Learning Hub</a>
+<h1>S1 1.2 · <span data-t="冪和質因數分解|Powers and prime factorization"></span></h1>
+<select id="lang" aria-label="語言 Language"><option value="0">中文</option><option value="1">English</option><option value="2">中英</option></select>
+</header>
+<section>
+<h2 data-t="由連乘到指數|From repeated multiplication to powers"></h2>
+<label><span data-t="底數|Base"></span><input id="base" type="range" min="2" max="9" value="3"></label>
+<label><span data-t="指數|Exponent"></span><input id="exponent" type="range" min="1" max="6" value="4"></label>
+<output id="power" class="math" aria-live="polite"></output>
+</section>
+<section>
+<h2 data-t="拆開因數，直到每個末端都是質數|Split factors until every leaf is prime"></h2>
+<label><span data-t="示範數字|Example"></span><select id="example"><option>1</option><option>2</option><option>7</option><option>24</option><option selected>42</option><option>100</option></select></label>
+<button id="reset" data-t="重設分解|Reset factorization"></button>
+<output id="factors"></output>
+<div id="tree" class="tree"></div>
+<p data-t="✓ 表示質數。點選仍可分解的末端，再選一組因數。|✓ marks a prime. Select a composite leaf, then choose a factor pair."></p>
+<div id="splits" class="row"></div>
+<output id="result" class="math" aria-live="polite"></output>
+</section>
+<section>
+<h2 data-t="學生隨機練習|Random student practice"></h2>
+<select id="level" aria-label="難度 Difficulty"><option value="0" data-t="基礎：冪|Basic: powers"></option><option value="1" data-t="進階：質數|Intermediate: primes"></option><option value="2" data-t="挑戰：質因數分解|Challenge: factorization"></option></select>
+<button id="new" data-t="換題|New question"></button>
+<p id="question"></p><div id="options" class="row"></div>
+<output id="feedback" aria-live="polite"></output>
+</section>
+<script src="../../../../assets/shared/math-renderer.js"></script>
+<script src="../../../../assets/shared/lab-shell.js"></script>
+<script src="../../../../assets/shared/number-engine.js?v=3"></script>
+<script src="../../../../assets/shared/s1-foundations-questions.js?v=3"></script>
+<script src="../../../../assets/algebra-drag.js"></script>
+<script src="../../../../assets/shared/s1-foundations.js?v=3"></script>
+<script src="app.js"></script>
+<script src="../../../../assets/shared/s1-foundation-models.js?v=3"></script>

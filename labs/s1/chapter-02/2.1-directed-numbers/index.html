@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S1 2.1 · Directed numbers</title>
+<link rel="stylesheet" href="../../../../assets/shared/lab.css">
+<link rel="stylesheet" href="../../../../assets/chapter-six.css">
+<link rel="stylesheet" href="../../../../assets/shared/s1-foundations.css?v=3">
+<style>
+label,output{display:block;margin:.6rem 0}canvas{display:block;width:100%;height:220px}#choices{display:flex;flex-wrap:wrap;gap:.5rem}
+</style>
+<body data-foundation="2.1">
+<header><a href="../../../../index.html">← Math Learning Hub</a>
+<h1>S1 2.1 · <span data-t="負數與有向數|Negative and directed numbers"></span></h1>
+<select id="lang" aria-label="語言 Language"><option>中文</option><option>English</option><option>中英</option></select>
+</header>
+<section>
+<h2 data-t="課堂示範|Classroom demonstration"></h2>
+<select id="mode" aria-label="示範 Demonstration"><option data-t="升降機|Lift"></option><option data-t="比較大小|Compare"></option><option data-t="相反數|Opposites"></option></select>
+<canvas id="diagram" role="img"></canvas>
+<label><span data-t="移動 A|Move A"></span> <input id="point" type="range" min="-5" max="5" step=".5" value="-4"></label>
+<button id="reveal" data-t="顯示／隱藏解釋|Show or hide explanation"></button>
+<output id="explanation" aria-live="polite"></output>
+</section>
+<section>
+<h2 data-t="分級隨機練習|Graded random practice"></h2>
+<select id="level" aria-label="難度 Difficulty"><option data-t="樓層|Floors"></option><option data-t="比較|Comparison"></option><option data-t="排序|Ordering"></option></select>
+<button id="new" data-t="換題|New question"></button>
+<p id="question"></p><div id="choices"></div><output id="feedback" aria-live="polite"></output>
+</section>
+<script src="../../../../assets/shared/math-renderer.js"></script>
+<script src="../../../../assets/shared/lab-shell.js"></script>
+<script src="../../../../assets/shared/number-engine.js?v=3"></script>
+<script src="../../../../assets/shared/s1-foundations-questions.js?v=3"></script>
+<script src="../../../../assets/algebra-drag.js"></script>
+<script src="../../../../assets/shared/s1-foundations.js?v=3"></script>
+<script src="app.js"></script>
+<script src="../../../../assets/shared/s1-foundation-models.js?v=3"></script>
