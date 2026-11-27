@@ -1,9 +1,9 @@
 # 5.1 design blueprint
-Source: school DOCX 1zdBkGtkWgLa3Y5Kyq10LFGGXmJ2QFab6, section 5.1. Terms, polygon classification, regularity, simple and shaded/composite area, dissection and missing dimensions set the scope. Some original diagram labels are embedded in images. No original exercise is needed for the implementation.
+School Chapter 5 teaching Notes, §5.1. The audit also checked the ICY teaching booklet, physical PDF pp. 3–14, including the basic terms, formula revision, dissection, fitting, and finding unknown dimensions. Some original diagram labels are embedded in images. Exact source references and figures are retained in the private school inventory. The exercises use original figures and dimensions.
 - Construction: closed straight simple boundaries, then compare equal sides and equal angles independently. A constrained rhombus changes angle while retaining equality of side lengths.
 - Formula: hold base and perpendicular height fixed while changing shear. Compare the area with the changing sloping length. Pair congruent pieces by a half-turn, or translate the cut-off triangle. Cover exterior altitude and equal parallel bases.
 - Composite area: choose boundary points, reject exterior chords, verify the sum of computed pieces. Fill the same outer rectangle and compare subtraction with addition of disjoint pieces.
-- Diagnostic contrast: wrong height, missing half, omitted parallel side, added cutout, perimeter and shear. Use the current geometry for the incorrect and correct calculations.
+- Diagnostic contrast: use a parallelogram for sloping-side, perimeter and shear comparisons, a triangle for omitting the half factor, a trapezium for omitting a parallel side, and a composite figure for adding instead of subtracting. The rendered vertices drive both the correct and diagnostic calculations. Choose the misconception before disclosing any result. Change only the offset when testing area invariance.
 - Transfer: geometric classification, height selection, numerical area, inverse dimensions, shaded area and independent dissection. Reveal feedback on submission.
 
 ## Assessment scope and prerequisites

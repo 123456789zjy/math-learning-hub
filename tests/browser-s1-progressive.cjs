@@ -7,6 +7,7 @@ const counted=kind=>'document.querySelectorAll("#lab-model [data-parallel-'+kind
 const measures='Array.from(document.querySelectorAll("[data-parallel-measure]"), node=>node.textContent)';
 const domains='Array.from(document.querySelectorAll("[data-parallel-domain]"), node=>node.dataset.parallelDomain)';
 const geometry='document.querySelector("#lab-model svg line").outerHTML';
+const practiceText=selector=>'document.querySelector('+JSON.stringify('#practice '+selector)+')?.textContent';
 async function thisView(w, expected){
   const size=await w.evalJS('['+['domain','measure','label','mark','conclusion'].map(counted).join(',')+']');
   assert.deepEqual(size,expected);
@@ -26,6 +27,61 @@ async function physicalPick(w,key){
   const [x,y]=coords;
   await w.send('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',clickCount:1,x,y});
   await w.send('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:1,x,y});
+}
+async function verifyPractice(w){
+  await w.evalJS('Math.random=()=>0.6');
+  await w.action('level',0);
+  assert.match(await w.evalJS(practiceText('> p')),/type of pair/);
+  assert.equal(await w.evalJS('document.querySelectorAll("#practice [data-lab-action=option]").length'),3);
+  assert.equal(await w.evalJS('document.querySelectorAll("#practice [data-parallel-measure], #practice [data-parallel-mark]").length'),0);
+  await w.action('submit');
+  assert.ok(await w.evalJS(practiceText('[data-practice-message]')));
+  const rightChoice=await w.evalJS(`[...document.querySelectorAll('#practice [data-lab-action=option]')].find(b=>b.textContent==='Alternate angles').dataset.value`);
+  await w.action('option',rightChoice);
+  await w.action('language','bi');
+  assert.equal(await w.evalJS(`document.querySelector('#practice [data-lab-action=option][aria-pressed=true]').dataset.value`),rightChoice);
+  await w.action('submit');
+  assert.match(await w.evalJS(practiceText('.upper-correct')),/opposite sides/);
+  await w.action('language','en');
+  await w.action('level',1);
+  assert.match(await w.evalJS(practiceText('> p')),/Find x in degrees/);
+  assert.equal(await w.evalJS('document.querySelectorAll("#practice [data-parallel-measure]").length'),2);
+  await w.input('[data-upper-answer]','62°');
+  await w.action('submit');
+  assert.match(await w.evalJS(practiceText('.upper-correct')),/x = 62°/);
+  await w.action('level',2);
+  assert.match(await w.evalJS(practiceText('> p')),/Find y and x/);
+  assert.equal(await w.evalJS('document.querySelectorAll("#practice [data-parallel-measure]").length'),3);
+  await w.action('hint');
+  assert.doesNotMatch(await w.evalJS(practiceText('.lab-caption')),/62°/);
+  await w.input('[data-upper-answer]','62');
+  await w.action('submit');
+  assert.match(await w.evalJS(practiceText('.upper-incorrect')),/order of your entries/);
+  await w.action('new');
+  await w.input('[data-upper-answer]','62°，62°');
+  await w.action('submit');
+  assert.match(await w.evalJS(practiceText('.upper-correct')),/y = 180° − 118° = 62°/);
+}
+async function verifyCompactAngles(w,touch){
+  const precise=(key,value)=>w.input('[type=number][data-lab-control='+key+']',String(value));
+  await w.action('lock');
+  await w.action('directions');
+  await precise('transversal',91);
+  await precise('base',10);
+  await precise('tilt',-15);
+  await w.drag(selector('upper'),[0,40],touch);
+  await w.drag(selector('lower'),[0,-40],touch);
+  await w.action('preset','interior');
+  await w.action('show');
+  await w.action('labels');
+  await thisView(w,[2,2,6,0,1]);
+  const angles=await w.evalJS(`[...document.querySelectorAll('#lab-model [data-parallel-measure] text,#lab-model [data-parallel-label] text')].map(el=>{
+    const {x,y,width,height}=el.getBBox();return [x,y,x+width,y+height,el.textContent];
+  })`);
+  for(let i=0;i<angles.length;i++)for(let j=i+1;j<angles.length;j++){
+    const [l,t,r,b,a]=angles[i], [il,it,ir,ib,a2]=angles[j];
+    assert.ok(r<=il||ir<=l||b<=it||ib<=t,`${a} overlaps ${a2}`);
+  }
 }
 async function viewport(w,width,height,touch){
   await w.size(width,height,touch);
@@ -124,6 +180,7 @@ async function viewport(w,width,height,touch){
   assert.notDeepEqual(live,updated);
   assert.equal(live[0].split(' ')[1],live[1].split(' ')[1]);
   await w.action('practice-open');
+  await w.action('level',1);
   const prompt=await w.evalJS('document.querySelector("#practice > p").textContent');
   await w.input('[data-upper-answer]','99');
   await w.action('teacher');
@@ -140,6 +197,8 @@ async function viewport(w,width,height,touch){
   await w.action('reset');
   await thisView(w,[0,0,0,2,0]);
   assert.equal(await w.evalJS('document.querySelector("#lab-model [aria-pressed=true][data-lab-action=preset]")===null'),true);
+  await verifyPractice(w);
+  await verifyCompactAngles(w,touch);
   console.log('11.2:',width,'px — clean opening, each pair, direct selection, live/skewed values, history, reset');
 }
 async function main(){

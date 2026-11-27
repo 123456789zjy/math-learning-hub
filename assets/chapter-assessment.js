@@ -156,5 +156,11 @@
     if(type==='heightLine')return model.s!==0&&answer==='perpendicular';
     return typeof answer==='number'?Number.isFinite(answer)&&(type==='name'?answer===polygon.length:Math.abs(answer-expected[type])<1e-7):typeof answer==='string';
   }
-  root.ChapterAssessment={methods,make,solve,steps,pedagogy,mathematics};
+  function grade(question,response){
+    const expected=question.expectedAnswer;
+    if(typeof expected!=='number')return response===expected;
+    const input=String(response).trim().replace(/^−/,'-');
+    return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(input)&&Number(input)===expected;
+  }
+  root.ChapterAssessment={methods,make,solve,steps,pedagogy,mathematics,grade};
 })(typeof window==='undefined'?globalThis:window);

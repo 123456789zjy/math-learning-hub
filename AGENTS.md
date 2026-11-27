@@ -66,3 +66,13 @@ Manipulation, Reveal State and Mathematical Conclusion fields in each Lesson
 Blueprint. Verify clean reset, live revealed values and preserved state using
 the [classroom standard](docs/CLASSROOM_MODE_STANDARD.md#progressive-reveal)
 and [QA checklist](docs/QA_CHECKLIST.md).
+
+For multi-section development and quality audits, use the
+[multi-agent development workflow](docs/MULTI_AGENT_DEVELOPMENT_WORKFLOW.md)
+and the project skill at `.agents/skills/math-learning-hub-workflow/SKILL.md`.
+Coordinate the instructional designer, implementation engineer, mathematics
+reviewer, and UI and pedagogical reviewer. Reviewers independently operate the
+local candidate and report reproducible findings directly to the engineer.
+Limit each batch to three review and repair rounds. Record evidence and any
+unresolved release blocker. Keep the candidate local until the teacher accepts
+that version and authorizes deployment.

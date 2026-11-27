@@ -60,3 +60,8 @@ language and teacher mode changes, and preservation of current practice.
 Distinguish feedback needed to manipulate the object from optional teaching
 evidence. Save screenshots of the key states and identify the tested browser,
 visible viewport and physical device coverage.
+
+For a [multi-agent batch](MULTI_AGENT_DEVELOPMENT_WORKFLOW.md), collect separate
+mathematics and browser review verdicts on the exact candidate. Keep each
+finding's reproduction, fix and retest together. After at most three rounds,
+retain the evidence and disposition of every unresolved major finding.

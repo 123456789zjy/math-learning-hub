@@ -111,7 +111,15 @@
     }
   }
 
-  function renderModel(restoreFocus = true, kept = null) {
+  function diagramPositions() {
+    return Array.from(host.querySelectorAll('.upper-diagram-viewport'), view => {
+      const horizontal = view.scrollWidth - view.clientWidth;
+      const vertical = view.scrollHeight - view.clientHeight;
+      return [horizontal ? view.scrollLeft / horizontal : .5, vertical ? view.scrollTop / vertical : .5];
+    });
+  }
+
+  function renderModel(restoreFocus = true, kept = null, positions = diagramPositions()) {
     const model = host.querySelector('#lab-model');
     if (!model) return;
     const focused = restoreFocus && document.activeElement;
@@ -128,8 +136,20 @@
       else model.innerHTML = markup;
     } else model.innerHTML = markup;
     const diagrams = model.querySelectorAll('svg.upper-diagram, svg.lab-diagram');
-    diagrams.forEach(svg => {
-      if (figureZoom !== 1) svg.style.setProperty('--diagram-zoom', figureZoom);
+    diagrams.forEach((svg, index) => {
+      if (figureZoom === 1) return;
+      svg.style.setProperty('--diagram-width', (figureZoom * 100) + '%');
+      if (figureZoom < 1) return;
+      const view = document.createElement('div');
+      view.className = 'upper-diagram-viewport';
+      view.tabIndex = 0;
+      view.setAttribute('role', 'region');
+      view.setAttribute('aria-label', t('放大圖形，可捲動查看', 'Zoomed diagram, scroll to explore'));
+      svg.before(view);
+      view.append(svg);
+      const [x, y] = positions[index] || [.5, .5];
+      view.scrollLeft = (view.scrollWidth - view.clientWidth) * x;
+      view.scrollTop = (view.scrollHeight - view.clientHeight) * y;
     });
     host.querySelectorAll('[data-lab-action="zoom"]').forEach(button => { button.hidden = diagrams.length === 0; });
     if (selector) {
@@ -148,6 +168,7 @@
   }
 
   function render() {
+    const positions = diagramPositions();
     const modules = section?.modules.map((module, i) => ui.button('module', module.title, i, active === i)).join('');
     const modelTools = '<div class="controls upper-model-tools">' +
       ui.button('reset', ['重設', 'Reset']) + ui.button('undo', ['撤銷', 'Undo']) + ui.button('redo', ['重做', 'Redo']) +
@@ -161,7 +182,7 @@
       '<section id="upper-review-original" class="lab-panel panel" data-no-inline-practice hidden></section>';
     host.innerHTML = L.shell({chapter: navigation, index, lang, body, languageButton: (value, name, selected) => ui.button('language', name, value, selected)});
     if (section) {
-      renderModel(false);
+      renderModel(false, null, positions);
       renderPractice();
     } else {
       root.ChapterReview.attach(host.querySelector('#upper-review-original'), chapterNumber, lang, chapter.sections.map(entry => [entry.path, entry.title]));
@@ -199,6 +220,7 @@
     } else if (key === 'teacher') {
       teacher = !teacher;
       render();
+      host.querySelector('[data-lab-action="teacher"]')?.focus({preventScroll: true});
     } else if (key === 'conceal') {
       concealResults = !concealResults;
       render();
@@ -298,6 +320,10 @@
       change(currentModule().move(models[active], node.dataset.labPoint, [x + delta[0], y + delta[1]]));
     }
   });
+  host.addEventListener('touchstart', event => {
+    // SVG graphics do not consistently honour touch-action on a handle alone.
+    if (event.target.closest('[data-lab-point]') && event.cancelable) event.preventDefault();
+  }, {passive: false});
   host.addEventListener('pointerdown', event => {
     const slider = event.target.closest('input[type="range"][data-lab-control]');
     if (slider && !rangeDrag) rangeDrag = {id: event.pointerId, original: models[active], redo: next, changed: false};

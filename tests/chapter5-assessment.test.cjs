@@ -4,6 +4,7 @@ require('../assets/polygon-geometry');
 require('../assets/prism-model');
 require('../assets/chapter-assessment');
 const Q=ChapterAssessment;
+const Mock=require('../assets/shared/review-mock');
 let seed=20261124;
 const random=()=>((seed=Math.imul(1664525,seed)+1013904223|0)>>>0)/4294967296;
 const examples=[];
@@ -18,7 +19,14 @@ for(const type of Object.keys(Q.methods)){
   delete missing.givenMeasurements[q.validationRules[0]];
   assert(!Q.pedagogy(missing));
   assert(!Q.pedagogy({...q,allowedSolutionMethods:['coordinateDistance']}));
-  if(typeof q.expectedAnswer==='number')assert(!Q.mathematics({...q,expectedAnswer:q.expectedAnswer+1}));
+  if(typeof q.expectedAnswer==='number'){
+   assert(!Q.mathematics({...q,expectedAnswer:q.expectedAnswer+1}));
+   assert(Q.grade(q,q.expectedAnswer));
+   for(const invalid of ['', ' ', null, q.expectedAnswer-.01, q.expectedAnswer+.01]){
+    assert(!Q.grade(q,invalid));
+    assert(!Mock.grade({source:'geometry',q},invalid));
+   }
+  }
   if(['open','cost','surface','inverseSurface'].includes(type)){
    const {edges,b,d}=q.givenMeasurements;
    assert(edges.includes(b)&&edges.includes(d)&&edges.length===3&&edges.every(e=>Number.isInteger(e)));

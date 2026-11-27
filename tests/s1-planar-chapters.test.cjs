@@ -24,8 +24,9 @@ const pointAnswer=text=>text.replace(/−/g,'-').replace(/[()]/g,'').split(',').
 function validateGrade(q){
   const alternatives=q.options||[q.answer,'wrong'];
   assert.equal(alternatives.filter(option=>M.grade({source:'upper',q},option)).length,1);
-  assert.ok(q.figure.startsWith('<svg'));
-  assert.doesNotMatch(q.figure,/NaN|Infinity|undefined/);
+  const figure=typeof q.figure==='function'?q.figure({svg:G.svg,t:(zh,en)=>en}):q.figure;
+  assert.ok(figure.startsWith('<svg'));
+  assert.doesNotMatch(figure,/NaN|Infinity|undefined/);
   assert.ok(q.prompt.every(Boolean)&&q.solution.every(Boolean));
 }
 function perType(section,types,check,initial){
@@ -40,6 +41,26 @@ function perType(section,types,check,initial){
   }
   return coverage;
 }
+test('Coordinate and congruence levels require distinct reasoning',()=>{
+  for(let sample=0;sample<100;sample++){
+    const drawn=(section,level)=>section.generate(seed(sample*104729+31),level);
+    assert.deepEqual([0,1,2].map(level=>drawn(C10.sections[0],level).kind),['quadrant','point','intersection']);
+    const [basic,application,challenge]=[0,1,2].map(level=>drawn(C10.sections[1],level));
+    assert.ok(basic.case.a>=0&&basic.case.b>=0);
+    assert.ok(application.case.a*application.case.b<0);
+    assert.equal(challenge.kind,'inverse-distance');
+    assert.equal(drawn(C10.sections[2],0).case.kind,'rectangle');
+    assert.ok(['trapezium','triangle'].includes(drawn(C10.sections[2],1).case.kind));
+    assert.equal(drawn(C10.sections[2],2).case.kind,'L');
+    assert.equal(drawn(C10.sections[3],2).kind,'inverse-translation');
+    assert.ok(['SSS','SAS'].includes(drawn(C12.sections[1],0).criterion));
+    assert.ok(['ASA','AAS','RHS'].includes(drawn(C12.sections[1],1).criterion));
+    assert.equal(drawn(C12.sections[1],2).kind,'shared-side-proof');
+    assert.equal(drawn(C12.sections[2],0).options.length,2);
+    assert.match(drawn(C12.sections[2],1).test,/^measure-/);
+    assert.equal(drawn(C12.sections[2],2).options.length,4);
+  }
+});
 test('Coordinate grids, all quadrants and origin, and recover a coordinate using the right axis',()=>{
   const origin=G.frame(320,180,24);
   for(const [p,name] of [[[1,1],'I'],[[-1,1],'II'],[[-1,-1],'III'],[[1,-1],'IV'],[[1,0],'x'],[[0,-1],'y'],[[0,0],'O']]){
@@ -52,6 +73,7 @@ test('Coordinate grids, all quadrants and origin, and recover a coordinate using
     if(q.kind==='quadrant'){
       const [x,y]=q.p, key=x===0?y===0?'Origin':'y-axis':y===0?'x-axis':y>0?x>0?'Quadrant I':'Quadrant II':x<0?'Quadrant III':'Quadrant IV';
       assert.equal(q.answer,key);
+      if(x===0&&y===0)assert.ok(q.options.every(option=>!option[1].endsWith('-axis')));
     }else assert.deepEqual(pointAnswer(q.answer),q.p);
     return q.kind;
   },3120);
@@ -74,9 +96,14 @@ test('Coordinate polygon areas match independent edge integration and reflect/ro
     close(q.answer,polygonArea(q.points));
     return q.case.kind;
   },5831);
-  perType(C10.sections[3],['translation','reflection','rotation'],q=>{
+  perType(C10.sections[3],['translation','reflection','rotation','inverse-translation'],q=>{
     const actual=pointAnswer(q.answer),s=q.case,p=q.p;
-    if(q.kind==='translation'){
+    if(q.kind==='inverse-translation'){
+      assert.deepEqual(actual,[p[0]-s.dx,p[1]-s.dy]);
+      assert.ok(s.dx!==0&&s.dy!==0);
+      assert.match(q.figure,/>A′<\/text>/);
+      assert.doesNotMatch(q.figure,/>A<\/text>/);
+    }else if(q.kind==='translation'){
       assert.deepEqual([actual[0]-p[0],actual[1]-p[1]],[s.dx,s.dy]);
     }else if(q.kind==='reflection'){
       assert.deepEqual(C10.transformed(actual,s),p);
@@ -119,7 +146,17 @@ test('Intersecting rays, alternate angles and the parallel hypothesis hold at ge
   assert.notEqual(skew.upper[2].span+skew.lower[1].span,180);
   assert.equal(C11.angleRelation(parallel,'U2','L0'),'alternate');
   assert.equal(C11.angleRelation(parallel,'U2','L1'),'interior');
-  perType(C11.sections[0],['adjacent','opposite','at-point','angle-type'],q=>{
+  perType(C11.sections[0],['adjacent','opposite','at-point','angle-type','intersection-chain'],q=>{
+    if(q.kind==='intersection-chain'){
+      const [a,b,c]=q.directions;
+      assert.equal(q.a,b-a);
+      assert.equal(q.b,c-b);
+      const missing=180+a-c;
+      assert.equal(q.unknown,missing);
+      assert.ok(q.grade(missing+'°，'+missing+'°'));
+      assert.equal(q.grade(String(missing)),false);
+      return q.kind;
+    }
     if(q.kind==='at-point'){
       assert.equal(q.answer+q.angles[0]+q.angles[1],360);
       close(G.turn(q.rays[1]-q.rays[0]),q.angles[0]);
@@ -133,20 +170,82 @@ test('Intersecting rays, alternate angles and the parallel hypothesis hold at ge
     assert.equal(q.answer,q.id===2?q.given:180-q.given);
     return q.id===2?'opposite':'adjacent';
   },1743);
-  perType(C11.sections[1],['corresponding','alternate','interior'],q=>{
-    const relationship=q.picks[0]==='U0'?'corresponding':q.picks[1]==='L0'?'alternate':'interior';
-    assert.equal(q.answer,relationship==='interior'?180-q.given:q.given);
-    return relationship;
-  },7683);
+});
+
+test('Parallel-lines practice separates position, one-step measurement and a two-step chain',()=>{
+  const random=seed(7683),section=C11.sections[1],figUI={svg:G.svg,t:(zh,en)=>en};
+  const relation=(upper,lower)=>upper===lower?'corresponding':
+    upper>=2&&lower<2?(upper%2===lower%2?'alternate':'interior'):'other';
+  const labels={corresponding:'Corresponding angles',alternate:'Alternate angles',interior:'Interior angles on the same side'};
+  const practiceKinds=['parallel-position','parallel-measure','parallel-chain'];
+  for(let level=0;level<3;level++){
+    const count={corresponding:0,alternate:0,interior:0},settings=new Set(),caseGeometry=new Set();
+    for(let i=0;i<420;i++){
+      const q=section.generate(random,level);
+      validateGrade(q);
+      assert.equal(q.kind,practiceKinds[level]);
+      const [upper,lower]=q.picks.map(key=>Number(key[1])),relationship=relation(upper,lower);
+      assert.equal(q.relation,relationship);
+      count[relationship]++;
+      settings.add(q.case.lock);
+      caseGeometry.add(JSON.stringify([q.case.base,q.case.transversal,q.case.tilt]));
+      const figure=q.figure(figUI);
+      const displayedText=[...figure.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map(match=>match[1]);
+      assert.equal((figure.match(/data-parallel-mark/g)||[]).length,q.case.lock?2:0);
+      assert.ok(q.hint.every(Boolean)&&q.feedback.every(Boolean));
+      if(level===0){
+        assert.deepEqual(displayedText,[]);
+        assert.equal(q.answer,labels[relationship]);
+        assert.equal(new Set(q.options.flat()).size,6);
+        assert.equal(q.options.filter(option=>q.grade(option)).length,1);
+        continue;
+      }
+      const acuteOrObtuse=q.case.transversal-q.case.base;
+      const fromUpper=upper%2===0?acuteOrObtuse:180-acuteOrObtuse;
+      const fromLower=lower%2===0?acuteOrObtuse:180-acuteOrObtuse;
+      assert.equal(fromLower,relationship==='interior'?180-fromUpper:fromUpper);
+      if(level===1){
+        assert.equal(q.given,fromUpper);
+        assert.equal(q.answer,fromLower);
+        assert.deepEqual(displayedText,[''+fromUpper+'°','x']);
+        assert.ok(q.grade(fromLower+'°'));
+      }else{
+        assert.equal(q.givenKey[0],'U');
+        assert.notEqual(Number(q.givenKey[1])%2,upper%2);
+        assert.equal(q.given,180-fromUpper);
+        assert.equal(q.intermediate,fromUpper);
+        assert.equal(q.x,fromLower);
+        assert.deepEqual([...displayedText].sort(),[(180-fromUpper)+'°','x','y'].sort());
+        assert.ok(q.grade(fromUpper+'°， '+fromLower+'°'));
+        assert.equal(q.grade(String(fromLower)),false,'the intermediate calculation is required');
+        assert.equal(q.grade((fromUpper+1)+', '+fromLower),false,'the first angle must be correct');
+      }
+    }
+    assert.ok(Object.values(count).every(amount=>amount>=100),JSON.stringify(count));
+    assert.ok(caseGeometry.size>150);
+    assert.equal(settings.size,level===0?2:1);
+  }
 });
 
 test('Triangle prediction, exact arc boundaries and assembly preserve interior measures',()=>{
-  perType(C11.sections[2],['triangle','exterior'],q=>{
+  perType(C11.sections[2],['triangle','exterior','Acute triangle','Right triangle','Obtuse triangle'],q=>{
     const [a,b,c]=q.points,angles=[cosineAngle(a,b,c),cosineAngle(b,c,a),cosineAngle(c,a,b)];
     close(angles[0],q.a);
     close(angles[1],q.b);
     close(angles.reduce((a,b)=>a+b,0),180);
-    close(q.answer,q.kind==='exterior'?180-angles[2]:angles[2]);
+    let caseType=q.kind;
+    if(q.kind==='triangle-kind'){
+      const largest=Math.max(...angles);
+      const expected=Math.abs(largest-90)<1e-8?'Right triangle':largest<90?'Acute triangle':'Obtuse triangle';
+      assert.equal(q.answer,expected);
+      caseType=expected;
+    }else if(q.kind==='exterior'){
+      close(q.interior,angles[2]);
+      close(q.outer,180-angles[2]);
+      assert.equal(q.grade(String(q.outer)),false);
+      assert.equal(q.grade((q.interior+1)+', '+q.outer),false);
+      assert.ok(q.grade(q.interior+'°，'+q.outer+'°'));
+    }else close(q.answer,angles[2]);
     const original=q.points.map((_,i)=>G.inner(q.points,i));
     for(const [i,part] of original.entries()){
       const [p,u,v]=[q.points[i],q.points[(i+1)%3],q.points[(i+2)%3]];
@@ -166,12 +265,22 @@ test('Triangle prediction, exact arc boundaries and assembly preserve interior m
       const pa=C11.parallelAtApex(shape);
       close(pa.reduce((sum,x)=>sum+x.span,0),180);
     }
-    return q.kind;
+    return caseType;
   },1904);
 });
 
 test('Congruence constructions use independently checked side/angle relationships and rigid motions',()=>{
-  perType(C12.sections[1],['SSS','SAS','ASA','AAS','RHS'],q=>{
+  perType(C12.sections[1],['SSS','SAS','ASA','AAS','RHS','shared-SSS','shared-SAS'],q=>{
+    if(q.kind==='shared-side-proof'){
+      const {width,height,depth}=q.case;
+      const A=[0,height],B=[-width,.15],D=[width,.15],C=[0,-depth];
+      close(length(A,B),length(A,D));
+      if(q.criterion==='SSS')close(length(B,C),length(D,C));
+      else close(cosineAngle(B,A,C),cosineAngle(D,A,C));
+      assert.match(q.figure,/data-congruence-givens/);
+      assert.match(q.solution[1],/AC is a common side/);
+      return 'shared-'+q.criterion;
+    }
     const [a,b,c]=q.points, s=q.case;
     assert.ok(polygonArea(q.points)>0);
     if(q.criterion==='SSS'||q.criterion==='SAS'||q.criterion==='ASA'||q.criterion==='RHS')close(length(a,b),s.ab);
@@ -229,7 +338,12 @@ test('Congruence correspondence order and equal area/perimeter counterexamples',
     if(q.test==='area')close(polygonArea(q.points[0]),polygonArea(q.points[1]));
     const perimeter=p=>p.map((q,i)=>length(q,p[(i+1)%p.length])).reduce((a,b)=>a+b,0);
     if(q.test==='perimeter')close(perimeter(q.points[0]),perimeter(q.points[1]));
-    assert.equal(q.answer,C12.simpleCongruence(q.points[0],q.points[1])?'yes':'no');
+    if(q.options.length===4){
+      const sameArea=polygonArea(q.points[0])===polygonArea(q.points[1]);
+      const samePerimeter=perimeter(q.points[0])===perimeter(q.points[1]);
+      assert.notEqual(sameArea,samePerimeter);
+      assert.equal(q.answer,sameArea?'Equal area, different perimeters':'Equal perimeter, different areas');
+    }else assert.equal(q.answer,C12.simpleCongruence(q.points[0],q.points[1])?'yes':'no');
     return q.test;
   },877);
 });

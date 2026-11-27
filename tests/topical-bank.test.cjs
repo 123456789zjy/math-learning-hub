@@ -85,7 +85,11 @@ test('Seeded complete original mocks: all six chapters across 100 sets and three
         correct=q.mode==='expression'?PolynomialOperations.show(q.answer).replace(/<[^>]*>/g,(tag)=>tag==='<sup>'?'^':''):String(q.answer);
         wrong='not the answer';
       }else if(q.kind==='digits'){correct=q.answer.join(',')||'none';wrong='99';}
-      else if(q.kind==='equation'){correct='x='+q.answer[0]+'/'+q.answer[1];wrong='x=9999';}
+      else if(q.kind==='equation'){
+        const [rate,fee,total]=q.markup[1].match(/\d+/g);
+        correct=`${rate}x + ${fee} = ${total}`;
+        wrong='x='+q.answer.join('/');
+      }
       else if(q.kind==='number'){correct=q.answer.join('/');wrong='not the answer';}
       else {correct=q.answer;wrong='not the answer';}
       assert(Mock.grade(item,correct),source+' '+String(correct));assert(!Mock.grade(item,wrong));

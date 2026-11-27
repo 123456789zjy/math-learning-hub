@@ -7,11 +7,15 @@
 .upper-range input[type="range"] { width: 100%; min-height: 2.75rem; }
 .upper-range input[type="number"] { width: 7ch; padding-inline: .45rem; }
 .upper-diagram, #lab-model .lab-diagram {
-  display: block; width: 100%; height: auto; max-width: 100%; margin: .6rem auto;
-  transform: scale(var(--diagram-zoom, 1)); transform-origin: center;
+  display: block; width: var(--diagram-width, 100%); height: auto; max-width: 100%; margin: .6rem auto;
 }
-#lab-model:has(.upper-diagram) { overflow: clip; }
-.upper-diagram:has([data-lab-point]), [data-lab-point], [data-ch7-piece] { touch-action: none; }
+.upper-diagram-viewport { max-width: 100%; min-width: 0; max-height: min(60vh, 40rem); overflow: auto; }
+.upper-diagram-viewport .upper-diagram, #lab-model .upper-diagram-viewport .lab-diagram { max-width: none; }
+@media (min-width: 900px) and (max-width: 1100px) and (orientation: landscape) {
+  .upper-classroom-chart { max-width: 40rem; margin-inline: auto; }
+  .upper-classroom-chart.chart-dual-axis { max-width: 35rem; }
+}
+[data-lab-point], [data-ch7-piece] { touch-action: none; }
 [data-lab-point] { cursor: grab; }
 [data-lab-point]:focus-visible { outline: 3px solid var(--focus, #7255bd); }
 .upper-model-tools { border-top: 1px solid var(--line, #d6e2ea); padding-top: .65rem; }

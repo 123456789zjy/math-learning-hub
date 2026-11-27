@@ -40,6 +40,79 @@ async function main(){
     assert.match(await w.evalJS('document.querySelector(".work > output").innerText'),/32 cm²/);
     assert.equal(await w.evalJS('document.querySelector(".work svg polygon").getAttribute("points")'),polygon);
     await noOverflow();
+    const out=()=>w.evalJS('document.querySelector(".work > output").innerText');
+    const vertices=()=>w.evalJS('document.querySelector(".work svg polygon").getAttribute("points").split(" ").map(pair=>pair.split(",").map(Number))');
+    for(const [width,height,touch] of [[390,844,true],[768,1024,true],[1024,768,true],[1440,960,false]]){
+      await open(section+'5.1-polygons-and-areas/', '!!document.querySelector(".work > svg polygon")',width,height);
+      await w.click('[data-do=en]');
+      await w.click('[data-do=zoomIn]');
+      const node='.work svg [data-vertex="0"]';
+      const before=await vertices(),scale=await w.evalJS('Math.abs(document.querySelector(".work svg > g").getScreenCTM().d)');
+      await w.drag(node,[.6*scale, .5*scale],touch);
+      const dragged=await vertices();
+      assert.ok(Math.abs(dragged[0][0]-before[0][0]-.6)<.03);
+      assert.ok(Math.abs(dragged[0][1]-before[0][1]+.5)<.03);
+      await w.evalJS('document.querySelector('+JSON.stringify(node)+').focus()');
+      await w.send('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowDown',code:'ArrowDown',windowsVirtualKeyCode:40});
+      const moved=await vertices();
+      assert.equal(moved[0][1],dragged[0][1]-.25);
+      assert.equal(await w.evalJS('document.activeElement.dataset.vertex'),'0');
+      await w.input('[data-key=example]','rhombus');
+      for(const id of [2,3]){
+        await w.input('[data-key=angle]','65');
+        await w.drag('.work svg [data-vertex="'+id+'"]',[1,-2],touch);
+        const angle=await w.evalJS('Number(document.querySelector("[data-key=angle]").value)');
+        assert.ok(Math.abs(angle-65)<=2,'drag uses the corresponding fixed base vertex');
+        const points=await vertices();
+        assert.ok(points.every(([x,y],i)=>Math.abs(Math.hypot(x-points[(i+1)%4][0],y-points[(i+1)%4][1])-4)<.0001));
+      }
+      await w.click('[data-do=tab4]');
+      await w.input('[data-key=s]','10');
+      assert.equal((await vertices()).at(-1)[0],10);
+      assert.doesNotMatch(await out(),/cm²/);
+      await w.click('[data-do=guides]');
+      assert.match(await out(),/10\.77 cm/);
+      await w.click('[data-do=reveal]');
+      assert.match(await out(),/32 cm².*86\.163 cm²/s);
+      await w.input('[data-key=error]','perimeter');
+      assert.doesNotMatch(await out(),/cm²|37\.541/);
+      await w.click('[data-do=reveal]');
+      assert.match(await out(),/37\.541 cm/);
+      await w.input('[data-key=s]','-4');
+      assert.equal((await vertices()).at(-1)[0],-4);
+      assert.match(await out(),/27\.314 cm/);
+      await w.input('[data-key=error]','half');
+      assert.equal((await vertices()).length,3);
+      await w.click('[data-do=reveal]');
+      assert.match(await out(),/16 cm².*32 cm²/s);
+      await w.input('[data-key=error]','one');
+      assert.equal((await vertices()).length,4);
+      await w.click('[data-do=reveal]');
+      assert.match(await out(),/26 cm².*16 cm²/s);
+      await w.input('[data-key=error]','add');
+      assert.equal(await w.evalJS('document.querySelectorAll(".work svg polygon").length'),1);
+      await w.click('[data-do=guides]');
+      assert.equal(await w.evalJS('document.querySelectorAll(".work svg polygon").length'),2);
+      await w.click('[data-do=reveal]');
+      assert.match(await out(),/32 − 12 = 20 cm².*32 \+ 12 = 44 cm²/s);
+      await w.click('[data-do=tab1]');
+      await w.input('[data-key=shape]','trapezium');
+      await w.input('[data-key=b]','10');
+      await w.input('[data-key=h]','7');
+      await w.input('[data-key=a]','10');
+      await w.input('[data-key=s]','10');
+      const box=await w.evalJS('document.querySelector(".work > svg").getAttribute("viewBox")');
+      for(const t of ['.25','.5','.75','1']){
+        await w.input('[data-key=t]',t);
+        assert.equal(await w.evalJS('document.querySelector(".work > svg").getAttribute("viewBox")'),box);
+        assert.equal(await w.evalJS(`[...document.querySelectorAll('.work svg polygon')].every(el=>{
+          const {x,y,width,height}=el.getBBox(),view=el.ownerSVGElement.viewBox.baseVal;
+          return x>=view.x&&x+width<=view.x+view.width&&y>=view.y&&y+height<=view.y+view.height;
+        })`),true);
+      }
+      await noOverflow();
+      await w.click('[data-do=zh]');
+    }
 
     await open(section+'5.2-prisms/', '!!document.querySelector("#main-view polygon")', 1024, 768);
     assert.equal(await w.evalJS('document.querySelector("#base-preview").hasAttribute("hidden")'),true);

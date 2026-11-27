@@ -147,8 +147,7 @@
         if(state.faces.has(id))state.faces.delete(id);else state.faces.add(id);
         state.answer=[...state.faces].sort().join()==='0,1'?'B1+B2':'other';
       }else if('assessCheck'in b.dataset&&!state.checked&&String(state.answer).trim()){
-        const expected=state.q.expectedAnswer;
-        state.correct=typeof expected==='number'?Math.abs(+state.answer-expected)<.011:state.answer===expected;
+        state.correct=Q.grade(state.q,state.answer);
         state.checked=true;if(state.correct)state.score++;
       }else return;
       render();

@@ -260,8 +260,9 @@
   };
   const proofNames={side:['AB = AD','AB = AD'],other:['BC = DC','BC = DC'],common:['AC = AC（公共邊）','AC = AC (common side)'],
     angle:['∠BAC = ∠DAC','∠BAC = ∠DAC'],result:['∠ABC = ∠ADC','∠ABC = ∠ADC']};
-  function proofDiagram(s,showGivens){
-    const A=[0,2.1],B=[-3.1,.15],D=[3.1,.15],BAs=[A,B,[0,-2.1]],DAs=[A,D,[0,-2.1]],C1=BAs[2];
+  function proofDiagram(s,showGivens,interactive=true){
+    const width=s.width??3.1,height=s.height??2.1,depth=s.depth??2.1;
+    const A=[0,height],B=[-width,.15],D=[width,.15],C1=[0,-depth],BAs=[A,B,C1],DAs=[A,D,C1];
     const body=G.poly(f,BAs,C.teal,C.teal,.12)+G.poly(f,DAs,C.blue,C.blue,.12)+
       G.line(f,A,B,C.teal,3)+G.line(f,A,D,C.blue,3)+G.line(f,A,C1,C.ink,2.4);
     const givens=showGivens?'<g data-congruence-givens>'+G.tick(f,A,B,1,C.teal)+G.tick(f,A,D,1,C.blue)+
@@ -271,7 +272,7 @@
       const p=f.point([x,y]);
       return `<circle cx="${p[0]}" cy="${p[1]}" r="19" fill="${s.picks.includes(key)?C.purple:'transparent'}" fill-opacity=".28"${actionAttrs('pick',key)}/>`;
     };
-    return body+givens+labels+(showGivens?click(-1.6,1.15,'side')+click(0,0,'common')+
+    return body+givens+labels+(showGivens&&interactive?click(-1.6,1.15,'side')+click(0,0,'common')+
       (s.case==='SSS'?click(-1.6,-1,'other'):click(0,1.67,'angle')):'');
   }
   const proof={
@@ -391,8 +392,20 @@
       },
       solution:[`依全等記號的字母次序配對，得到 ${source} 對應 ${correct}。`,`Match vertices in the written order. ${source} corresponds to ${correct}.`]};
   }
-  function genConstruction(random){
-    const int=(a,b)=>G.integer(random,a,b),kind=sufficient[int(0,4)];
+  function genConstruction(random,level=0){
+    const int=(a,b)=>G.integer(random,a,b);
+    if(level===2){
+      const kind=int(0,1)?'SSS':'SAS',s={case:kind,width:int(25,39)/10,height:int(17,25)/10,depth:int(14,24)/10};
+      const reasons=kind==='SSS'?['AB = AD、BC = DC、AC 是公共邊。','AB = AD, BC = DC and AC is a common side.']:
+        ['AB = AD、AC 是公共邊，而 ∠BAC 和 ∠DAC 是夾角。','AB = AD, AC is a common side and ∠BAC and ∠DAC are the included angles.'];
+      return {kind:'shared-side-proof',criterion:kind,case:s,answer:kind,options:sufficient,
+        figure:G.svg(proofDiagram(s,true,false),'Two triangles sharing side AC'),
+        prompt:['根據圖上的標記和公共邊，哪項準則可證明 △ABC ≅ △ADC？',
+          'Which criterion proves △ABC ≅ △ADC using the marked givens and their common side?'],
+        grade:v=>String(v).trim().toUpperCase()===kind,
+        solution:[reasons[0]+'所以可用 '+kind+'。',reasons[1]+' Therefore use '+kind+'.']};
+    }
+    const kind=level===0?sufficient[int(0,1)]:sufficient[int(2,4)];
     const lengths=kind==='SSS'?{ab:4,ac:4+int(0,2),bc:int(3,6)}:
       kind==='RHS'?{ab:int(2,4),bc:int(5,7)}:{ab:int(3,5),ac:int(3,5),alpha:int(38,66),beta:int(38,69)};
     const s={...construct.initial(),...lengths,kind,angle:int(28,98)},[one,two]=stdConstruct(s,!!int(0,1));
@@ -430,8 +443,8 @@
         `Read the correspondence in order. ${original} pairs with ${sought}, so ${sought} = ${measure}${glyph}.`]};
   }
   function genFigures(random,level=0){
-    if(level>0&&G.integer(random,0,1))return measuredFigures(random);
-    const int=(a,b)=>G.integer(random,a,b), test=['same','area','perimeter'][int(0,2)], kind=test==='same'?Object.keys(figures)[int(0,2)]:'rectangle';
+    if(level===1)return measuredFigures(random);
+    const int=(a,b)=>G.integer(random,a,b), test=['same','area','perimeter'][int(level===2?1:0,2)], kind=test==='same'?Object.keys(figures)[int(0,2)]:'rectangle';
     const raw=figurePair(kind,test), a=rigid(raw[0],{x:left[0],y:left[1]}),b=rigid(raw[1],{x:right[0],y:right[1],angle:int(0,359),flip:!!int(0,1)}), answer=test==='same'?'yes':'no';
     const body=G.poly(f,a,C.teal,C.teal,.15)+G.poly(f,b,C.blue,C.blue,.15);
     const values=raw.map(p=>[G.round(root.PolygonMath.area(p),2),G.round(root.PolygonMath.perimeter(p),2)]);
@@ -443,7 +456,19 @@
       const [v,w]=edge(p,j),m=G.midpoint(v,w),dir=G.direction(G.bearing(G.sub(m,mean(p))));
       return G.label(f,m,G.number(props[2*i+j]),i?C.blue:C.teal,20,[17*dir[0],-17*dir[1]]);
     }).join('')).join(''):'';
-    return {kind:'figures',test,figure:G.svg(body+edges,'Two planar figures'),points:raw,values,prompt,answer,options:[['是','Yes'],['否','No']],
+    const figure=G.svg(body+edges,'Two planar figures');
+    if(level===2){
+      const area=['面積相同，周界不同','Equal area, different perimeters'],perimeter=['周界相同，面積不同','Equal perimeter, different areas'];
+      const match=test==='area'?area:perimeter;
+      return {kind:'figures',test,points:raw,values,figure,answer:match[1],
+        options:[area,perimeter,['周界和面積都相同','Equal perimeter and area'],['周界和面積都不同','Different perimeters and areas']],
+        prompt:['根據圖上的邊長，比較兩個長方形的面積和周界。',
+          'Use the marked lengths to compare the areas and perimeters of the rectangles.'],
+        grade:v=>(Array.isArray(v)?v:[v]).some(value=>match.includes(String(value).trim())),
+        solution:[`面積分別是 ${values[0][0]} 和 ${values[1][0]}，周界分別是 ${values[0][1]} 和 ${values[1][1]}。`,
+          `The areas are ${values[0][0]} and ${values[1][0]}, and the perimeters are ${values[0][1]} and ${values[1][1]}.`]};
+    }
+    return {kind:'figures',test,figure,points:raw,values,prompt,answer,options:[['是','Yes'],['否','No']],
       grade:v=>(Array.isArray(v)?v:[v]).some(value=>[answer,answer==='yes'?'是':'否'].includes(String(value).trim().toLowerCase())),
       solution:test==='same'?['全等。剛體變換保持形狀和大小。','Yes. Rigid motions preserve both shape and size.']:
         [`不全等。兩長方形${test==='area'?'面積':'周界'}相同，但對應邊長不完全相同。`,`No. The rectangles have equal ${test==='area'?'areas':'perimeters'}, but the corresponding side lengths do not all match.`]};

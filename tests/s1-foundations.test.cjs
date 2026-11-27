@@ -57,10 +57,17 @@ for(const [chapter,count] of [4,3,3,2].entries())for(let i=1;i<=count;i++){
   for(let level=0;level<3;level++)for(let sample=0;sample<100;sample++){
     const q=Q.build(section,level,random);
     assert(q.verified&&q.prompt.length===2&&q.steps!==null);
-    const exact=q.kind==='number'?q.answer.join('/'):q.kind==='equation'?'x='+q.answer.join('/'):q.answer;
+    const model=q.kind==='equation'?q.markup[1].match(/\d+/g).map(Number):null;
+    const exact=q.kind==='number'?q.answer.join('/'):model?`${model[0]}x + ${model[1]} = ${model[2]}`:q.answer;
     assert(Q.grade(q,exact),section+' '+level);
     if(q.kind==='number')assert(!Q.grade(q,(q.answer[0]+1n)+'/'+q.answer[1]));
-    if(q.kind==='equation')assert(!Q.grade(q,'x='+(q.answer[0]+1n)+'/'+q.answer[1]));
+    if(model){
+      const [rate,fee,total]=model;
+      assert(Q.grade(q,`${total} = ${fee} + ${rate} × x`));
+      assert(!Q.grade(q,'x='+q.answer.join('/')));
+      assert(!Q.grade(q,`${rate}x = ${total-fee}`));
+      assert(!Q.grade(q,`${rate}x + ${fee+1} = ${total}`));
+    }
     if(q.kind==='order')assert(!Q.grade(q,exact.slice().reverse()));
     if(q.kind==='digits'||q.kind==='list'){
       assert(Q.grade(q,exact.slice().reverse()));

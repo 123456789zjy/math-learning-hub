@@ -74,7 +74,8 @@
         series.map((p,i)=>pointHandle(p,i,'line',blue)).join('');
     }
     svg+=points.map((p,i)=>print(p.x,bottom+33,names[i],u,center)).join('');
-    const figure=u.svg(svg,u.text(chartName),640,337);
+    const graphic=u.svg(svg,u.text(chartName),640,337);
+    const figure=drag?'<div class="upper-classroom-chart'+(split?' chart-dual-axis':'')+'">'+graphic+'</div>':graphic;
     return captionText?figure+caption(captionText,u):figure;
   }
   const selectLesson=(u,labels,index)=>u.select('idx',['所選項目','Selected category'],index,labels.map((label,i)=>[i,label]));

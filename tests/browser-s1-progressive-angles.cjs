@@ -18,6 +18,35 @@ async function checkLayers(w,expected=[],conclusions=[]){
   assert.ok(await w.evalJS('document.documentElement.scrollWidth <= innerWidth + 1'));
 }
 
+async function checkPracticeLevels(w,{name,value,chain}){
+  await w.action('language','en');
+  await w.evalJS('Math.random=()=>0.6');
+  if(await w.evalJS('!!document.querySelector("[data-lab-action=practice-open]")'))await w.action('practice-open');
+  await w.action('level',0);
+  await w.action('new');
+  const options='#practice [data-lab-action=option]';
+  const feedback='#practice .upper-correct';
+  const correct=await w.evalJS(`[...document.querySelectorAll('${options}')].find(button=>button.textContent===${JSON.stringify(name)}).dataset.value`);
+  await w.action('option',correct);
+  assert.equal(await w.evalJS('!!document.querySelector('+JSON.stringify(feedback)+')'),false);
+  await w.action('submit');
+  assert.ok(await w.evalJS('document.querySelector('+JSON.stringify(feedback)+').textContent'));
+  await w.action('level',1);
+  await w.input('#practice [data-upper-answer]',value+'°');
+  await w.action('submit');
+  assert.ok(await w.evalJS('document.querySelector('+JSON.stringify(feedback)+').textContent'));
+  await w.action('level',2);
+  await w.action('hint');
+  assert.match(await w.evalJS('document.querySelector("#practice > p").textContent'),/in that order/);
+  assert.doesNotMatch(await w.evalJS('document.querySelector("#practice .lab-caption").textContent'),/= .*°/);
+  await w.input('#practice [data-upper-answer]',chain.map(n=>n+'°').join('，'));
+  await w.action('submit');
+  const result=await w.evalJS('document.querySelector('+JSON.stringify(feedback)+').textContent');
+  assert.match(result,/y = 180°/);
+  assert.match(result,new RegExp('x = .*'+chain[1]+'°'));
+  assert.ok(await w.evalJS('document.documentElement.scrollWidth <= innerWidth + 1'));
+}
+
 async function atIntersection(w,touch,desktop){
   await w.navigate(base+'11.1-intersecting-lines/');
   await w.action('language','zh');
@@ -79,6 +108,7 @@ async function atIntersection(w,touch,desktop){
   await w.action('arc');
   await checkLayers(w,['arc'],['classification']);
   assert.doesNotMatch(await w.evalJS(svgText),/°/);
+  await checkPracticeLevels(w,{name:'Straight angle',value:103,chain:[72,72]});
 }
 
 async function triangle(w,touch,desktop,mobile){
@@ -88,6 +118,7 @@ async function triangle(w,touch,desktop,mobile){
   assert.equal(await w.evalJS(svgText),'');
   if(desktop)await w.snap('11-3-01-initial');
   await w.action('practice-open');
+  await w.action('level',1);
   const question=await w.evalJS('document.querySelector("#practice > p").textContent');
   await w.input('[data-upper-answer]','99');
   await w.evalJS('scrollTo(0,0)');
@@ -142,6 +173,7 @@ async function triangle(w,touch,desktop,mobile){
   await w.action('reset');
   await checkLayers(w);
   assert.equal(await w.evalJS(`${query('polygon')}.getAttribute('points')`),modelBefore);
+  await checkPracticeLevels(w,{name:'Right triangle',value:64,chain:[64,116]});
 }
 
 async function main(){

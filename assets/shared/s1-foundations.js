@@ -78,6 +78,7 @@
     practice.innerHTML=L.card(filters+
       '<h2>'+copy(question.prompt)+'</h2>'+(question.markup?R.equation(copy(question.markup)):'')+choice()+
       '<div class="controls"><button class="primary" type="button" data-foundation="check">'+T('提交','Submit')+'</button>'+btn('next',T('下一題','Next question'))+'</div>'+
+      '<output id="foundation-message" role="status"></output>'+
       (checked?'<div id="foundation-feedback"><output class="'+(Q.grade(question,response)?'good':'wrong')+'" aria-live="polite">'+
         (Q.grade(question,response)?T('正確。','Correct.'):T('再核對以下步驟。','Check the working below.'))+'</output>'+R.equation(copy(question.steps))+'</div>':''),true);
     const input=practice.querySelector('input');
@@ -103,7 +104,14 @@
     else if(key==='explore'||key==='practice')mode=key;
     else if(key==='level'&&Number(value)!==level){level=Number(value);next();}
     else if(key==='next')next();
-    else if(key==='check'&&response!==null)checked=true;
+    else if(key==='check'){
+      if(response===null||typeof response==='string'&&!response.trim()){
+        shell.querySelector('#foundation-message').textContent=T('請先作答。','Enter or select an answer.');
+        shell.querySelector('#foundation-answer')?.focus({preventScroll:true});
+        return;
+      }
+      checked=true;
+    }
     else if(key==='digit'){selectDigit(value);return;}
     else if(key==='order'){
       if(pickedOrder===null)pickedOrder=Number(value);
@@ -115,7 +123,11 @@
   });
   shell.addEventListener('change',e=>{if(e.target.id==='foundation-topic'){topic=Number(e.target.value);next();paint();shell.querySelector('#foundation-topic').focus();}});
   shell.addEventListener('input',e=>{
-    if(e.target.id==='foundation-answer'){response=e.target.value;checked=false;shell.querySelector('#foundation-feedback')?.remove();}
+    if(e.target.id==='foundation-answer'){
+      response=e.target.value;checked=false;
+      shell.querySelector('#foundation-feedback')?.remove();
+      shell.querySelector('#foundation-message').textContent='';
+    }
   });
   shell.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='foundation-answer')shell.querySelector('[data-foundation="check"]').click();});
   function reorder(from,to){

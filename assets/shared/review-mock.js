@@ -66,8 +66,7 @@
       return String(response).trim()===String(q.answer)||Boolean(exact?.same(exact.parse(response),exact.parse(q.answer)));
     }
     if(source==='algebra')return root.ChapterSixQuestions.grade(q,response);
-    const expected=q.expectedAnswer;
-    return typeof expected==='number'?String(response).trim()!==''&&Math.abs(Number(response)-expected)<.011:response===expected;
+    return root.ChapterAssessment.grade(q,response);
   }
   const api={original,describe,grade};
   root.ReviewMock=api;

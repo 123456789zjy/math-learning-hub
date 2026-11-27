@@ -9,6 +9,7 @@
   const stage=(u,html)=>u.math(html);
   const reveal=(u,key,zh,en,hideZh,hideEn)=>u.reveal(key,[zh,en],[hideZh,hideEn]);
   const display=n=>G.number(G.round(n,2));
+  const units=n=>n+(n===1?' unit':' units');
   const grid=()=>G.grid(view,-11,11,-6,6);
   const directions={horizontal:['水平','Horizontal'],vertical:['垂直','Vertical']};
   const coordNames={I:['第一象限','Quadrant I'],II:['第二象限','Quadrant II'],III:['第三象限','Quadrant III'],IV:['第四象限','Quadrant IV'],
@@ -297,13 +298,15 @@
       return s;
     }
   };
-  function genPoint(random){
+  function genPoint(random,level=0){
     const int=(a,b)=>G.integer(random,a,b);
-    const mode=int(0,2), x=int(-5,5),y=int(-4,4),p=[x,y];
+    const mode=[1,0,2][level], x=int(-5,5),y=int(-4,4),p=[x,y];
     if(mode===1){
       const key=quadrant(p),moves=[coordNames.I,coordNames.II,coordNames.III,coordNames.IV,coordNames.x,coordNames.y,coordNames.O];
       const body=grid()+G.point(view,p,C.teal)+G.label(view,p,'P',C.teal,19,[14,-14]);
-      const opts=key==='x'||key==='y'||key==='O'?[coordNames.x,coordNames.y,coordNames.O,coordNames.I]:moves.slice(0,4);
+      // The origin lies on both axes, so presenting either axis as a distractor is ambiguous.
+      const opts=key==='O'?[...moves.slice(0,3),coordNames.O]:key==='x'||key==='y'?
+        [coordNames.x,coordNames.y,coordNames.O,coordNames.I]:moves.slice(0,4);
       return {kind:'quadrant',p,prompt:[`點 P${G.pair(p)} 位於哪裡？`,`Where is P${G.pair(p)} located?`],options:opts,figure:G.svg(body,'Coordinate plane with P'),answer:coordNames[key][1],
         grade:input=>(Array.isArray(input)?input:[input]).some(value=>coordNames[key].includes(String(value).trim())),
         solution:[`P 位於${coordNames[key][0]}。`,`P is on or in the ${coordNames[key][1]}.`]};
@@ -315,11 +318,12 @@
       ['寫出點 P 的坐標。','Write the coordinates of P.'],figure:G.svg(body,'Coordinate plane'),answer:G.pair(target),grade:input=>G.gradePair(input,target),
       solution:[`先讀 x，後讀 y，得到 ${G.pair(target)}。`,`Read x first and then y to obtain ${G.pair(target)}.`]};
   }
-  function genDistance(random){
-    const int=(a,b)=>G.integer(random,a,b),m=int(0,3),mode=m%2?'vertical':'horizontal';
-    const s={mode,a:int(-3,3),fixed:int(-3,3),b:int(-5,5)};
-    if(m<2){
-      if(s.a===s.b)s.b=s.a+1;
+  function genDistance(random,level=0){
+    const int=(a,b)=>G.integer(random,a,b),mode=int(0,1)?'vertical':'horizontal';
+    const s={mode,a:int(0,3),fixed:int(-3,3),b:int(4,5)};
+    if(level<2){
+      if(level===1){s.a=-int(1,5);s.b=int(1,5);}
+      if(int(0,1))[s.a,s.b]=[s.b,s.a];
       const [a,b]=distancePoints(s),answer=Math.abs(s.b-s.a);
       return {kind:'distance',case:s,prompt:[`求線段 AB 的長度，A${G.pair(a)}，B${G.pair(b)}。`,`Find the length of AB, where A${G.pair(a)} and B${G.pair(b)}.`],
         figure:figureDistance(s,false),answer,grade:v=>G.gradeNumber(v,answer),
@@ -327,32 +331,54 @@
     }
     const amount=int(1,4), sign=int(0,1)?1:-1, a=distancePoints(s)[0],des=[...a];
     des[mode==='horizontal'?0:1]+=amount*sign;
-    const dir=mode==='horizontal'?(sign<0?['左方','left'] : ['右方','right']):(sign<0?['下方','below']:['上方','above']);
+    const dir=mode==='horizontal'?(sign<0?['左方','to the left of']:['右方','to the right of']):
+      (sign<0?['下方','below']:['上方','above']);
     return {kind:'inverse-distance',p:a,mode,amount,sign,answer:G.pair(des),grade:v=>G.gradePair(v,des),
-      prompt:[`B 在 A${G.pair(a)} 的${dir[0]} ${amount} 個單位，求 B 的坐標。`,`B is ${amount} units ${dir[1]} of A${G.pair(a)}. Give the coordinates of B.`],
+      prompt:[`B 在 A${G.pair(a)} 的${dir[0]} ${amount} 個單位，求 B 的坐標。`,`B is ${units(amount)} ${dir[1]} A${G.pair(a)}. Give the coordinates of B.`],
       figure:G.svg(grid()+G.point(view,a,C.teal)+G.label(view,a,'A',C.teal,19,[14,-14]),'Starting point A'),
       solution:[`只改變移動方向的坐標，得到 ${G.pair(des)}。`,`Change only the coordinate along the direction of travel to obtain ${G.pair(des)}.`]};
   }
-  function genArea(random){
-    const int=(a,b)=>G.integer(random,a,b), kind=Object.keys(shapes)[int(0,3)],s=boundedNotch({...areaInitial(),kind,b:int(3,8),h:int(2,7),a:int(1,6),skew:int(-1,2),nw:int(1,3),nh:int(1,3),x:int(-5,-3),y:int(-4,-2)});
+  function genArea(random,level=0){
+    const int=(a,b)=>G.integer(random,a,b),kind=level===2?'L':level===1?(int(0,1)?'triangle':'trapezium'):'rectangle';
+    const s=boundedNotch({...areaInitial(),kind,b:int(3,8),h:int(2,7),a:int(1,6),skew:int(-1,2),nw:int(1,3),nh:int(1,3),x:int(-5,-3),y:int(-4,-2)});
     const answer=areaValue(s);
     return {kind:'area',case:s,points:areaShape(s),prompt:['利用坐標差，求圖中多邊形的面積（平方單位）。','Use coordinate differences to find the polygon area in square units.'],
       figure:G.svg(areaBody(s),'Polygon on a coordinate plane'),answer,grade:v=>G.gradeNumber(v,answer),solution:areaSteps(s)};
   }
-  function genTransform(random){
-    const int=(a,b)=>G.integer(random,a,b),kind=Object.keys(transformKinds)[int(0,2)], x=int(-4,3), y=int(-4,4);
+  function genTransform(random,level=0){
+    const int=(a,b)=>G.integer(random,a,b),kind=level===2?'translation':Object.keys(transformKinds)[int(0,2)], x=int(-4,3), y=int(-4,4);
     const s={...transformWorkspace.initial(),kind,x,y,dx:int(-3,4),dy:int(-4,3),axis:int(0,1)?'horizontal':'vertical',offset:int(-2,2),angle:90*int(1,3),clockwise:!!int(0,1),figure:false};
+    if(level===0){
+      if(int(0,1))s.dx=0;
+      else s.dy=0;
+      s.offset=0;
+      s.angle=180;
+    }
+    if(level===2){
+      s.dx=(int(0,1)?1:-1)*int(1,4);
+      s.dy=(int(0,1)?1:-1)*int(1,4);
+    }
     const p=[x,y],target=transformed(p,s), axis=s.axis==='vertical'?'x':'y';
     let instruction;
     if(kind==='translation'){
       const dx=s.dx<0?['左','left']:['右','right'],dy=s.dy<0?['下','down']:['上','up'];
-      const parts=[s.dx?[Math.abs(s.dx)+' 格向'+dx[0],Math.abs(s.dx)+' units '+dx[1]]:null,s.dy?[Math.abs(s.dy)+' 格向'+dy[0],Math.abs(s.dy)+' units '+dy[1]]:null].filter(Boolean);
+      const parts=[s.dx?[Math.abs(s.dx)+' 格向'+dx[0],units(Math.abs(s.dx))+' '+dx[1]]:null,
+        s.dy?[Math.abs(s.dy)+' 格向'+dy[0],units(Math.abs(s.dy))+' '+dy[1]]:null].filter(Boolean);
       instruction=parts.length?['平移 '+parts.map(p=>p[0]).join(' 及 '),'Translate '+parts.map(p=>p[1]).join(' and ')]:['平移 0 格','Translate by zero units'];
     }else if(kind==='reflection'){
       const ref=s.offset===0?(axis==='x'?'y-axis':'x-axis'):`${axis} = ${G.number(s.offset)}`;
       instruction=[`以 ${s.offset===0?(axis==='x'?'y 軸':'x 軸'):ref} 為反射軸`,`Reflect about the ${s.offset===0?ref:'line '+ref}`];
     }else{
       instruction=[`繞原點${s.clockwise?'順時針':'逆時針'}旋轉 ${s.angle}°`,`Rotate ${s.angle}° ${s.clockwise?'clockwise':'anticlockwise'} about the origin`];
+    }
+    if(level===2){
+      const f=transformView,body=G.grid(f,-12,12,-8,8)+G.point(f,target,C.blue)+G.label(f,target,'A′',C.blue,19,[13,12]);
+      return {kind:'inverse-translation',case:s,p:target,answer:G.pair(p),grade:v=>G.gradePair(v,p),
+        figure:G.svg(body,'Image of a translated point'),
+        prompt:[`將點 A ${instruction[0]}，得到 A′${G.pair(target)}。求 A 的坐標。`,
+          `${instruction[1]} to get A′${G.pair(target)}. What are the coordinates of A?`],
+        solution:[`從 A′ 分別沿相反方向移動相同的格數，得到 A${G.pair(p)}。`,
+          `Reverse each component of the translation from A′ to obtain A${G.pair(p)}.`]};
     }
     return {kind,case:s,p,answer:G.pair(target),grade:v=>G.gradePair(v,target),figure:G.svg(transformBody(s,false,false),'Original point on a coordinate plane'),
       prompt:[`將 A${G.pair(p)} ${instruction[0]}，求 A′ 的坐標。`,`${instruction[1]}: what are the coordinates of A′ for A${G.pair(p)}?`],

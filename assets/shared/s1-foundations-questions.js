@@ -12,7 +12,7 @@
     const signed=()=>i(-9,9);
     const nz=()=>i(1,8)*(random()<.5?-1:1);
     const a=i(2,8),b=i(2,9),c=i(2,7),j=i(1,6),k=i(1,8);
-    let prompt='',markup='',steps='',answer,kind='number',verify;
+    let prompt='',markup='',steps='',answer,kind='number',verify,modelEquation;
     function task(p,m,s,v,check,type='number'){[prompt,markup,steps,answer,verify,kind]=[p,m,s,v,check,type];}
     function rational(p,m,s,ans,truth){
       task(p,m,s,ans,()=>N.same(ans,truth));
@@ -138,16 +138,23 @@
       const ans=N.solve([rate,fixed,0,total].map(v=>F(v)));
       const promptText=level===0?text('每張票同價，另加手續費。求門票數量。','Tickets have the same price plus one booking fee. Find the number of tickets.'):
         level===1?text('每袋裝同樣數量的球，另有散裝球。求每袋球數。','Each bag has the same number of balls, plus loose balls. Find the number per bag.'):
-          text('活動費由固定費及每人費用組成。求參加人數。','The activity cost is a fixed fee plus a fee per person. Find the number of participants.');
+          text('活動費由固定費及每人費用組成。設 x 為參加人數，寫出將總收費與各項費用連起來的方程。',
+            'The activity cost is a fixed fee plus a fee per person. Let x be the number of participants. Write an equation relating the total to both charges.');
       const labels=level===0?text('每張票：$','Price per ticket: $'):level===1?text('袋數：','Number of bags: '):text('每人費用：$','Cost per person: $');
-      const givens=text(labels[0]+rate+'；'+(level===1?'散裝：':'固定費：$')+fixed+'；總數：'+total,labels[1]+rate+'; '+(level===1?'loose balls: ':'fixed fee: $')+fixed+'; total: '+total);
-      task(level===2?text(promptText[0]+' 設 x 為人數，寫出一條方程。',promptText[1]+' Let x be the number of participants and enter an equation.'):promptText,givens,rate+x+' + '+fixed+' = '+total+'　⇒　'+x+' = '+R.fraction(total+' − '+fixed,rate)+' = '+qty,ans,()=>N.same(ans,F(qty))&&Number.isInteger(qty)&&qty>0&&rate>0&&rate*qty+fixed===total,level===2?'equation':'number');
+      const givens=text(labels[0]+rate+'；'+(level===1?'散裝：':'固定費：$')+fixed+'；總數：'+total,
+        labels[1]+rate+'; '+(level===1?'loose balls: ':'fixed fee: $')+fixed+'; total: '+total);
+      task(promptText,givens,rate+x+' + '+fixed+' = '+total+'　⇒　'+x+' = '+R.fraction(total+' − '+fixed,rate)+' = '+qty,ans,()=>N.same(ans,F(qty))&&Number.isInteger(qty)&&qty>0&&rate>0&&rate*qty+fixed===total,level===2?'equation':'number');
+      if(level===2)modelEquation=[rate,fixed,0,total].map(v=>F(v));
     }else throw new Error('Unknown section');
     if(!verify())throw new Error('Failed validation for '+section+' difficulty '+level);
-    return {section,level,prompt,markup,steps,answer,kind,options:verify.options,verified:true};
+    return {section,level,prompt,markup,steps,answer,kind,options:verify.options,modelEquation,verified:true};
   }
   function grade(q,response){
-    if(q.kind==='equation'){const equation=N.readEquation(response);return !!equation&&N.same(N.solve(equation),q.answer);}
+    if(q.kind==='equation'){
+      const equation=N.readEquation(response),model=q.modelEquation;
+      return Boolean(equation&&model&&(equation.every((part,i)=>N.same(part,model[i]))||
+        equation.every((part,i)=>N.same(part,model[(i+2)%4]))));
+    }
     if(q.kind==='number')return N.same(N.parse(response),q.answer);
     if(q.kind==='order')return Array.isArray(response)&&q.answer.length===response.length&&q.answer.every((id,i)=>id===response[i]);
     if(q.kind==='digits'||q.kind==='list'){
