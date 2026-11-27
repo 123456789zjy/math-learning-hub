@@ -1,7 +1,9 @@
 (() => {
   const M=PolygonMath, lab=document.querySelector('#lab');
-  const state={lang:ChapterFive.read(),tab:0,shape:'rectangle',example:'regular',n:5,labels:true,angle:65,b:8,h:4,a:5,s:2,t:0,kind:'L',level:'foundation',zoom:1};
-  let points,selected=null,parts=null,show=false,fill=false,addedRegions=new Set(),result='',drag=null,timer=null,q=M.question(state.level);
+  const state={lang:ChapterFive.read(),tab:0,shape:'rectangle',example:'regular',n:5,angle:65,b:8,h:4,a:5,s:2,t:0,kind:'L',level:'foundation',zoom:1};
+  const presentation=Array.from({length:5},()=>({guides:false,result:false,labels:false,completion:false,guess:null}));
+  const display=()=>presentation[state.tab];
+  let points,selected=null,parts=null,addedRegions=new Set(),result='',drag=null,timer=null,q=M.question(state.level);
   const T=(z,e)=>state.lang==='zh'?z:state.lang==='en'?e:z+' / '+e;
   const f=n=>String(+n.toFixed(3));
   const tabs=()=>[T('多邊形','Polygons'),T('公式推導','Discover formulas'),T('切割','Dissect'),T('填補','Complete'),T('錯誤實驗','Test a misconception'),T('獨立練習','Practice')];
@@ -13,6 +15,10 @@
   const line=(a,b,color='#173042',dash='')=>'<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="'+color+'" stroke-width=".075" '+dash+'/>';
   const text=(p,s)=>'<text x="'+p[0]+'" y="'+p[1]+'" font-size=".43" text-anchor="middle">'+s+'</text>';
   const button=(id,label)=>'<button data-do="'+id+'">'+label+'</button>';
+  const disclose=(key,id,labels)=>{
+    const active=display()[key];
+    return '<button data-do="'+id+'" aria-pressed="'+active+'">'+labels[active?1:0]+'</button>';
+  };
   const select=(key,entries)=>'<select data-key="'+key+'" aria-label="'+key+'">'+Object.entries(entries).map(([v,n])=>'<option value="'+v+'" '+(state[key]==v?'selected':'')+'>'+n+'</option>').join('')+'</select>';
   const field=(key,label,min,max,step=1)=>'<label>'+label+' <input data-key="'+key+'" type="number" min="'+min+'" max="'+max+'" step="'+step+'" value="'+state[key]+'"></label>';
   const actions=()=>button('zoomOut','−')+button('zoomIn','＋')+button('resetView',T('重設比例','Reset zoom'));
@@ -21,9 +27,9 @@
     lab.innerHTML='<div class="controls">'+['zh','en','bi'].map((l,i)=>button(l,['繁中','English','中英'][i])).join('')+'</div><nav class="controls">'+tabs().map((l,i)=>'<button data-do="tab'+i+'" aria-pressed="'+(state.tab===i)+'">'+l+'</button>').join('')+'</nav><section class="work"><div id="controls" class="controls"></div><svg viewBox="-3 -2 22 14" aria-label="'+tabs()[state.tab]+'"></svg><output aria-live="polite"></output><div id="response" class="controls"></div></section>';
     ChapterFive.mount(lab,0,state.lang);
     const controls=lab.querySelector('#controls');
-    if(state.tab===0)controls.innerHTML=select('example',{regular:T('正多邊形','Regular polygon'),concave:T('凹多邊形','Concave polygon'),rhombus:T('等邊菱形','Equal-sided rhombus'),open:T('缺口','Open'),curve:T('曲邊','Curved side'),crossed:T('自相交','Self-crossing')})+field('n',T('頂點數','Vertices'),3,9)+field('angle',T('菱形角度','Rhombus angle'),30,150)+button('labels',T('顯示／隱藏標籤','Toggle labels'))+button('predictRegular',T('預測：等邊便一定正多邊形？','Predict: do equal sides guarantee regularity?'));
-    if(state.tab===1||state.tab===4)controls.innerHTML=select('shape',namesSubset(['rectangle','square','parallelogram','triangle','trapezium','compare']))+field('b','b',2,10,.5)+field('h','h',1,7,.5)+field('a','a',1,10,.5)+field('s',T('水平偏移','Offset'),-4,10,.5)+button('play',T('播放／暫停','Play / pause'))+'<label>'+T('重組','Rearrange')+' <input type="range" data-key="t" min="0" max="1" step=".01" value="'+state.t+'"></label>'+button('reveal',T('揭示計算','Reveal calculation'))+(state.tab===4?select('error',{slant:T('用斜邊','Use sloping side'),half:T('漏乘一半','Omit half'),one:T('漏一條平行邊','Omit a parallel side'),add:T('把補上的面積相加','Add the cutout'),perimeter:T('混淆周界','Use perimeter'),shear:T('傾斜必改面積','Shear must change area')}):'');
-    if(state.tab===2||state.tab===3)controls.innerHTML=select('kind',namesSubset(['L','T','roof']))+field('b',T('外框闊','Outer width'),4,10)+field('h',T('外框高','Outer height'),3,8)+button('reset',T('清除切線及填補','Clear cut and fill'))+(state.tab===3?button('fill',T('選取／移除填補區','Toggle added regions')):'');
+    if(state.tab===0)controls.innerHTML=select('example',Object.fromEntries(['regular','concave','rhombus','open','curve','crossed'].map((type,i)=>[type,T('圖形 ','Figure ')+String.fromCharCode(65+i)])))+field('n',T('頂點數','Vertices'),3,9)+field('angle',T('菱形角度','Rhombus angle'),30,150)+button('predictRegular',T('預測：等邊便一定正多邊形？','Predict: do equal sides guarantee regularity?'));
+    if(state.tab===1||state.tab===4)controls.innerHTML=select('shape',namesSubset(['rectangle','square','parallelogram','triangle','trapezium','compare']))+field('b','b',2,10,.5)+field('h','h',1,7,.5)+field('a','a',1,10,.5)+field('s',T('水平偏移','Offset'),-4,10,.5)+button('play',T('播放／暫停','Play / pause'))+'<label>'+T('重組','Rearrange')+' <input type="range" data-key="t" min="0" max="1" step=".01" value="'+state.t+'"></label>'+(state.tab===4?select('error',{slant:T('用斜邊','Use sloping side'),half:T('漏乘一半','Omit half'),one:T('漏一條平行邊','Omit a parallel side'),add:T('把補上的面積相加','Add the cutout'),perimeter:T('混淆周界','Use perimeter'),shear:T('傾斜必改面積','Shear must change area')}):'');
+    if(state.tab===2||state.tab===3)controls.innerHTML=select('kind',namesSubset(['L','T','roof']))+field('b',T('外框闊','Outer width'),4,10)+field('h',T('外框高','Outer height'),3,8)+button('reset',T('清除切線及填補','Clear cut and fill'));
     if(state.tab===5)controls.innerHTML=select('level',{foundation:T('基礎','Foundation'),application:T('應用','Application'),challenge:T('挑戰','Challenge')})+button('next',T('新題','New problem'));
     controls.innerHTML+=actions(); draw();
   }
@@ -32,19 +38,19 @@
   function formula(svg){
     const {shape,b,h,a,t}=state; const s=shape==='parallelogram'?Math.min(b,Math.max(0,state.s)):state.s;
     if(shape==='compare'){
-      return [['rectangle',0,0],['parallelogram',14,0],['triangle',0,10],['trapezium',14,10]].map(([k,x,y])=>'<g transform="translate('+x+' '+y+')">'+polygon(M.simple(k,b,h,a,k==='rectangle'?0:Math.min(2,b/2)))+text([b/2,-.55],names()[k]+(show?' '+f(M.area(M.simple(k,b,h,a,2)))+' cm²':''))+'</g>').join('');
+      return [['rectangle',0,0],['parallelogram',14,0],['triangle',0,10],['trapezium',14,10]].map(([k,x,y])=>'<g transform="translate('+x+' '+y+')">'+polygon(M.simple(k,b,h,a,k==='rectangle'?0:Math.min(2,b/2)))+text([b/2,-.55],names()[k]+(display().result?' '+f(M.area(M.simple(k,b,h,a,2)))+' cm²':''))+'</g>').join('');
     }
     const p=M.simple(shape,b,h,a,s);
     let art=polygon(p);
     if(shape==='rectangle'||shape==='square'){
       const height=shape==='square'?b:h;
-      for(let i=1;i<b;i++)art+=line([i,0],[i,height],'#558782');
-      for(let i=1;i<height;i++)art+=line([0,i],[b,i],'#558782');
+      if(display().guides)for(let i=1;i<b;i++)art+=line([i,0],[i,height],'#558782');
+      if(display().guides)for(let i=1;i<height;i++)art+=line([0,i],[b,i],'#558782');
     }else{
-      art+=altitude(s,h);
+      if(display().guides)art+=altitude(s,h);
       if(shape==='parallelogram'&&s>0&&t>0){
         art=polygon(s===b?[[s,0],[s+b,h],[s,h]]:[[s,0],[b,0],[s+b,h],[s,h]])+
-          polygon([[0,0],[s,0],[s,h]].map(([x,y])=>[x+b*Math.max(0,Math.min(1,3*t-1)),y-(h+.2)*Math.min(1,3*t,3*(1-t))]),'#f5cc89')+altitude(s,h);
+          polygon([[0,0],[s,0],[s,h]].map(([x,y])=>[x+b*Math.max(0,Math.min(1,3*t-1)),y-(h+.2)*Math.min(1,3*t,3*(1-t))]),'#f5cc89')+(display().guides?altitude(s,h):'');
       }else if(shape!=='parallelogram'&&t>0){
         const cx=(b+s+(shape==='trapezium'?a:0))/2,cy=h/2;
         const reach=Math.max(...p.map(v=>Math.hypot(v[0]-cx,v[1]-cy)));
@@ -64,26 +70,32 @@
     const svg=lab.querySelector('.work > svg'),out=lab.querySelector('.work > output'),response=lab.querySelector('#response');
     for(const el of [svg,out,lab.querySelector('#controls')])el.hidden=state.tab===5;
     if(state.tab===5){ChapterAssessmentUI.mount(response,1,state.lang);return;}
+    const focusedAction=response.contains(document.activeElement)?document.activeElement.dataset.do:null;
     let art='',message='',box=[-6,-9,42,26];response.innerHTML='';
     if(state.tab===0){
       const p=points,check=M.classify(p),special=['curve','open','crossed'].includes(state.example);
       box=[-.8,-.8,12,12];
       art=state.example==='open'?'<polyline points="'+p.map(v=>v.join(',')).join(' ')+'" fill="none" stroke="#173042" stroke-width=".075"/>':state.example==='curve'?'<path d="M '+p.map(v=>v.join(',')).join(' L ')+' Q 0,-1 '+p[0].join(',')+' Z" fill="#f5cc89" stroke="#173042" stroke-width=".075"/>':polygon(p);
-      p.forEach((v,i)=>{art+='<circle data-vertex="'+i+'" cx="'+v[0]+'" cy="'+v[1]+'" r=".19" fill="#08786d"/>';if(state.labels)art+=text([v[0],v[1]-.3],String.fromCharCode(65+i));});
-      message=special&&state.example!=='crossed'?T('這不是多邊形：需要封閉而且所有邊都是線段。','A polygon needs a closed boundary made of straight segments.'):typeof check==='string'?T('無效或退化：檢查相交、重合或共線頂點。','Invalid or degenerate: check crossings, overlaps or collinear vertices.'): (check.regular?T('正多邊形','Regular polygon'):check.concave?T('凹多邊形','Concave polygon'):T('凸多邊形','Convex polygon'))+' · '+check.lengths.map((n,i)=>String.fromCharCode(65+i)+String.fromCharCode(65+(i+1)%p.length)+' '+f(n)).join(' · ')+'<br>'+check.angles.map((n,i)=>String.fromCharCode(65+i)+' '+f(n)+'°').join(' · ');
+      p.forEach((v,i)=>{art+='<circle data-vertex="'+i+'" cx="'+v[0]+'" cy="'+v[1]+'" r=".19" fill="#08786d"/>';if(display().labels)art+=text([v[0],v[1]-.3],String.fromCharCode(65+i));});
+      response.innerHTML=disclose('labels','labels',[T('標記頂點','Label vertices'),T('隱藏頂點標記','Hide vertex labels')])+
+        disclose('result','reveal',[T('顯示分類與量度','Show classification and measures'),T('隱藏分類與量度','Hide classification and measures')]);
+      if(display().result)message=special&&state.example!=='crossed'?T('這不是多邊形：需要封閉而且所有邊都是線段。','A polygon needs a closed boundary made of straight segments.'):typeof check==='string'?T('無效或退化：檢查相交、重合或共線頂點。','Invalid or degenerate: check crossings, overlaps or collinear vertices.'): (check.regular?T('正多邊形','Regular polygon'):check.concave?T('凹多邊形','Concave polygon'):T('凸多邊形','Convex polygon'))+' · '+check.lengths.map((n,i)=>String.fromCharCode(65+i)+String.fromCharCode(65+(i+1)%p.length)+' '+f(n)).join(' · ')+'<br>'+check.angles.map((n,i)=>String.fromCharCode(65+i)+' '+f(n)+'°').join(' · ');
     }
     if(state.tab===1||state.tab===4){
+      const hasGuides=state.shape!=='compare'&&!(state.tab===4&&state.error==='add');
+      response.innerHTML=(hasGuides?disclose('guides','guides',[T('顯示輔助線','Show guides'),T('隱藏輔助線','Hide guides')]):'')+
+        disclose('result','reveal',[T('顯示計算','Show calculation'),T('隱藏計算','Hide calculation')]);
       if(state.tab===4&&state.error==='add'){
         const c=M.composite(state.kind,state.b,state.h),added=c.fills.reduce((n,p)=>n+M.area(p),0);
         art=polygon(c.outline)+c.fills.map(p=>polygon(p,'#f5cc89')).join('');
-        message=state.b*state.h+' − '+f(added)+' = '+f(M.area(c.outline))+' cm² · '+T('錯式','Incorrect')+' '+state.b*state.h+' + '+f(added);
+        if(display().result)message=state.b*state.h+' − '+f(added)+' = '+f(M.area(c.outline))+' cm² · '+T('錯式','Incorrect')+' '+state.b*state.h+' + '+f(added);
       }else{
         const p=M.simple(state.shape,state.b,state.h,state.a,state.s),A=M.area(p),P=p.reduce((n,v,i)=>n+M.distance(v,p[(i+1)%p.length]),0);
         art=formula(svg);if(state.shape==='compare')box=[-2,-2,30,21];
         const formulaText={rectangle:'b × h',square:'b × b',parallelogram:'b × h',triangle:'½ × b × h',trapezium:'½ × (a + b) × h'};
-        message=show&&state.shape!=='compare'?formulaText[state.shape]+' = '+f(A)+' cm²':T('先預測。改變一個參數，看看面積如何變化。','Predict first. Change one parameter and observe what happens to area.');
-        if(['triangle','trapezium','parallelogram'].includes(state.shape))message+=' · h = '+state.h+' cm · '+T('斜邊','Sloping side')+' = '+f(Math.hypot(state.shape==='parallelogram'?Math.min(state.b,Math.max(0,state.s)):state.s,state.h))+' cm';
-        if(state.tab===4)message+=' <br>'+T('正確面積','Correct area')+' '+f(A)+' cm² · '+T('比較','Compare')+' '+({slant:f(state.b*Math.hypot(state.s,state.h))+' cm²',half:f(2*A)+' cm²',one:f(state.b*state.h/2)+' cm²',perimeter:f(P)+' cm',shear:T('只改偏移，底與垂直高不變。','Change the offset alone: base and perpendicular height stay fixed.')}[state.error]||'');
+        message=display().result&&state.shape!=='compare'?formulaText[state.shape]+' = '+f(A)+' cm²':T('先預測。改變一個參數，看看面積如何變化。','Predict first. Change one parameter and observe what happens to area.');
+        if(display().guides&&['triangle','trapezium','parallelogram'].includes(state.shape))message+=' · h = '+state.h+' cm · '+T('斜邊','Sloping side')+' = '+f(Math.hypot(state.shape==='parallelogram'?Math.min(state.b,Math.max(0,state.s)):state.s,state.h))+' cm';
+        if(display().result&&state.tab===4)message+=' <br>'+T('正確面積','Correct area')+' '+f(A)+' cm² · '+T('比較','Compare')+' '+({slant:f(state.b*Math.hypot(state.s,state.h))+' cm²',half:f(2*A)+' cm²',one:f(state.b*state.h/2)+' cm²',perimeter:f(P)+' cm',shear:T('只改偏移，底與垂直高不變。','Change the offset alone: base and perpendicular height stay fixed.')}[state.error]||'');
       }
     }
     if([2,3,5].includes(state.tab)){
@@ -93,40 +105,52 @@
       if((state.tab===2||state.tab===5&&q.type==='cut')){
         if(parts)art=parts.map((p,i)=>polygon(p,['#a9dcd2','#f5cc89'][i])).join('');
         art+=snapPoints(c.outline).map((v,i)=>'<circle data-snap="'+i+'" cx="'+v[0]+'" cy="'+v[1]+'" r=".16" fill="'+(selected===i?'#bf3e52':'#11695f')+'"/>').join('');
-        if(state.tab===2)message=parts?parts.map(p=>f(M.area(p))).join(' + ')+' = '+f(M.area(c.outline))+' cm²<br>'+parts.map((p,i)=>(i+1)+': '+p.map((v,j)=>f(M.distance(v,p[(j+1)%p.length]))).join(', ')+' cm').join(' · '):T('選兩個邊界吸附點，切線須留在圖形內。','Select two boundary points. The segment must stay inside the figure.');
+        if(parts)response.innerHTML=disclose('result','reveal',[T('顯示各部分的面積','Show component areas'),T('隱藏各部分的面積','Hide component areas')]);
+        if(state.tab===2)message=parts&&display().result?parts.map(p=>f(M.area(p))).join(' + ')+' = '+f(M.area(c.outline))+' cm²<br>'+parts.map((p,i)=>(i+1)+': '+p.map((v,j)=>f(M.distance(v,p[(j+1)%p.length]))).join(', ')+' cm').join(' · '):parts?'':T('選兩個邊界吸附點，切線須留在圖形內。','Select two boundary points. The segment must stay inside the figure.');
       }
       if(state.tab===3){
-        art+=c.fills.map((p,i)=>polygon(p,fill||addedRegions.has(i)?'#f5cc89':'transparent','data-fill="'+i+'" stroke-dasharray=".12 .12"')).join('');
-        message=T('先選填補區，再預測應加還是減。','Select the added region, then predict whether to add or subtract.');
-        response.innerHTML=button('plus',T('加','Add'))+button('minus',T('減','Subtract'));
-        if(show){const added=c.fills.reduce((n,p)=>n+M.area(p),0);message+=' · '+state.b*state.h+' − '+f(added)+' = '+f(M.area(c.outline))+' cm²';if(parts)message+=' · '+parts.map(p=>f(M.area(p))).join(' + ');}
+        if(display().completion)art+=c.fills.map((p,i)=>polygon(p,addedRegions.has(i)?'#f5cc89':'transparent','data-fill="'+i+'" stroke-dasharray=".12 .12"')).join('');
+        message=display().completion?T('選取要補上的區域，再預測應加還是減。','Select the added regions, then predict whether to add or subtract.'):
+          T('先觀察原圖，想像可以補成甚麼圖形。','Inspect the original figure and imagine a shape that would complete it.');
+        response.innerHTML=disclose('completion','completion',[T('顯示填補輪廓','Show completion outline'),T('隱藏填補輪廓','Hide completion outline')])+
+          (display().completion?button('plus',T('加','Add'))+button('minus',T('減','Subtract')):'')+
+          disclose('result','reveal',[T('顯示減法算式','Show subtraction'),T('隱藏減法算式','Hide subtraction')]);
+        if(display().result){
+          const added=c.fills.reduce((n,p)=>n+M.area(p),0);
+          const feedback=display().guess==='minus'?T('正確，補上的部分須扣除。','Correct. Subtract the added region.'):
+            display().guess==='plus'?T('大外框已包含新增部分。','The completed outline already includes the added region.'):'';
+          message=state.b*state.h+' − '+f(added)+' = '+f(M.area(c.outline))+' cm²'+(feedback?'<br>'+feedback:'');
+          if(parts)message+=' · '+parts.map(p=>f(M.area(p))).join(' + ');
+        }
       }
 
     }
     const [x,y,w,h]=box;svg.setAttribute('viewBox',[x+w*(1-1/state.zoom)/2,y+h*(1-1/state.zoom)/2,w/state.zoom,h/state.zoom].join(' '));
     svg.innerHTML='<g transform="translate(0 '+(2*y+h)+') scale(1 -1)">'+art.replace(/<text x="([^"]+)" y="([^"]+)"([^>]*)>/g,(_,x,y,a)=>'<text x="'+x+'" y="'+(-Number(y))+'" transform="scale(1 -1)"'+a+'>')+'</g>';
     out.innerHTML=message+(result?'<br><b>'+result+'</b>':'');
+    if(focusedAction)response.querySelector('[data-do="'+focusedAction+'"]')?.focus({preventScroll:true});
   }
   function grade(ok){result=ok?T('正確。','Correct.'):T('再檢查圖形條件、垂直高或各部分是否重疊。','Check closure, perpendicular height and whether the regions overlap.');if(typeof q.answer==='number')result+=' · '+T('答案','Answer')+' '+f(q.answer)+(q.type==='inverse'?' cm':' cm²');draw();}
-  lab.addEventListener('input',e=>{const key=e.target.dataset.key;if(!key||!e.target.validity.valid||e.target.value==='')return;state[key]=e.target.type==='number'||e.target.type==='range'?+e.target.value:e.target.value;result='';show=false;if(key==='example'||key==='n')resetPolygon();if(['angle','example'].includes(key)&&state.example==='rhombus')rhombus();if(['kind','b','h','level'].includes(key)){parts=null;selected=null;addedRegions.clear();}if(key==='level')q=M.question(state.level);draw();});
+  lab.addEventListener('input',e=>{const key=e.target.dataset.key;if(!key||!e.target.validity.valid||e.target.value==='')return;state[key]=e.target.type==='number'||e.target.type==='range'?+e.target.value:e.target.value;result='';if(key==='example'||key==='n')resetPolygon();if(['angle','example'].includes(key)&&state.example==='rhombus')rhombus();if(['kind','b','h','level'].includes(key)){parts=null;selected=null;addedRegions.clear();if(state.tab===3)display().guess=null;}if(key==='level')q=M.question(state.level);draw();});
   function rhombus(){const a=state.angle*Math.PI/180,x=4*Math.cos(a),y=4*Math.sin(a);points=[[3,3],[7,3],[7+x,3+y],[3+x,3+y]];}
   lab.addEventListener('click',e=>{
     const snap=e.target.dataset.snap;
     if(snap!==undefined){const c=state.tab===5?q.shape:M.composite(state.kind,state.b,state.h),p=snapPoints(c.outline);if(selected===null)selected=+snap;else{parts=M.split(c.outline,p[selected],p[+snap]);selected=null;result=parts?T('合法切割','Valid cut'):T('切線須在內部，而且不能沿邊或穿過第三個邊界點。','The cut must stay inside and must not follow an edge or cross a third boundary point.');}draw();return;}
-    if(e.target.dataset.fill!==undefined){const id=+e.target.dataset.fill;if(addedRegions.has(id))addedRegions.delete(id);else addedRegions.add(id);fill=false;draw();return;}
+    if(e.target.dataset.fill!==undefined){const id=+e.target.dataset.fill;if(addedRegions.has(id))addedRegions.delete(id);else addedRegions.add(id);draw();return;}
     if(e.target.dataset.answer){grade(e.target.dataset.answer===q.answer);return;}
     const action=e.target.dataset.do;if(!action)return;
     if(['zh','en','bi'].includes(action)){state.lang=action;ChapterFive.save(action);build();return;}
-    if(action.startsWith('tab')){clearInterval(timer);timer=null;state.tab=+action.slice(3);state.zoom=1;show=false;result='';selected=null;if(state.tab===4){state.error='slant';state.shape='parallelogram';}build();return;}
+    if(action.startsWith('tab')){clearInterval(timer);timer=null;state.tab=+action.slice(3);state.zoom=1;result='';selected=null;if(state.tab===4){state.error='slant';state.shape='parallelogram';}build();return;}
     if(action==='check'){if(q.type==='cut'&&!parts){result=T('請先完成合法切割。','Make a valid cut before submitting.');draw();return;}const input=lab.querySelector('#answer');if(input.value==='')return;grade(Math.abs(+input.value-q.answer)<.001&&(q.type!=='cut'||!!parts));return;}
     if(action==='yes'||action==='no'){grade((action==='yes')===q.answer);return;}
     if(action==='next'){q=M.question(state.level);parts=null;selected=null;result='';}
     if(action==='predictRegular'){result=T('把菱形角度改離 90°，比較四條邊與四個角。','Change the rhombus angle away from 90° and compare its sides and angles.');state.example='rhombus';rhombus();build();return;}
-    if(action==='labels')state.labels=!state.labels;
-    if(action==='reveal')show=!show;
-    if(action==='fill')fill=!fill;
-    if(action==='plus'||action==='minus'){show=true;result=action==='minus'?T('正確，補上的部分須扣除。','Correct. Subtract the added region.'):T('大外框已包含新增部分。','The completed outline already includes the added region.');}
-    if(action==='reset'){parts=null;selected=null;fill=false;addedRegions.clear();show=false;result='';}
+    if(action==='labels')display().labels=!display().labels;
+    if(action==='reveal')display().result=!display().result;
+    if(action==='guides')display().guides=!display().guides;
+    if(action==='completion')display().completion=!display().completion;
+    if(action==='plus'||action==='minus'){display().result=true;display().guess=action;}
+    if(action==='reset'){parts=null;selected=null;addedRegions.clear();Object.assign(display(),{guides:false,result:false,completion:false,guess:null});result='';}
     if(action==='zoomOut')state.zoom=Math.max(.6,state.zoom/1.2);
     if(action==='zoomIn')state.zoom=Math.min(2,state.zoom*1.2);
     if(action==='resetView')state.zoom=1;

@@ -1,6 +1,6 @@
 # S1 6.1 Polynomials
 
-[School Notes](https://docs.google.com/document/d/1lfOXc-bKhI2Uc9hPSsm0mjXisNhStBD9/edit). Linked document text and local school PDF pp.3–9 inspected, including fractional coefficient notation, term tables, ascending and descending illustrations, multivariable ordering and negative/zero substitution. Section 6.2 starts on p.10. Zero-expression degree, combining like terms and expansion are excluded from assessment.
+School Notes. Linked document text and local school PDF pp.3–9 inspected, including fractional coefficient notation, term tables, ascending and descending illustrations, multivariable ordering and negative/zero substitution. Section 6.2 starts on p.10. Zero-expression degree, combining like terms and expansion are excluded from assessment.
 
 Concept map: numeric coefficient and variable factors → signed term → sum of terms → term count and maximum total degree. For ordering, project each term onto one variable's exponent; for evaluation, replace variable factors with numerical values before evaluating the sum. Prerequisites: directed numbers, index notation and order of operations.
 

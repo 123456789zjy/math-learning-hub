@@ -1,6 +1,6 @@
 # Curriculum knowledge map
 
-Source: school [S1 Chapter 5 Notes](https://docs.google.com/document/d/1zdBkGtkWgLa3Y5Kyq10LFGGXmJ2QFab6/edit), checked against the retained DOCX and its extracted text and diagrams. Section start pages below are from the Notes contents. The school teaching materials folder was used as provenance, with scope decisions based on the Chapter 5 Notes. Assessment scripts use the following conservative progression.
+Source: school S1 Chapter 5 Notes, checked against the retained DOCX and its extracted text and diagrams. Section start pages below are from the Notes contents. The school teaching materials folder was used as provenance, with scope decisions based on the Chapter 5 Notes. Assessment scripts use the following conservative progression.
 
 | Section / Notes locator | Required prior knowledge | Current objectives and representative assessment | Allowed methods |
 |---|---|---|---|
@@ -13,7 +13,7 @@ Out of scope throughout: Cartesian distance, coordinate area, Pythagoras, trigon
 
 ## S1 Chapter 6
 
-[School Notes](https://docs.google.com/document/d/1lfOXc-bKhI2Uc9hPSsm0mjXisNhStBD9/edit), pp.3–9. Section 6.1 covers the definition of a monomial and a polynomial, signed coefficients, terms, total degree, ascending and descending powers (including by one chosen variable), and substitution with signed and zero inputs. Fractional coefficients occur in the Notes. Combining like terms starts in 6.2. The zero polynomial's degree is outside assessed scope. See the [lesson blueprint](blueprints/S1_6_1_POLYNOMIALS.md).
+School Notes, pp.3–9. Section 6.1 covers the definition of a monomial and a polynomial, signed coefficients, terms, total degree, ascending and descending powers (including by one chosen variable), and substitution with signed and zero inputs. Fractional coefficients occur in the Notes. Combining like terms starts in 6.2. The zero polynomial's degree is outside assessed scope. See the [lesson blueprint](blueprints/S1_6_1_POLYNOMIALS.md).
 
 - **6.2 pp.10–25:** compare each variable's index, collect signed coefficients, remove additive/subtractive brackets including nesting, match a coefficient with a uniquely determined unknown constant.
 - **6.3 pp.26–46:** multiply coefficients and add same-variable indices, distribute across every term, expand binomial products and squares, then collect, including mixed operations and matching a linear unknown coefficient. Use only positive lengths in a geometric model.

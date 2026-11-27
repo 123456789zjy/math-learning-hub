@@ -23,7 +23,7 @@
   const disabled=when=>when?'disabled':'';
   const stage=MathRenderer.equation;
   const row=html=>'<div class="row controls">'+html+'</div>';
-  let mode=section?'explore':'practice',scene=section===2?'combine':'distribute',manual=false,hidden=false,selected=null;
+  let mode=section?'explore':'practice',scene=section===2?'combine':'distribute',manual=false,hidden=false,areaStage=0,selected=null;
   let index=0,history=[],future=[],state=null;
   let q,type,response,finished=false,level=0;
   const byLevel=[['degree','like','combine','monomial'],['substitution','addition','subtraction','distribute','grid','square'],['nested','unknownAdd','mixed','unknownMultiply']];
@@ -62,6 +62,7 @@
     history=[]; future=[]; selected=null;
     state=sceneState();
     area={split:4,width:9,height:3};
+    areaStage=0;
   }
   reset();
   function change(edit){
@@ -108,7 +109,7 @@
     const shown=scene==='group'?terms.concat(state.piles.flat()):terms;
     return '<div class="algebra-tray"><div class="row">'+items.join('')+'</div>'+
       (scene==='group'?receiver('new-pile',tx('拖入一項建立新組','Drop a term to start a group')):'')+
-      (hidden?'':'<p class="math algebra-result">'+M.show(shown)+'</p>')+'</div>'+trace();
+      (!hidden&&history.length?'<p class="math algebra-result">'+M.show(shown)+'</p>':'')+'</div>'+trace();
   }
   function sourceBrackets(){
     const hasPending=state.pending.some(p=>p.length);
@@ -165,12 +166,13 @@
   }
   function areaResult(){
     const {split,width,height}=area;
-    return hidden?'':height+' × ('+split+' + '+(width-split)+') = '+height*split+' + '+height*(width-split)+' = '+height*width;
+    return areaStage?height+' × ('+split+' + '+(width-split)+') = '+height*split+' + '+height*(width-split)+' = '+height*width:'';
   }
   function areaScene(){
     const slider=(key,title,min,max)=>'<label class="range-row">'+title+'<input data-area="'+key+'" type="range" min="'+min+'" max="'+max+'" value="'+area[key]+'"><span data-read="'+key+'">'+area[key]+'</span></label>';
     return '<p>'+tx('拖動分割線。固定長和闊時，兩部分的面積如何改變？','Drag the divider. With fixed width and height, what happens to the two areas?')+'</p>'+
-      '<div class="columns"><div>'+stage('<i>k</i>(<i>x</i> + <i>y</i>) = <i>kx</i> + <i>ky</i>')+'<div data-area-svg>'+drawArea()+'</div></div><div><div class="math algebra-result" data-area-result>'+areaResult()+'</div>'+
+      '<div class="columns"><div>'+stage(areaStage>=2?'<i>k</i>(<i>x</i> + <i>y</i>) = <i>kx</i> + <i>ky</i>':'<i>k</i>(<i>x</i> + <i>y</i>)')+
+      '<div data-area-svg>'+drawArea()+'</div></div><div><div class="math algebra-result" data-area-result>'+areaResult()+'</div>'+
       slider('width',tx('闊','Width'),3,13)+slider('height',tx('高','Height'),1,6)+
       slider('split',tx('分割位置','Divider position'),1,area.width-1)+'</div></div>';
   }
@@ -178,7 +180,9 @@
     const choices=section===2?['group','combine','addition','subtract','nested']:['monomial','distribute','grid','square','area'];
     const controls=button('example',tx('換示例','New example'))+button('reset',tx('重設','Reset'))+
       button('undo',tx('復原','Undo'),disabled(!history.length))+button('redo',tx('重做','Redo'),disabled(!future.length))+
-      button('hide',hidden?tx('顯示結果','Show result'):tx('隱藏結果','Hide result'),active(hidden))+
+      (scene==='area'?button('area-reveal',[
+        tx('揭示兩部分的面積','Reveal component areas'),tx('揭示分配律','Reveal the distributive law'),tx('隱藏面積關係','Hide area relationship')][areaStage],active(areaStage>0)):
+        button('hide',hidden?tx('顯示結果','Show result'):tx('隱藏結果','Hide result'),active(!hidden)))+
       (['addition','subtract','nested','distribute'].includes(scene)?button('manual',manual?tx('逐項模式','One term at a time'):tx('整組模式','Whole group'),active(manual)):'');
     return '<nav class="module-tabs" aria-label="'+tx('互動模組','Lab modules')+'">'+choices.map(s=>button('scene:'+s,l(scenes[s]),active(scene===s))).join('')+'</nav>'+row(controls)+
       (scene==='area'?areaScene():section===2?addScene():multiplyScene());
@@ -389,6 +393,7 @@
     if(id==='scene'){scene=key;reset();}
     if(id==='manual'){manual=!manual;selected=null;}
     if(id==='hide')hidden=!hidden;
+    if(id==='area-reveal')areaStage=(areaStage+1)%3;
     if(id==='undo'||id==='redo'){timeTravel(id==='undo');return;}
     if(id==='reset')reset();
     if(id==='example'){index++;reset();}

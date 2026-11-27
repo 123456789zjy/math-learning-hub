@@ -22,7 +22,6 @@
   const table=(head,rows,u)=>'<table class="upper-table"><thead><tr>'+head.map(x=>'<th scope="col">'+u.escape(u.text(x))+'</th>').join('')+
     '</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(x=>'<td>'+u.escape(u.text(x))+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
   const caption=(pair,u)=>'<p class="caption">'+u.escape(u.text(pair))+'</p>';
-  const result=markup=>'<div data-lab-result>'+markup+'</div>';
   function print(x,y,s,u,extra=''){
     const numeric=typeof s==='number'||(typeof s==='string'&&/^[0-9][0-9. %–−°]*$/.test(s));
     return '<text x="'+x+'" y="'+y+'" fill="'+ink+'" font-size="17"'+(numeric?' class="math-label"':'')+
@@ -98,10 +97,11 @@
       render(s,u){
         const highs=Math.max(...s.data),lows=Math.min(...s.data), total=sum(s.data);
         return chart(u,{[isBar?'bars':'line']:s.data,names,index:s.idx,drag:true,chartName:labels[type]})+
+          '<div class="controls">'+u.reveal('summary',['揭示數據摘要','Reveal summary'],['隱藏數據摘要','Hide summary'])+'</div>'+
+          (u.visible('summary')?u.math(u.escape(u.t('最高','Maximum'))+' = '+highs+'　'+u.escape(u.t('最低','Minimum'))+' = '+lows+
+            (isBar?'　'+u.escape(u.t('總數','Total'))+' = '+total:'')):'')+
           datasetControls(u,s,names,max)+table([[isBar?'項目':'月份',isBar?'Category':'Month'],labels.frequency],
             names.map((label,i)=>[label,s.data[i]]),u)+
-          result(u.math(u.escape(u.t('最高','Maximum'))+' = '+highs+'　'+u.escape(u.t('最低','Minimum'))+' = '+lows+
-            (isBar?'　'+u.escape(u.t('總數','Total'))+' = '+total:'')))+
           caption(isBar?['拖動柱頂，留意柱形從 0 起算。','Drag a bar top. The bars start from zero.']:
             ['拖動點，描述哪段時間上升或下跌。預測仍然有不確定性。','Drag a point. Describe rises and falls in the observed values. A prediction is still uncertain.'],u);
       }
@@ -125,18 +125,18 @@
   }
   const rad=angle=>(angle-90)*Math.PI/180;
   const piePoint=(angle,r=104)=>[201+r*Math.cos(rad(angle)),158+r*Math.sin(rad(angle))];
-  function pieBody(u,data,locked,showShare=true){
+  function pieBody(u,data,locked,focus=-1){
     const arcs=sectors(data),whole=sum(data);
     let body='<circle cx="201" cy="158" r="104" fill="#e9eff3" stroke="'+grid+'"/>';
     for(const [i,arc] of arcs.entries()){
-      if(arc.angle>=360-1e-10)body+='<circle cx="201" cy="158" r="104" fill="'+palette[i]+'"/>';
+      const style=' fill="'+palette[i]+'" stroke="'+(focus===i?ink:'white')+'" stroke-width="'+(focus===i?4:2)+'"'+
+        (focus===i?' data-pie-focus="'+categories[i]+'"':'');
+      if(arc.angle>=360-1e-10)body+='<circle cx="201" cy="158" r="104"'+style+'/>';
       else if(arc.angle>0){
         const a=piePoint(arc.start),b=piePoint(arc.end);
-        body+='<path d="M201 158 L'+a.join(' ')+' A104 104 0 '+(arc.angle>180?1:0)+' 1 '+b.join(' ')+' Z" fill="'+palette[i]+'" stroke="white" stroke-width="2"/>';
+        body+='<path d="M201 158 L'+a.join(' ')+' A104 104 0 '+(arc.angle>180?1:0)+' 1 '+b.join(' ')+' Z"'+style+'/>';
       }
-      const amount=whole?short(data[i]/whole*100)+'%':'—';
       body+=legend(358,62+i*52,categories[i],palette[i],'■',u);
-      if(showShare)body+=print(411,62+i*52,amount,u,'data-lab-result');
       if(locked&&i<data.length-1&&whole){
         const [x,y]=piePoint(arc.end,117);
         body+='<circle data-lab-point="division'+i+'" style="touch-action:none;cursor:grab" cx="'+x+'" cy="'+y+'" r="12" fill="white" stroke="'+palette[i]+'" stroke-width="3"/>';
@@ -166,14 +166,21 @@
       const controls=s.locked?selectLesson(u,['A / B','B / C','C / D'],index)+
         u.range('boundary',['從起點數到所選分界的頻數','Cumulative count to selected boundary'],
           sum(s.data.slice(0,index+1)),sum(s.data.slice(0,index)),sum(s.data.slice(0,index+2))):datasetControls(u,s,categories.slice(0,4),60);
-      const blocks=sectors(s.data).map((d,i)=>[categories[i],d.value,total?short(d.value/total*100)+'%':'—',total?short(d.angle)+'°':'—']);
-      return u.svg(pieBody(u,s.data,s.locked),u.text(labels.pie),640,315)+
-        u.button('lock',['固定總頻數','Lock total frequency'],undefined,s.locked)+controls+
-        result(table([labels.column,labels.frequency,['所佔百分率','Percentage'],['圓心角','Central angle']],blocks,u)+
-        (total?u.math(u.escape(u.t('圓心角總和','Total central angle'))+' = 360°'):
-          caption(['頻數全為 0，沒有可分配的比例。','A total of zero gives no relative proportions.'],u)))+
+      const selected=s.locked?index:s.idx, reading=sectors(s.data)[selected];
+      const focus=u.visible('focus'),shares=u.visible('shares'),rule=u.visible('rule');
+      const figure=u.svg(pieBody(u,s.data,s.locked,focus?selected:-1),u.text(labels.pie),640,315);
+      const measurements=(shares&&total?'<div data-pie-reading>'+u.math(categories[selected]+' · '+short(reading.value/total*100)+'% · '+short(reading.angle)+'°')+'</div>':'')+
+        (rule&&total?'<div data-pie-rule>'+u.math(M.fraction(reading.value,total)+' × 360° = '+short(reading.angle)+'°')+
+          caption(['一整圈的圓心角總和是 360°。','The central angles of the full circle add up to 360° from one complete turn.'],u)+'</div>':'')+
+        ((shares||rule)&&!total?caption(['頻數全為 0，無法求出所佔百分率或圓心角。','A total of zero gives no percentage or central angle.'],u):'');
+      return '<div class="upper-model-grid"><div>'+figure+measurements+'</div><div><div class="controls">'+
+        u.reveal('focus',['標記所選扇形','Mark the selected sector'],['取消標記','Clear the sector mark'])+
+        u.reveal('shares',['量度所選扇形','Measure the selected sector'],['隱藏量度','Hide the measurements'])+
+        u.reveal('rule',['揭示換算關係','Reveal the conversion rule'],['隱藏換算關係','Hide the conversion rule'])+
+        u.button('lock',['固定總頻數','Lock total frequency'],undefined,s.locked)+'</div>'+
+        controls+table([labels.column,labels.frequency],s.data.map((value,i)=>[categories[i],value]),u)+
         caption(s.locked?['拖動分界線，只重新分配相鄰兩項。','Drag a boundary to redistribute only its two neighboring sectors.']:
-          ['每項圓心角等於該項頻數佔總數的比例乘以 360°。','Each central angle is its share of the total multiplied by 360°.'],u);
+          ['改動其中一項頻數。哪幾個扇形的大小會改變？','Change one frequency. Which sectors will change size?'],u)+'</div></div>';
     }
   };
 
@@ -198,11 +205,14 @@
       const n=s.bars[s.idx],p=s.line[s.idx];
       return chart(u,{bars:s.bars,line:s.line,barMax:60,lineMax:100,ticks:3,ticksRight:4,names:dualNames,
         index:s.idx,drag:true,leftName:attendance,rightName:rateLabel,chartName:this.title})+
+        '<div class="controls">'+u.reveal('derived-count',['揭示估算人數','Reveal estimated count'],['隱藏估算人數','Hide estimated count'])+'</div>'+
+        (u.visible('derived-count')?u.math(n+' × '+p+'% '+(n*p%100?'≈':'=')+' '+Math.round(n*p/100)):'')+
         selectLesson(u,dualNames,s.idx)+
         u.range('bar',['左軸到訪人數','Left axis: visitors'],n,0,60)+u.range('line',['右軸通行證比例（%）','Right axis: pass rate (%)'],p,0,100)+
         table([labels.time,attendance,rateLabel],dualNames.map((name,i)=>[name,s.bars[i],s.line[i]+'%']),u)+
-        caption(['柱形讀左軸，折線讀右軸。同樣高度不代表相同數值。百分率的讀數可用來估計實際人數。','Read the bars on the left and the line on the right. Equal heights can represent different units. Use a percentage reading to estimate a count.'],u)+
-        result(u.math(n+' × '+p+'% '+(n*p%100?'≈':'=')+' '+Math.round(n*p/100)));
+        u.reveal('axes',['揭示讀軸方法','Reveal how to read the axes'],['隱藏讀軸方法','Hide the axis guidance'])+
+        (u.visible('axes')?caption(['柱形讀左軸，折線讀右軸。同樣高度可以代表不同數值。','Read bars on the left and the line on the right. Equal heights can represent different readings.'],u):
+          caption(['比較兩條縱軸的刻度。','Compare the scales on the two vertical axes.'],u));
     }
   };
 
@@ -250,14 +260,16 @@
       const labels=types.map(([key,title],i)=>'<rect x="'+(40+i*290)+'" y="106" width="272" height="150" rx="10" fill="'+
         (key==='discrete'?'#e9f4f3':'#e9f0f9')+'" stroke="'+muted+'" stroke-dasharray="5 5"/>'+
         print(176+i*290,136,title,u,center)).join('');
-      const current=contexts[s.current],chosen=s.placed[s.current],right=chosen===current.type;
+      const current=contexts[s.current],chosen=s.placed[s.current];
       return u.svg(labels+cards,u.text(this.title),640,275)+
         u.select('item',['觀察卡','Observation card'],s.current,contexts.map((item,i)=>[i,
           ['卡 '+(i+1)+' · '+item.title[0],'Card '+(i+1)+' · '+item.title[1]]]))+
         '<p>'+u.escape(u.text(current.title))+' · '+u.escape(current.sample)+'</p>'+
         '<div class="controls">'+types.map(([key,title])=>u.button('place',title,key,chosen===key)).join('')+'</div>'+
-        (chosen?caption(right?current.why:['再想想資料可否取兩個相鄰記錄值之間的數。','Check whether values can lie between two adjacent recorded quantities.'],u):
-          caption(['將編號卡拖到分類區，或選卡後按分類按鈕。','Drag the numbered card into a category, or select it and press a category button.'],u))+
+        caption(['將編號卡拖到分類區，或選卡後按分類按鈕。','Drag the numbered card into a category, or select it and press a category button.'],u)+
+        u.reveal('classification',['核對所選資料','Check the selected datum'],['隱藏分類理由','Hide the classification'])+
+        (u.visible('classification')?'<div data-classification-result>'+
+          caption(typeNames[current.type],u)+caption(current.why,u)+'</div>':'')+
         table([['卡','Card'],['資料','Datum'],['已選分類','Your classification']],
           contexts.map((item,i)=>[i+1,item.title,typeNames[s.placed[i]]||labels.unknown]),u);
     }
@@ -284,7 +296,7 @@
   }
   function frequencyLab(grouped){
     const data=grouped?[18,31,46,53,62,45,62,19,24,87]:[2,4,1,3,0,6,4,2,4,5];
-    const initial=()=>({data:[...data],width:grouped?20:1,idx:0,done:{},show:false,message:''});
+    const initial=()=>({data:[...data],width:grouped?20:1,idx:0,done:{},message:''});
     const count=s=>grouped?Math.ceil(100/s.width):10;
     const bucket=(s,index)=>Math.floor(s.data[index]/s.width);
     const name=(s,i)=>{
@@ -314,7 +326,7 @@
         }
         if(k==='width'&&grouped&&[10,20,25,50].includes(Number(v)))return {...s,width:Number(v),done:{},message:''};
         if(k==='destination'&&v!=='')return place(s,s.idx,Number(v));
-        return k==='reveal'?{...s,show:!s.show,message:''}:s;
+        return s;
       },
       dropAt(key,point,s){
         const target=destinationAt(s,key,point);
@@ -325,7 +337,7 @@
         return target?place(s,...target):s;
       },
       render(s,u){
-        const cols=count(s),w=570/cols,counts=frequency(s.show?s.data:s.data.filter((_,i)=>s.done[i]),s.width,0,cols);
+        const cols=count(s),w=570/cols,counts=frequency(u.visible('complete')?s.data:s.data.filter((_,i)=>s.done[i]),s.width,0,cols);
         const bars=counts.map((row,i)=>{
           const x=35+i*w;
           return '<rect x="'+x+'" y="110" width="'+w+'" height="105" fill="#e8f3f4" stroke="'+muted+'"/>'+
@@ -343,7 +355,7 @@
           (grouped?u.select('width',['分組間距','Class width'],s.width,[10,20,25,50].map(value=>[value,oneDecimal(value)])):'')+
           u.select('destination',['將所選資料放入組別','Place selected datum in a row'],'',
             [['',['選擇組別','Choose row']],...counts.map((_,i)=>[i,name(s,i)])])+
-          u.button('reveal',['顯示完整分布','Show complete distribution'],undefined,s.show)+
+          u.reveal('complete',['揭示完整分布','Reveal complete distribution'],['隱藏完整分布','Hide complete distribution'])+
           (s.message?caption(s.message==='good'?['已記入一次。','Counted once.']:['核對此數值與組別的上、下限。','Check the datum against the lower and upper limits of that row.'],u):'')+
           tallyTable(u,counts.map((d,i)=>[name(s,i),d.count]),[grouped?'組別':'資料',grouped?'Class interval':'Value'])+
           u.math(u.escape(u.t('表內頻數總和','Frequency total'))+' = '+sum(counts.map(row=>row.count))+' / '+s.data.length);
@@ -377,14 +389,13 @@
     }
     return {
       title:two?['背對背莖葉圖','Back-to-back stem-and-leaf diagram']:['莖葉分拆','Split data into stems and leaves'],
-      initial:()=>({a:[...a],b:two?[...b]:[],id:'a0',digits:2,done:{},show:false,decode:false,message:''}),
+      initial:()=>({a:[...a],b:two?[...b]:[],id:'a0',digits:2,done:{},message:''}),
       act(s,key,v){
         if(key==='digits'&&[2,3].includes(Number(v))&&Number(v)!==s.digits){
           const delta=Number(v)===3?100:-100;
           const convert=n=>n+delta;
           return {...s,digits:Number(v),a:s.a.map(convert),b:s.b.map(convert),done:{},message:''};
         }
-        if(key==='decode')return {...s,decode:!s.decode};
         if(key==='id'&&/^[ab]\d$/.test(v)&&s[v[0]][Number(v[1])]!==undefined)return {...s,id:v,message:''};
         if(key==='destination'&&v!=='')return place(s,s.id,Number(v));
         if(key==='value'){
@@ -392,7 +403,7 @@
           delete done[s.id];
           return {...s,[side]:replace(s[side],i,round(v,s.digits===3?100:0,s.digits===3?159:59)),done,message:''};
         }
-        return key==='reveal'?{...s,show:!s.show,message:''}:s;
+        return s;
       },
       dropAt(key,point,s){
         const stem=stemAt(s,key,point);
@@ -412,7 +423,7 @@
             '" y="39" width="38" height="35" rx="6" fill="'+(s.done[id]?'#e0f2ed':'white')+'" stroke="'+(id===s.id?blue:muted)+'" stroke-width="2"/>'+
             print(x,62,(two?id[0].toUpperCase()+' ':'')+val,u,center+' style="font-size:14px"')+'</g>';
         }).join('');
-        const filtered=(side)=>s.show?s[side]:s[side].filter((_,i)=>s.done[side+i]);
+        const filtered=(side)=>u.visible('complete')?s[side]:s[side].filter((_,i)=>s.done[side+i]);
         const rows=stemRows(filtered('a'),filtered('b'));
         const leafText=stems.map((stem,i)=>{
           const data=rows.find(row=>row.stem===stem);
@@ -427,17 +438,19 @@
           u.select('id',labels.selected,s.id,tokens.map(([id,n])=>[id,id.toUpperCase()+' · '+n]))+
           u.select('digits',['位數','Number of digits'],s.digits,[[2,['一至兩位數','One or two digits']],[3,['三位數','Three digits']]])+
           u.range('value',labels.change,selected,s.digits===3?100:0,s.digits===3?159:59)+
-          u.math(selected+' = '+Math.floor(selected/10)+' × 10 + '+(selected%10))+
+          u.reveal('place-value',['揭示所選數值的莖和葉','Reveal the selected stem and leaf'],['隱藏所選數值的莖和葉','Hide the selected stem and leaf'])+
+          (u.visible('place-value')?u.math(selected+' = '+Math.floor(selected/10)+' × 10 + '+(selected%10)):'')+
           u.select('destination',['將所選資料放入莖','Place selected datum on a stem'],'',
             [['',['選擇莖','Choose a stem']],...stems.map(stem=>[stem,stem])])+
-          u.button('reveal',['顯示完整莖葉圖','Show complete diagram'],undefined,s.show)+
-          u.button('decode',['還原已放置的數據','Reconstruct plotted data'],undefined,s.decode)+
-          (s.decode?(two?table([['甲組','Group A'],['乙組','Group B']],[[reconstruct(rows,'left').sort((a,b)=>a-b).join(', '),
+          u.reveal('complete',['揭示完整莖葉圖','Reveal complete diagram'],['隱藏完整莖葉圖','Hide complete diagram'])+
+          u.reveal('decode',['還原已放置的數據','Reconstruct plotted data'],['隱藏還原的數據','Hide reconstructed data'])+
+          (u.visible('decode')?(two?table([['甲組','Group A'],['乙組','Group B']],[[reconstruct(rows,'left').sort((a,b)=>a-b).join(', '),
             reconstruct(rows,'right').sort((a,b)=>a-b).join(', ')]],u):
             u.math(reconstruct(rows,'left').sort((a,b)=>a-b).join(', ')||'—')):'')+
-          caption(s.digits===3?['圖例：10 | 3 表示 103。末位為葉，其餘數位作莖。','Key: 10 | 3 means 103. The units digit is the leaf, and the other digits form the stem.']:
-            ['圖例：3 | 2 表示 32。相同資料須保留每一個葉。','Key: 3 | 2 means 32. Record a leaf for every observation, including repeats.'],u)+
-          (s.message?caption(s.message==='good'?['以個位作葉，其餘數位作莖。','Use the units digit as the leaf and the preceding digits as the stem.']:
+          u.reveal('key',['顯示圖例','Show the key'],['隱藏圖例','Hide the key'])+
+          (u.visible('key')?caption(s.digits===3?['圖例：10 | 3 表示 103。末位為葉，其餘數位作莖。','Key: 10 | 3 means 103. The units digit is the leaf, and the other digits form the stem.']:
+            ['圖例：3 | 2 表示 32。相同資料須保留每一個葉。','Key: 3 | 2 means 32. Record a leaf for every observation, including repeats.'],u):'')+
+          (s.message?caption(s.message==='good'?['已記入一次。','Counted once.']:
             ['先分開所選資料的個位。','Separate the units digit from the selected datum.'],u):'');
       }
     };
@@ -461,7 +474,7 @@
       return task(['圖中 '+categories[j]+' 有 '+counts[j]+' 項，共 36 項。求其圓心角（°）。',
         'Category '+categories[j]+' has '+counts[j]+' observations out of 36. Find its central angle in degrees.'],
         counts[j]*10,['頻數除以總數後乘以 360°。','Divide the count by the total and multiply by 360°.'],{kind,counts,j},
-        u=>u.svg(pieBody(u,counts,false,false),u.text(labels.pie),640,315));
+        u=>u.svg(pieBody(u,counts,false),u.text(labels.pie),640,315));
     }
     const a=int(random,0,3),b=int(random,a+1,4);
     return task(['比較 '+dualNames[a][0]+' 和 '+dualNames[b][0]+'，求兩個讀數相差多少。',

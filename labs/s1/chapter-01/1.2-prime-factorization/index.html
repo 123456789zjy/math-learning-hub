@@ -18,12 +18,14 @@
 <h2 data-t="由連乘到指數|From repeated multiplication to powers"></h2>
 <label><span data-t="底數|Base"></span><input id="base" type="range" min="2" max="9" value="3"></label>
 <label><span data-t="指數|Exponent"></span><input id="exponent" type="range" min="1" max="6" value="4"></label>
+<button id="power-reveal" type="button"></button>
 <output id="power" class="math" aria-live="polite"></output>
 </section>
 <section>
 <h2 data-t="拆開因數，直到每個末端都是質數|Split factors until every leaf is prime"></h2>
 <label><span data-t="示範數字|Example"></span><select id="example"><option>1</option><option>2</option><option>7</option><option>24</option><option selected>42</option><option>100</option></select></label>
 <button id="reset" data-t="重設分解|Reset factorization"></button>
+<button id="factor-reveal" type="button"></button>
 <output id="factors"></output>
 <div id="tree" class="tree"></div>
 <p data-t="✓ 表示質數。點選仍可分解的末端，再選一組因數。|✓ marks a prime. Select a composite leaf, then choose a factor pair."></p>
@@ -43,5 +45,5 @@
 <script src="../../../../assets/shared/s1-foundations-questions.js?v=3"></script>
 <script src="../../../../assets/algebra-drag.js"></script>
 <script src="../../../../assets/shared/s1-foundations.js?v=3"></script>
-<script src="app.js"></script>
-<script src="../../../../assets/shared/s1-foundation-models.js?v=3"></script>
+<script src="app.js?v=progressive-reveal"></script>
+<script src="../../../../assets/shared/s1-foundation-models.js?v=progressive-reveal"></script>

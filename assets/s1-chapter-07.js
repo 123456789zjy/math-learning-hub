@@ -75,10 +75,10 @@
     ['同類項', 'Like terms'], ['括號', 'Brackets'], ['分數', 'Fractions'], ['混合', 'Mixed'], ['雙重括號', 'Nested brackets']
   ];
   function start(which = 3, sides = examples[which]) {
-    return {which, sides, history: [], selected: '', multiplier: 6, check: false, operation: null};
+    return {which, sides, history: [], selected: '', multiplier: 6, operation: null};
   }
   function update(state, sides, operation) {
-    return {...state, sides, operation, selected: '', check: false,
+    return {...state, sides, operation, selected: '',
       history: [...state.history, {sides: state.sides, operation}]};
   }
   const actionNotes = {
@@ -128,7 +128,6 @@
       case 'send': return transfer(s, s.selected, value);
       case 'drop': return transfer(s, ...value.split('|'));
       case 'multiplier': return {...s, multiplier: Number(value)};
-      case 'check': return {...s, check: !s.check};
       case 'multiply':
       case 'divide':
       case 'clear': {
@@ -176,8 +175,8 @@
       (s.operation ? '<p role="status">' + u.text(actionNotes[s.operation]) + '</p>' : '') +
       (s.history.length ? '<details class="upper-history" open><summary>' + u.t('等價變換記錄', 'Equivalent equations') + '</summary><ol>' +
         [...s.history.map(step => step.sides), s.sides].map(sides => '<li class="math">' + equation(sides) + '</li>').join('') + '</ol></details>' : '') +
-      u.button('check', ['驗證解', 'Verify solution'], undefined, s.check) +
-      (s.check ? u.math(v + ' = ' + number(powerSolution(s.sides)) + '　⇒　' +
+      u.reveal('equation-solution', ['驗證解', 'Verify solution'], ['隱藏解', 'Hide solution']) +
+      (u.visible('equation-solution') ? u.math(v + ' = ' + number(powerSolution(s.sides)) + '　⇒　' +
         s.sides.map(terms => number(evaluate(terms, powerSolution(s.sides)))).join(' = ')) : '');
   }
 
@@ -204,23 +203,34 @@
     return {values, offsets: values.map(value => value - values[s.anchor]), sum: values.reduce((a, b) => a + b)};
   };
   const xOffset = offset => v + (offset > 0 ? ' + ' + offset : offset < 0 ? ' − ' + -offset : '');
+  const modelEquation = (u, expression) => u.reveal('model-equation', ['揭示方程','Reveal equation'], ['隱藏方程','Hide equation']) +
+    (u.visible('model-equation') ? u.math(expression) : '');
   function consecutiveView(s, u) {
     const {values, offsets, sum} = consecutive(s);
-    const spots = offsets.map((offset, i) => '<circle data-lab-point="anchor" data-step="192" cx="' + (100 + 192 * i) + '" cy="72" r="19" tabindex="0" fill="' +
-      (i === s.anchor ? '#137e76' : '#dcefed') + '"/><text x="' + (100 + 192 * i) + '" y="123" text-anchor="middle">' +
-      xOffset(offset).replace(/<\/?i>/g, '') + '</text>').join('');
+    const sums=Array.from({length:25},(_,i)=>{
+      const small=i-6;
+      return [small,String(consecutive({...s,small}).sum)];
+    });
+    const showOffsets=u.visible('offsets');
+    const labelFor=(offset,i)=>showOffsets?xOffset(offset).replace(/<\/?i>/g,''):i===s.anchor?'x':String.fromCharCode(65+i);
+    const spots = offsets.map((offset, i) => {
+      const x=100+192*i,label=labelFor(offset,i);
+      const name=u.t(i===s.anchor?'設定為 x 的數':'選第 '+(i+1)+' 個數作 x',i===s.anchor?'Number represented by x':'Set number '+(i+1)+' as x');
+      return '<circle data-lab-point="anchor" data-step="192" cx="'+x+'" cy="72" r="19" tabindex="0" aria-label="'+u.escape(name)+'" fill="'+
+        (i===s.anchor?'#137e76':'#dcefed')+'"/><text data-number-line-label x="'+x+'" y="123" text-anchor="middle">'+label+'</text>';
+    }).join('');
     return '<p>' + u.t('把青綠色的 x 拖到另一個數。三個數之間的差會怎樣？', 'Drag the teal x to another number. What happens to the gaps?') + '</p>' +
       u.svg('<line x1="62" x2="522" y1="72" y2="72" stroke="#50677d" stroke-width="2"/>' + spots,
         ['連續數的數線', 'Number line of consecutive numbers'], 584, 150) +
       '<div class="controls">' + u.select('series', ['數列', 'Sequence'], s.series, [['all',['連續整數','Consecutive integers']],['even',['連續偶數','Consecutive even integers']],['odd',['連續奇數','Consecutive odd integers']]]) +
       u.select('anchor', ['把哪個數設為 x？','Which number is x?'], s.anchor, [[0,['第一個','First']],[1,['第二個','Second']],[2,['第三個','Third']]]) + '</div>' +
-      u.range('small', ['數列位置', 'Sequence position'], s.small, -6, 18) +
-      u.math(offsets.map(offset => '(' + xOffset(offset) + ')').join(' + ') + ' = ' + sum) +
-      u.button('reveal', ['揭示三個數', 'Reveal the three numbers'], undefined, s.reveal) +
-      (s.reveal ? u.math(values.map(value => number(frac(value))).join(', ')) : '');
+      u.select('small', ['三個數的和', 'Sum of the three numbers'], s.small, sums) +
+      u.reveal('offsets',['揭示數列的代數標記','Reveal algebraic number-line labels'],['隱藏代數標記','Hide algebraic number-line labels']) +
+      modelEquation(u,offsets.map(offset => '(' + xOffset(offset) + ')').join(' + ') + ' = ' + sum) +
+      u.reveal('numbers', ['揭示三個數', 'Reveal the three numbers'], ['隱藏三個數', 'Hide the three numbers']) +
+      (u.visible('numbers') ? u.math(values.map(value => number(frac(value))).join(', ')) : '');
   }
-  const basicChange = (s, key, value) => key === 'reveal' ? {...s, reveal: !s.reveal} :
-    key in s ? {...s, [key]: typeof s[key] === 'number' ? Number(value) : value, reveal: false} : s;
+  const basicChange = (s, key, value) => key in s ? {...s, [key]: typeof s[key] === 'number' ? Number(value) : value} : s;
   function quantity(s) {
     const countA = Math.min(s.a, s.total - 1), countB = s.total - countA;
     const costB = s.costA + s.gap;
@@ -228,10 +238,12 @@
   }
   function quantityView(s, u) {
     const q = quantity(s), useA = s.anchor === 'a', p = useA ? s.costA : q.costB, other = useA ? q.costB : s.costA;
-    const chips = Array.from({length: s.total}, (_, i) => '<rect x="' + (42 + (i % 10) * 51) + '" y="' + (30 + Math.floor(i / 10) * 52) +
-      '" rx="7" width="39" height="39" fill="' + (i < q.countA ? '#1b8079' : '#4a6ab3') +
-      '"/><text fill="white" x="' + (61.5 + (i % 10) * 51) + '" y="' + (56 + Math.floor(i / 10) * 52) + '" text-anchor="middle">' +
-      (i < q.countA ? 'A' : 'B') + '</text>').join('');
+    const showCounts=u.visible('counts');
+    const chips=Array.from({length:s.total},(_,i)=>{
+      const x=42+(i%10)*51,y=30+Math.floor(i/10)*52,a=i<q.countA;
+      return '<rect x="'+x+'" y="'+y+'" rx="7" width="39" height="39" fill="'+(showCounts?(a?'#1b8079':'#4a6ab3'):'#e1ebee')+'"/>'+
+        (showCounts?'<text fill="white" x="'+(x+19.5)+'" y="'+(y+26)+'" text-anchor="middle">'+(a?'A':'B')+'</text>':'');
+    }).join('');
     const knob = 44 + 480 * q.countA / s.total;
     const bar = '<line x1="44" y1="145" x2="524" y2="145" stroke="#6f8499" stroke-width="3"/>' +
       '<line x1="44" y1="145" x2="' + knob + '" y2="145" stroke="#187f77" stroke-width="5"/>' +
@@ -242,24 +254,29 @@
       u.range('a', ['A 的件數', 'Number of A items'], q.countA, 1, s.total - 1) +
       '<div class="controls">' + u.select('anchor', ['把哪一類的件數設為 x？', 'Which count is x?'], s.anchor, [['a','A'],['b','B']]) + '</div>' +
       u.range('costA', ['A 單價（$）', 'Price of A ($)'], s.costA, 1, 20) + u.range('gap', ['B 比 A 貴（$）', 'B costs more by ($)'], s.gap, 1, 12) +
-      u.math(p + v + ' + ' + other + '(' + s.total + ' − ' + v + ') = ' + q.cost) +
-      u.button('reveal', ['揭示件數', 'Reveal counts'], undefined, s.reveal) +
-      (s.reveal ? u.math('A: ' + q.countA + '　 B: ' + q.countB) : '');
+      u.reveal('counts', ['揭示件數', 'Reveal counts'], ['隱藏件數', 'Hide counts']) +
+      (showCounts ? u.math('A: ' + q.countA + '　 B: ' + q.countB) : '') +
+      modelEquation(u,p + v + ' + ' + other + '(' + s.total + ' − ' + v + ') = ' + q.cost);
   }
   function comparisonView(s, u) {
     const target = s.multiple * s.small + s.extra, total = target + s.small;
+    const totals=Array.from({length:19},(_,i)=>[i+2,String((s.multiple+1)*(i+2)+s.extra)]);
     const width = 460 / target, small = s.small * width;
-    const bars = '<text x="15" y="44">A</text><rect x="42" y="22" width="' + small + '" height="32" fill="#16786e"/>' +
-      '<text x="15" y="104">B</text>' + Array.from({length: s.multiple}, (_, i) => '<rect x="' + (42 + i * small) + '" y="82" width="' + small +
-        '" height="32" fill="#16786e" stroke="white"/>').join('') +
-      (s.extra ? '<rect x="' + (42 + s.multiple * small) + '" y="82" width="' + s.extra * width + '" height="32" fill="#b85d27"/>' : '');
+    const outline='<text x="15" y="44">A</text><rect x="42" y="22" width="'+small+'" height="32" fill="#16786e"/>'+
+      '<text x="15" y="104">B</text>';
+    const plain='<rect x="42" y="82" width="460" height="32" fill="#e1ebee" stroke="#50677d"/>';
+    const units=Array.from({length:s.multiple},(_,i)=>'<rect data-comparison-unit x="'+(42+i*small)+'" y="82" width="'+small+
+      '" height="32" fill="#16786e" stroke="white"/>').join('');
+    const extra=s.extra?'<rect x="'+(42+s.multiple*small)+'" y="82" width="'+s.extra*width+'" height="32" fill="#b85d27"/>':'';
+    const bars=outline+(u.visible('segments')?units+extra:plain);
     return '<p>' + u.t('比較「多若干」與「若干倍」。哪一段對應每個 x？', 'Compare “more than” and “times as much”. Which part represents each x?') + '</p>' +
       u.svg(bars, ['數量比較線段圖','Comparison bars'], 540, 138) +
-      u.range('small', ['基準量', 'Reference amount'], s.small, 2, 20) +
+      u.select('small', ['兩量的總和', 'Sum of the two amounts'], s.small, totals) +
       u.range('multiple', ['倍數', 'Multiplier'], s.multiple, 1, 5) + u.range('extra', ['額外數量', 'Extra amount'], s.extra, 0, 20) +
-      u.math(v + ' + (' + (s.multiple === 1 ? '' : s.multiple) + v + (s.extra ? ' + ' + s.extra : '') + ') = ' + total) +
-      u.button('reveal', ['揭示兩個量', 'Reveal both amounts'], undefined, s.reveal) +
-      (s.reveal ? u.math('A = ' + s.small + '　 B = ' + target) : '');
+      u.reveal('segments',['揭示倍數和額外部分','Reveal equal units and the extra amount'],['隱藏分段','Hide comparison segments']) +
+      modelEquation(u,v + ' + (' + (s.multiple === 1 ? '' : s.multiple) + v + (s.extra ? ' + ' + s.extra : '') + ') = ' + total) +
+      u.reveal('amounts', ['揭示兩個量', 'Reveal both amounts'], ['隱藏兩個量', 'Hide both amounts']) +
+      (u.visible('amounts') ? u.math('A = ' + s.small + '　 B = ' + target) : '');
   }
   function ageView(s, u) {
     const younger = s.younger + s.time, older = younger + s.gap;
@@ -271,10 +288,19 @@
       ['以現在為零的時間線','Timeline with the present at zero'], 540, 122) +
       u.range('time', ['相距現在的年數', 'Years from now'], s.time, -8, 12) +
       u.range('younger', ['較年輕者的現時年齡', 'Present age of the younger person'], s.younger, 9, 22) +
-      u.range('gap', ['年齡差', 'Age gap'], s.gap, 1, 32) +
-      u.math(xOffset(s.time) + ' , ' + xOffset(s.time + s.gap)) +
-      u.button('reveal', ['揭示年齡差和倍數', 'Reveal difference and ratio'], undefined, s.reveal) +
-      (s.reveal ? u.math(older + ' − ' + younger + ' = ' + s.gap + '　 ·　 ' + older + ' ÷ ' + younger + ' = ' + number(frac(older, younger))) : '');
+      u.range('older', ['較年長者的現時年齡', 'Present age of the older person'], s.younger+s.gap, s.younger+1, s.younger+32) +
+      u.reveal('age-expressions', ['用 x 表示兩人的年齡','Express both ages in x'], ['隱藏年齡代數式','Hide age expressions']) +
+      (u.visible('age-expressions') ? u.math(xOffset(s.time) + ' , ' + xOffset(s.time + s.gap)) : '') +
+      u.reveal('age-relationship', ['揭示年齡差和倍數', 'Reveal difference and ratio'], ['隱藏年齡差和倍數', 'Hide difference and ratio']) +
+      (u.visible('age-relationship') ? u.math(older + ' − ' + younger + ' = ' + s.gap + '　 ·　 ' + older + ' ÷ ' + younger + ' = ' + number(frac(older, younger))) : '');
+  }
+  function ageAction(s,key,value){
+    if(key==='older')return {...s,gap:Number(value)-s.younger};
+    if(key==='younger'){
+      const younger=Number(value);
+      return {...s,younger,gap:Math.max(1,Math.min(32,s.younger+s.gap-younger))};
+    }
+    return basicChange(s,key,value);
   }
   function applicationQuestion(random, level) {
     const kind = level === 0 ? integer(random, 0, 1) : level === 1 ? integer(random, 1, 2) : level === 2 ? integer(random, 2, 3) : integer(random, 0, 3);
@@ -312,16 +338,17 @@
   const chapter = {sections: [
     {path: '7.1-solving-more-complicated-linear-equations', title: ['解較複雜的一元一次方程','Solving More Complicated Linear Equations in One Unknown'],
       modules: [{title: ['等價變換','Equivalent transformations'], initial: start, render: workspace, act: equationAction,
+        resetPresentationOn: ['fresh','form'],
         canDrop: (s, from, to) => transfer(s, from, to) !== s,
         invalidDrop: ['在同一邊只能合併同類項。把括號外的係數拖到它所乘的括號。', 'On the same side, combine only like terms. Drag an outer coefficient onto the bracket it multiplies.']}], generate: equationQuestion},
     {path: '7.2-applications-of-linear-equations', title: ['較複雜的一元一次方程的應用','Applications of More Complicated Linear Equations in One Unknown'],
       modules: [
-        {title: ['連續數','Consecutive numbers'], initial: () => ({series:'all', anchor:0, small:4, reveal:false}), render: consecutiveView,
+        {title: ['連續數','Consecutive numbers'], initial: () => ({series:'all', anchor:0, small:4}), render: consecutiveView,
           act: basicChange, move: (s, _, [x]) => basicChange(s, 'anchor', Math.max(0, Math.min(2, Math.round((x - 100) / 192))))},
-        {title: ['數量及價值','Quantities and value'], initial: () => ({total:8,a:3,costA:4,gap:3,anchor:'a',reveal:false}), render: quantityView, act: basicChange,
+        {title: ['數量及價值','Quantities and value'], initial: () => ({total:8,a:3,costA:4,gap:3,anchor:'a'}), render: quantityView, act: basicChange,
           move: (s, _, [x]) => basicChange(s,'a',Math.max(1,Math.min(s.total-1,Math.round((x-44)*s.total/480))))},
-        {title: ['數量比較','Comparison'], initial: () => ({small:5,multiple:3,extra:4,reveal:false}), render: comparisonView, act: basicChange},
-        {title: ['年齡時間線','Age timeline'], initial: () => ({younger:12,gap:18,time:0,reveal:false}), render: ageView, act: basicChange,
+        {title: ['數量比較','Comparison'], initial: () => ({small:5,multiple:3,extra:4}), render: comparisonView, act: basicChange},
+        {title: ['年齡時間線','Age timeline'], initial: () => ({younger:12,gap:18,time:0}), render: ageView, act: ageAction,
           move: (s, _, [x]) => basicChange(s, 'time', Math.max(-8, Math.min(12, Math.round((x - 60) / 21) - 8)))}
       ], generate: applicationQuestion}
   ]};

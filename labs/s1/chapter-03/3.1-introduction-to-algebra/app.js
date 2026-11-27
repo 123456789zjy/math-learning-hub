@@ -5,7 +5,7 @@ const make = (tag,text) => {
   node.textContent = text;
   return node;
 };
-let step = 0, quiz;
+let step = 0, rulersRevealed = false, quiz;
 function demo() {
   const division = el('example').selectedIndex === 1;
   el('sentence').textContent = division ? tr('把 a 除以 b。','Divide a by b.') :
@@ -32,7 +32,9 @@ function demo() {
 function rulers() {
   const n = Number(el('count').value);
   el('groups').replaceChildren(...Array.from({length:n},()=>make('span','x + 5')));
-  el('total').textContent = n+' × (x + 5) = '+(n === 1 ? 'x + 5' : n+'(x + 5)')+' g';
+  el('total').textContent = rulersRevealed?n+' × (x + 5) = '+(n === 1 ? 'x + 5' : n+'(x + 5)')+' g':'';
+  el('show-ruler-total').textContent=rulersRevealed?tr('隱藏總重量','Hide total mass'):tr('揭示總重量','Reveal total mass');
+  el('show-ruler-total').setAttribute('aria-pressed',String(rulersRevealed));
 }
 const roll = n => Math.floor(Math.random()*n);
 function generate() {
@@ -68,6 +70,7 @@ function showQuiz() {
 el('next').onclick=()=>{step++;demo();};
 el('reset').onclick=el('example').onchange=()=>{step=0;demo();};
 el('count').oninput=rulers;
+el('show-ruler-total').onclick=()=>{rulersRevealed=!rulersRevealed;rulers();};
 el('new').onclick=el('level').onchange=generate;
 el('lang').onchange=()=>{
   document.documentElement.lang=el('lang').selectedIndex===1?'en':'zh-Hant';

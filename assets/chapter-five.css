@@ -11,7 +11,7 @@
 }
 #app .chapter-nav,#app .chapter-steps{width:min(calc(100% - 32px),1272px);margin:auto}
 #app .chapter-steps{margin-top:-1rem}
-body[data-lab] #views:has(svg:only-child){grid-template-columns:minmax(0,1fr)}
+body[data-lab] #views:not(:has(> svg:not([hidden]) ~ svg:not([hidden]))){grid-template-columns:minmax(0,1fr)}
 .chapter-steps p{margin:0;flex-basis:100%;font-size:.9rem;color:#456171}
 @media(min-width:900px){#app .solid{max-height:380px}}
 .controls select,.controls label,.controls button{max-width:100%;min-width:0}

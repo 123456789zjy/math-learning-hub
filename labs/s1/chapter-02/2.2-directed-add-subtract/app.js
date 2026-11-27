@@ -34,8 +34,8 @@ function render(){
     ctx.fillRect(x(n),63,1,10);
     if(n%(width<450?3:2)===0) ctx.fillText(fmt(n),x(n),92);
   }
-  if(step===2 && delta!==0){
-    const tip=x(end), direction=Math.sign(delta);
+  if(step && delta!==0){
+    const direction=Math.sign(delta), tip=step===2?x(end):x(a)+direction*18;
     ctx.strokeStyle='#9c3219';
     ctx.lineWidth=3;
     ctx.beginPath();

@@ -15,12 +15,27 @@
   const row=html=>'<div class="controls">'+html+'</div>';
   const range=(key,label,min,max,val,step=1)=>'<label>'+label+'<input data-parameter="'+key+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+val+'"></label>';
   const menu=(key,label,values,active)=>'<label>'+label+' <select data-parameter="'+key+'">'+values.map(([k,v])=>'<option value="'+k+'" '+(String(k)===String(active)?'selected':'')+'>'+v+'</option>').join('')+'</select></label>';
-  const result=html=>'<div class="info math">'+(s.hide?'?':html)+'</div>';
-  let seed=0,undo=[],redo=[],selected=null,notice='';
+  const revealLabels={
+    '1.1':[['揭示整除規律','Reveal divisibility rule'],['揭示判定','Reveal verdict']],
+    '1.2':[['揭示數的性質','Reveal number properties'],['揭示結果','Reveal results']],
+    '1.3':[['揭示質因數或交點','Reveal factors or coincidence'],['揭示答案','Reveal answer']],
+    '1.4':[['揭示整個算式的值','Reveal full expression value']],
+    '2.1':[['揭示數線規律','Reveal the number-line rule'],['揭示關係','Reveal the relationship']],
+    '2.2':[['揭示移動方向','Reveal direction'],['揭示終點','Reveal endpoint']],
+    '2.3':[['揭示所選乘除結果','Reveal the selected result'],['揭示跨越零的規律','Reveal the pattern across zero']],
+    '3.1':[['揭示數量關係','Reveal the quantity relationship']],
+    '3.2':[['揭示代入結果','Reveal substitution result']],
+    '3.3':[['揭示新增點','Reveal added dots'],['揭示通項','Reveal general term']],
+    '4.1':[['揭示方程的解','Reveal equation solution']],
+    '4.2':[['揭示方程','Reveal equation'],['揭示解法及驗算','Reveal solution and check']]
+  }[key];
+  const revealMax=revealLabels.length;
+  const result=(html,step=1)=>reveal>=step?'<div class="info math">'+html+'</div>':'';
+  let seed=0,undo=[],redo=[],selected=null,notice='',reveal=0;
   const initial=()=>{
     const a=2+seed%4,b=5+seed%4;
     const options={
-      '1.1':{digits:[2,a,4,8],div:8,missing:0},
+      '1.1':{digits:[2,a,4,8],div:8,missing:-1},
       '1.2':{base:a,power:4,number:36+seed%4*6,leaves:null,branches:{},active:0},
       '1.3':{a:12+seed%5,b:18+seed%5,c:24+seed%5,mode:'lcm',used:[],matched:[],view:'division'},
       '1.4':{a,b,c:3,form:0,tree:null},
@@ -33,7 +48,7 @@
       '4.1':{category:0,decision:null,eq:[F(a),F(b),F(0),F(b-a*3+seed%4*a)],trial:0,k:2,ledger:[]},
       '4.2':{a,b,qty:7+seed%5,mode:0,unknown:0}
     };
-    return {...options[key],hide:false};
+    return options[key];
   };
   let s=initial();
   const undoKey=()=>{if(undo.length){redo.push(s);s=undo.pop();selected=null;notice='';render();}};
@@ -42,6 +57,7 @@
   function edit(fn){save(structuredClone(s));fn();selected=null;notice='';render();}
   const digits=Array.from({length:10},(_,i)=>card('digit:'+i,i)).join('');
   const terms=ns=>ns.map(math).join(', ');
+  const smallPrimes=[2,3,5,7,11,13,17,19,23,29,31];
   const legal=(pred,z,e)=>{if(!pred){notice=T(z,e);render();}return pred;};
   function numberBuilder(){
     const number=Number(s.digits.join('')),sum=s.digits.reduce((x,y)=>x+y),d=s.div;
@@ -53,9 +69,10 @@
     const slots=s.digits.map((v,i)=>zone('slot:'+i,s.missing===i?'□':v)).join('');
     return tip('拖數字到指定數位，或點數字後點數位。','Drag a digit to a place, or select the digit and place.')+
       row(digits)+row(slots)+row(menu('length',T('位數','Number of places'),[2,3,4,5,6].map(i=>[i,i]),s.digits.length)+menu('div',T('除數','Divisor'),[2,3,4,5,6,8,9,10].map(d=>[d,d]),d))+
-      statement(number+'　;　'+T('個位','Ones')+' = '+s.digits.at(-1)+'　;　'+
+      statement(number+' ÷ '+d)+result(T('個位','Ones')+' = '+s.digits.at(-1)+'　;　'+
         T('末兩位／末三位','Last two / last three')+' = '+s.digits.slice(-2).join('')+' / '+s.digits.slice(-3).join('')+
-        '　;　'+T('數位和','Digit sum')+' = '+sum)+result(proof+'<br>'+number+' ÷ '+d+'　'+(number%d===0?T('可整除','Divisible'):T('不可整除','Not divisible')));
+        '　·　'+T('數位和','Digit sum')+' = '+sum+'<br>'+proof)+
+      result(number+' ÷ '+d+'　'+(number%d===0?T('可整除','Divisible'):T('不可整除','Not divisible')),2);
   }
   function factorLab(){
     const fs=N.factors(s.number);
@@ -71,16 +88,20 @@
     const factors=leaves.map(([v])=>v);
     const complete=factors.every(v=>v>1&&N.primes(v).length===1);
     const notation=[...new Set(factors)].sort((a,b)=>a-b).map(v=>R.power(v,factors.filter(f=>f===v).length)).join(' × ');
-    const chosen=leaves[selected?.startsWith('leaf:')?Number(selected.split(':')[1]):0]?.[0]||s.number;
-    const pairs=N.factors(chosen).filter(v=>v>1&&v<chosen&&v*v<=chosen).map(a=>card('split:'+a,a+' × '+chosen/a,'none')).join('');
+    const leafIndex=selected?.startsWith('leaf:')?Number(selected.split(':')[1]):-1;
+    const chosen=leaves[leafIndex]?.[0];
+    const pairs=chosen?N.factors(chosen).filter(v=>v>1&&v<chosen&&v*v<=chosen)
+      .map(a=>card('split:'+a,a+' × '+chosen/a,'none')).join(''):'';
+    const primeLeaf=chosen>1&&N.primes(chosen).length===1;
     return row(range('base',T('底數','Base'),2,8,s.base)+range('power',T('指數','Index'),1,5,s.power)+range('number',T('點數','Array size'),1,54,s.number))+
-      statement(Array(s.power).fill(s.base).join(' × ')+' = '+R.power(s.base,s.power)+(s.hide?'':' = '+s.base**s.power))+
-      statement(T('比較：','Compare: ')+s.base+' × '+s.power+(s.hide?'':' = '+s.base*s.power))+
+      statement(Array(s.power).fill(s.base).join(' × ')+(reveal?' = '+R.power(s.base,s.power):'')+(reveal>=2?' = '+s.base**s.power:''))+
+      statement(T('比較：','Compare: ')+s.base+' × '+s.power+(reveal>=2?' = '+s.base*s.power:''))+
       '<div class="pattern" style="--columns:'+width+'">'+dot.repeat(s.number)+'</div>'+
       row(button('array',T('下一個因數排列','Next factor arrangement')))+
       result(width+' × '+height+' = '+s.number+' · '+(s.number===1?T('既非質數亦非合成數','Neither prime nor composite'):fs.length===2?T('質數','Prime'):T('合成數','Composite')))+
       '<h3>'+T('質因數分解','Prime factor split')+'</h3>'+tip('選一個末端，再選或拖入一對因數。','Select a leaf, then select or drag a factor pair onto it.')+
-      '<div class="tree-branches">'+choices+'</div>'+row(pairs)+result(complete?notation:factors.join(' × '));
+      '<div class="tree-branches">'+choices+'</div>'+(pairs?row(pairs):primeLeaf?tip('這個末端是質數。','This leaf is prime.'):'')+result(complete?notation:s.number===1?T('1 只有一個正因數。','1 has only one positive factor.'):
+        T('仍可分拆的末端','Leaves still to split')+' · '+factors.filter(v=>v>1&&N.primes(v).length!==1).join(', '),2);
   }
   function divisionLab(){
     const ns=[s.a,s.b,s.c];
@@ -98,32 +119,35 @@
     const sliders=row(['a','b','c'].map(k=>range(k,k,2,32,s[k])).join(''));
     if(s.view==='matching'){
       const displayed=matches.map(([p,counts])=>'<div class="controls"><b>'+p+'</b>'+counts.map((k,i)=>'<span class="metric">'+ns[i]+': '+R.power(p,k)+'</span>').join('')+'</div>').join('');
-      return pickers+sliders+displayed+
+      return pickers+sliders+(reveal?displayed:'')+
         tip('拖入一份質因數。最高公因數不能超過任何一列；最小公倍數須覆蓋各列。','Drag one copy of a prime at a time. For H.C.F. use the common copies; for L.C.M. cover every column.')+
-        row(primes.map(p=>card('match:'+p,p)).join('')+zone('factor-match',s.matched.join(' × ')||'□'))+
-        result(limits.map(([p,k])=>k?R.power(p,k):null).filter(Boolean).join(' × ')+' = '+answer);
+        row(smallPrimes.map(p=>card('match:'+p,p)).join('')+zone('factor-match',s.matched.join(' × ')||'□'))+
+        result(limits.map(([p,k])=>k?R.power(p,k):null).filter(Boolean).join(' × ')+' = '+answer,2);
     }
     if(s.view==='cycle'){
-      const common=N.lcm(ns),scale=value=>45+value*660/common;
+      const common=N.lcm(ns),end=Math.ceil(common*1.4/10)*10;
+      const scale=value=>45+value*660/end, tick=end/5;
       const svg='<svg viewBox="0 0 750 175">'+ns.map((v,i)=>{
-        const yy=35+i*40,total=common/v;
+        const yy=35+i*40,total=Math.floor(end/v);
         const step=Math.max(1,Math.ceil(total/100));
         return '<line x1="45" x2="705" y1="'+yy+'" y2="'+yy+'" stroke="currentColor"/><text x="5" y="'+(yy+5)+'">'+v+'</text>'+
           Array.from({length:Math.floor(total/step)+1},(_,j)=>'<circle cx="'+scale(j*step*v)+'" cy="'+yy+'" r="2.2" fill="var(--lab-accent)"/>').join('')+
-          '<circle cx="705" cy="'+yy+'" r="5" fill="var(--lab-focus)"/>';
-      }).join('')+'<text x="45" y="155">0</text>'+(s.hide?'':'<text x="710" y="155" text-anchor="end">'+common+'</text>')+'</svg>';
-      return pickers+sliders+tip('由 0 出發；紫色位置是三個活動首次再次同時發生。密集刻度會抽樣。','Start at zero. Violet marks the first positive coincidence. Dense ticks are sampled.')+svg+result('L.C.M. = '+common);
+          (reveal?'<circle data-cycle-coincidence cx="'+scale(common)+'" cy="'+yy+'" r="5" fill="var(--lab-focus)"/>':'');
+      }).join('')+Array.from({length:6},(_,i)=>'<text x="'+scale(i*tick)+'" y="155" text-anchor="middle">'+i*tick+'</text>').join('')+
+        (reveal>=2?'<text x="'+scale(common)+'" y="171" text-anchor="middle">'+common+'</text>':'')+'</svg>';
+      return pickers+sliders+tip('從零點出發，找出三個活動首次再次同時發生的位置。','Start at zero and find the first positive coincidence.')+svg+
+        (end/Math.min(...ns)>100?tip('週期太密時，圖上只標出部分事件。','Dense event marks are sampled.'):'')+result('L.C.M. = '+common,2);
     }
     return pickers+sliders+
       tip('將除數拖至短除行。求最小公倍數時，未能整除的數照抄。','Drop a divisor onto the row. For L.C.M. carry down entries not divisible by it.')+
-      row([2,3,5,7,11,13,17,19,23,29,31].map(p=>card('divide:'+p,p)).join(''))+
+      row(smallPrimes.map(p=>card('divide:'+p,p)).join(''))+
       (lines.length?statement(lines.join('<br>')):'')+row(zone('divide-row',terms(values)))+
-      statement(ns.map(v=>v+' = '+N.primes(v).join(' × ')).join('　;　'))+
+      result(ns.map(v=>v+' = '+N.primes(v).join(' × ')).join('　·　'))+
       result((s.mode==='hcf'?'H.C.F.':'L.C.M.')+' = '+answer+
         '<br>'+T('已選除數連乘','Product of selected divisors')+' = '+s.used.reduce((a,b)=>a*b,1)+
         (s.mode==='lcm'?'<br>'+T('當末行各數兩兩互質，把末行各數一併相乘。','Once the final entries have no common factor in any pair, multiply them in as well.'):'')+
         '<br>'+T('共同因數：','Common factors: ')+N.factors(N.hcf(ns)).join(', ')+
-        '　·　'+T('首三個正公倍數：','First three positive common multiples: ')+[1,2,3].map(k=>k*N.lcm(ns)).join(', '));
+        '　·　'+T('首三個正公倍數：','First three positive common multiples: ')+[1,2,3].map(k=>k*N.lcm(ns)).join(', '),2);
   }
   function tree(){
     const a=F(s.a),b=F(s.b),c=F(s.c??3),op=N.node;
@@ -150,25 +174,32 @@
     const point=(value,y,color,k)=>'<circle class="line-target" data-line="'+k+'" cx="'+P(value)+'" cy="'+y+'" r="11" fill="'+color+'"/>';
     let svg='<svg viewBox="0 0 760 140" role="img" aria-label="'+T('有向數數線','Directed number line')+'"><line x1="65" y1="88" x2="695" y2="88" stroke="currentColor" stroke-width="2"/>';
     svg+=ticks.map(k=>'<path d="M'+P(k)+' 81v14" stroke="currentColor"/><text x="'+P(k)+'" y="115" text-anchor="middle">'+math(k)+'</text>').join('');
-    if(isSum)svg+='<path d="M'+P(s.a)+' 66H'+P(target)+' l'+(s.a<target?-7:7)+' -5 m'+(s.a<target?7:-7)+' 5 l'+(s.a<target?-7:7)+' 5" fill="none" stroke="var(--lab-accent)" stroke-width="3"/>';
-    svg+=point(s.a,71,'var(--lab-accent)','a')+point(target,51,'var(--lab-focus)',opposite?'opposite':'b')+'</svg>';
+    if(isSum&&reveal&&target!==s.a){
+      const direction=Math.sign(target-s.a),end=reveal>=2?P(target):P(s.a)+direction*20;
+      svg+='<path d="M'+P(s.a)+' 58 H'+end+' m'+(-direction*7)+' -5 l'+(direction*7)+' 5 l'+(-direction*7)+' 5" fill="none" stroke="var(--lab-accent)" stroke-width="3"/>';
+    }
+    const showTarget=isSum||opposite?reveal>=2:true;
+    svg+=point(s.a,71,'var(--lab-accent)','a')+(showTarget?point(target,51,'var(--lab-focus)',opposite?'opposite':'b'):'')+'</svg>';
     const label=isSum?math(s.a)+' '+s.op+' ('+math(s.b)+') = '+math(target):math(s.a)+(s.a<target?' &lt; ':s.a>target?' &gt; ':' = ')+math(target);
     return tip('拖動數線上的點，或使用滑桿。','Drag a point on the line or use the sliders.')+svg+
-      row(range('a','A',-5,5,s.a,.5)+range('b',isSum?T('第二個數','Second number'):'B',-5,5,s.b,.5)+
+      row(range('a','A',-5,5,s.a,.5)+(opposite?'':range('b',isSum?T('第二個數','Second number'):'B',-5,5,s.b,.5))+
         (isSum?menu('op',T('運算','Operation'),[['+','+'],['−','−']],s.op):menu('mode',T('模型','Model'),[['compare',T('比較','Compare')],['opposite',T('相反數','Opposites')]],s.mode)))+
-      result(label+'<br>'+(isSum?T('向右為正，向左為負。','Right is positive; left is negative.')+
-        (s.op==='−'?'　'+math(s.a)+' + ('+math(-s.b)+')':''):T('到零的距離：','Distances from zero: ')+Math.abs(s.a)+', '+Math.abs(target)))+
-      (isSum?'<h3>'+T('抵消一個零對','Cancel a zero pair')+'</h3>'+row(s.counters.map((c,i)=>card('counter:'+i,c>0?'+1':'−1')).join(''))+result(math(s.counters.reduce((a,b)=>a+b,0))):'');
+      (isSum?statement(math(s.a)+' '+s.op+' ('+math(s.b)+')'):'')+
+      result(isSum?(target===s.a?T('留在起點。','Stay at the start.'):target>s.a?T('向右移。','Move to the right.'):T('向左移。','Move to the left.'))+
+        (s.op==='−'?'　'+math(s.a)+' + ('+math(-s.b)+')':''):opposite?T('相反數到零點的距離相同。非零的相反數位於零點兩側。','Opposites lie equally far from zero. Nonzero opposites lie on opposite sides of zero.'):
+        T('沿數線向右，數值愈大。','Values increase to the right of the number line.'))+
+      result((opposite?'B = '+math(target):label)+(isSum?'':'<br>'+T('到零的距離：','Distances from zero: ')+Math.abs(s.a)+', '+Math.abs(target)),2)+
+      (isSum?'<h3>'+T('抵消一個零對','Cancel a zero pair')+'</h3>'+row(s.counters.map((c,i)=>card('counter:'+i,c>0?'+1':'−1')).join(''))+(s.counters.length<5?statement(T('棋子總值','Net counter value')+' = '+math(s.counters.reduce((a,b)=>a+b,0))):''):'');
   }
   function multiplyLab(){
-    const products=Array.from({length:9},(_,i)=>i-4).map(v=>math(s.a)+' × ('+math(v)+')'+(s.hide?'':' = '+math(s.a*v)));
+    const products=Array.from({length:9},(_,i)=>i-4).map(v=>math(s.a)+' × ('+math(v)+')'+(reveal>=2?' = '+math(s.a*v):''));
     const left=s.op==='×'?s.a:s.a*s.b;
     return row(range('a','A',-6,6,s.a)+range('b','B',-6,6,s.b)+menu('op',T('運算','Operation'),[['×','×'],['÷','÷']],s.op))+
       statement(math(left)+' '+s.op+' ('+math(s.b)+')',true)+
       result(!s.b&&s.op==='÷'?T('不能除以零。','Division by zero is undefined.'):
         s.op==='×'?math(left*s.b):math(s.a)+'　↔　'+math(s.b)+' × ('+math(s.a)+') = '+math(left))+
-      '<div class="cards">'+products.map(p=>'<span class="metric math">'+p+'</span>').join('')+'</div>'+
-      '<details><summary>'+T('混合運算','Mixed operations')+'</summary>'+
+      (reveal>=2?'<div class="cards" data-product-pattern>'+products.map(p=>'<span class="metric math">'+p+'</span>').join('')+'</div>':'')+
+      '<details data-demo-details="mixed"><summary>'+T('混合運算','Mixed operations')+'</summary>'+
       menu('form',T('結構','Structure'),[[0,T('減去一個乘積','Subtract a product')],[1,T('同級乘除','Equal-priority products and quotients')]],s.form)+expressionLab()+'</details>';
   }
   function algebraLab(){
@@ -179,11 +210,11 @@
     const completed=String(target)===String(s.parts);
     const current=completed&&s.form?R.fraction(s.form===1?x:x+' + '+s.a,s.b):s.parts.map(htmlToken).join(' ');
     const catalogue=[...new Set([s.a,s.b,'x','+','−','÷','×','(',')'])];
-    return row(range('quantity',T('代入物品數量','Set the quantity'),0,15,s.quantity))+statement(T('每件','Per item')+' '+s.a+' × '+s.quantity+' = '+(s.a*s.quantity)+'　⇒　'+s.a+x)+
+    return row(range('quantity',T('代入物品數量','Set the quantity'),0,15,s.quantity))+statement(T('每件','Per item')+' '+s.a+' × '+s.quantity+(reveal?' = '+(s.a*s.quantity)+'　⇒　'+s.a+x:''))+
       row(menu('form',T('語句','Phrase'),prompts.map(([v],i)=>[i,v]),s.form)+range('a','a',2,9,s.a)+range('b','b',2,9,s.b))+
       '<p>'+prompts[s.form][0]+'</p>'+row(catalogue.map((v,i)=>card('symbol:'+i,htmlToken(v))).join(''))+
       row(zone('expression-zone',current||'□')+button('erase',T('刪除末項','Remove last token')))+
-      (completed?result(T('這個式子符合語句。','The expression matches the phrase.')):'');
+      (completed?tip('這個式子符合語句。','The expression matches the phrase.'):'');
   }
   function substituteLab(){
     const original=y+' = 2'+R.power(x,2)+' + 3'+x+' + '+s.b;
@@ -199,8 +230,9 @@
     const formula={odd:'2'+n+' − 1',even:'2'+n,square:R.power(n,2),triangle:R.fraction(n+'('+n+' + 1)',2),linear:s.a+n+' + '+s.b}[kind];
     return row(menu('kind',T('圖形','Pattern'),[['triangle',T('三角形','Triangular')],['square',T('正方形','Square')],['odd',T('奇數','Odd')],['even',T('偶數','Even')],['linear',T('固定增量','Constant increment')]],kind)+
       range('position',n,1,9,index)+(kind==='linear'?range('a','a',1,5,s.a)+range('b','b',0,7,s.b):''))+
-      figures.map((count,i)=>'<div class="pattern-row">'+Array.from({length:count},(_,j)=>'<span class="pattern-dot '+(i===index-1||kind==='square'&&j===index-1?'fresh':'')+'"></span>').join('')+'</div>').join('')+
-      statement(formula+'　;　'+n+' = '+index,true)+result(T('項值','Term value')+' = '+val+' · '+T('比上一圖多','New objects')+' '+(val-before))+continuePattern();
+      figures.map((count,i)=>'<div class="pattern-row">'+Array.from({length:count},(_,j)=>'<span class="pattern-dot '+(reveal&&(i===index-1||kind==='square'&&j===index-1)?'fresh':'')+'"></span>').join('')+'</div>').join('')+
+      statement(n+' = '+index,true)+result(T('新增的點','New dots')+' = '+(val-before))+
+      result(formula+'　·　'+T('項值','Term value')+' = '+val,2)+continuePattern();
   }
   function continuePattern(){
     const reference={
@@ -209,7 +241,7 @@
       multiply:[[s.b,2*s.b,4*s.b,8*s.b],16*s.b,T('每項乘 2。','Multiply by 2 at each step.')]
     };
     const [values,answer,rule]=reference[s.pattern];
-    return '<details><summary>'+T('依指定規律延續數列','Continue a stated pattern')+'</summary>'+
+    return '<details data-demo-details="continuation"><summary>'+T('依指定規律延續數列','Continue a stated pattern')+'</summary>'+
       row(menu('pattern',T('規律','Rule'),[['fibonacci','Fibonacci'],['decreasing',T('遞減','Decreasing')],['multiply',T('逐項相乘','Multiplicative')]],s.pattern))+
       '<p class="tag">'+rule+'</p>'+statement(values.join(', ')+' , …')+row([answer-1,answer,answer+2].map(v=>card('continue:'+v,v)).join('')+
       zone('next-term',s.nextPlaced??'□'))+
@@ -227,11 +259,13 @@
     return statement(equation(eq),true)+
       row(card('transpose',T('移左邊常數','Move left constant'))+zone('right-side',T('等號右邊','Right side')))+
       row(range('k',T('兩邊操作的數','Apply to both sides'),-6,6,s.k)+['+','−','×','÷'].map(op=>button('eq:'+op,op+' '+math(s.k))).join(''))+
-      (s.ledger.length?'<details><summary>'+T('等式變換紀錄','Transformation steps')+'</summary>'+s.ledger.map(line=>statement(line)).join('')+'</details>':'')+
-      row(range('trial',T('代入驗根','Substitute to check'),-9,9,s.trial,.5))+
-      statement(x+' = '+math(s.trial)+'　⇒　'+fmt(left)+(N.same(left,right)?' = ':' ≠ ')+fmt(right))+
+      (s.ledger.length?'<details data-demo-details="ledger"><summary>'+T('等式變換紀錄','Transformation steps')+'</summary>'+
+        s.ledger.map(line=>statement(typeof line==='string'?line:T('兩邊同減 ','Subtract from both sides: ')+line.shift+'　⇒　'+line.equation)).join('')+'</details>':'')+
+      '<details data-demo-details="verify"><summary>'+T('代入驗根','Substitute to check')+'</summary>'+
+      row(range('trial',x,-9,9,s.trial,.5))+
+      statement(x+' = '+math(s.trial)+'　⇒　'+fmt(left)+(N.same(left,right)?' = ':' ≠ ')+fmt(right))+'</details>'+
       result(x+' = '+fmt(N.solve(eq)))+
-      '<details><summary>'+T('代數式還是方程？','Expression or equation?')+'</summary>'+
+      '<details data-demo-details="classification"><summary>'+T('代數式還是方程？','Expression or equation?')+'</summary>'+
       row(menu('category',T('例子','Example'),expressions.map((e,i)=>[i,e.replace(/<[^>]+>/g,'')]),s.category))+
       row(card('classify',expressions[s.category])+zone('class:expression',T('沒有等號','No equality sign'))+
         zone('class:linear',T('一元一次方程','Linear equation in one unknown'))+zone('class:other',T('其他方程','Other equation')))+
@@ -255,21 +289,23 @@
       R.fraction(qty+larger,a+1):R.fraction((qty+larger)+(s.unknown?' + ':' − ')+b,2))+' = '+answer:
       x+' = '+R.fraction(total+' − '+b,a)+' = '+answer;
     const named=comparison?T(s.unknown===0?'較短量':'較長量',s.unknown===0?'shorter length':'longer length'):T('參加人數','number of participants');
+    const totalChoices=Array.from({length:12},(_,i)=>{
+      const size=i+3;
+      return [size,comparison?(multiple?(1+a)*size:2*size+b):'$'+(a*size+b)];
+    });
     return row(menu('mode',T('情境','Context'),[[0,T('活動費','Activity cost')],[1,T('長度相差','Difference of lengths')],[2,T('長度倍數','Multiple of a length')]],s.mode)+
       (!comparison||multiple?range('a',multiple?T('倍數','Multiplier'):T('每人費用','Rate'),2,10,a):'')+
       (!multiple?range('b',T('差額／固定費','Difference / fixed fee'),1,12,b):'')+
-      range('qty',T('示範規模','Example size'),3,14,qty))+
+      menu('qty',comparison?T('兩量的總和','Sum of the two quantities'):T('總費用','Total cost'),totalChoices,qty))+
       (comparison?row(button('unknown',T('切換哪一個量是 x','Switch what x represents'))):'')+
       '<p>'+given+'</p><div class="bar-model" data-receiver="equation-zone">'+
-      '<div style="width:'+(comparison?qty/larger*100:100*(a*qty)/total)+'%">'+(comparison?shorter:T('每人費用','Per person')+' × '+x)+'</div>'+
-      '<div style="width:'+(comparison?100:100*b/total)+'%">'+(comparison?longer:T('另加固定費','Add fixed fee')+' $'+b)+'</div></div>'+
+      '<div style="width:'+(comparison?qty/larger*100:100*(a*qty)/total)+'%">'+(comparison?(reveal?shorter:T('較短量','Shorter length')):(reveal?T('每人費用','Per person')+' × '+x:T('按人數收費','Per-person charges')))+'</div>'+
+      '<div style="width:'+(comparison?100:100*b/total)+'%">'+(comparison?(reveal?longer:T('較長量','Longer length')):T('另加固定費','Fixed fee')+' $'+b)+'</div></div>'+
       row(card('show-equation',T('列出數量關係','Build the equation'))+zone('equation-zone',T('方程欄','Equation area')))+
-      (s.show?'<ol><li><b>'+T('審題','Read the question carefully')+'</b> · '+given+'</li><li><b>'+
-        T('設未知數','Identify the unknown')+'</b> · '+T('設 ','Let ')+x+' '+T('表示','represent')+' '+named+' ('+units+')</li><li><b>'+
-        T('建立方程','Set up an equation')+'</b>'+statement(equationHtml,true)+'</li><li><b>'+
-        T('解方程','Solve the equation')+'</b>'+result(solving)+'</li><li><b>'+T('答題','Express the answer in words')+'</b> · '+
-        (s.hide?'?':named+'：'+answer+' '+units+
-        ' · '+T('驗算：','Check: ')+(comparison?qty+' + '+larger+' = '+(qty+larger):b+' + '+a+' × '+qty+' = '+total))+'</li></ol>':'');
+      (reveal?'<ol><li>'+T('設 ','Let ')+x+' '+T('表示','represent')+' '+named+' ('+units+')</li><li>'+
+        statement(equationHtml,true)+'</li>'+
+        (reveal>=2?'<li>'+result(solving,2)+'</li><li>'+named+' '+answer+' '+units+' · '+T('驗算','Check')+' '+
+          (comparison?qty+' + '+larger+' = '+(qty+larger):b+' + '+a+' × '+qty+' = '+total)+'</li>':'')+'</ol>':'');
   }
   const pages={
     '1.1':[numberBuilder,'數位建構與整除','Build and test a number'],
@@ -287,12 +323,16 @@
   };
   function render(){
     const [view,zh,en]=pages[key];
-    const open=new Set(Array.from(host.querySelectorAll('details[open]')).map(d=>d.querySelector('summary')?.textContent));
+    const open=new Set(Array.from(host.querySelectorAll('details[open]')).map(d=>d.dataset.demoDetails));
     host.innerHTML='<h2>'+T(zh,en)+'</h2>'+view()+
       (notice?'<output class="wrong">'+notice+'</output>':'')+
       row(button('example',T('換示例','New example'))+button('reset',T('重設','Reset'))+button('undo',T('復原','Undo'))+
-        button('redo',T('重做','Redo'))+button('hide',s.hide?T('顯示結果','Show result'):T('隱藏結果','Hide result')));
-    host.querySelectorAll('details').forEach(d=>{if(open.has(d.querySelector('summary')?.textContent))d.open=true;});
+        button('redo',T('重做','Redo'))+button('reveal',T(...revealLabels[Math.min(reveal,revealMax-1)]))+
+        (reveal?button('conceal',T('隱藏結果','Hide results')):''));
+    host.querySelectorAll('details').forEach(d=>{if(open.has(d.dataset.demoDetails))d.open=true;});
+    for(const [name,disabled] of [['undo',!undo.length],['redo',!redo.length],['reveal',reveal>=revealMax]]){
+      host.querySelector('[data-model="'+name+'"]').disabled=disabled;
+    }
     if(selected)host.querySelector('[data-model="'+selected+'"]')?.setAttribute('aria-pressed','true');
   }
   function divide(d){
@@ -331,9 +371,9 @@
     }
     if(action==='substitute'&&to==='formula-zone')edit(()=>s.placed=true);
     if(from==='transpose'&&to==='right-side'){
-      const old=s.eq,shift=fmt(old[1]);edit(()=>{s.eq=N.transform(old,'−',old[1]);s.ledger.push(T('兩邊同減 ','Subtract from both sides: ')+shift+'　⇒　'+equation(s.eq));});
+      const old=s.eq,shift=fmt(old[1]);edit(()=>{s.eq=N.transform(old,'−',old[1]);s.ledger.push({shift,equation:equation(s.eq)});});
     }
-    if(from==='show-equation'&&to==='equation-zone')edit(()=>s.show=true);
+    if(from==='show-equation'&&to==='equation-zone'){reveal=Math.max(reveal,1);selected=null;render();}
   }
   const destinations={digit:'slot',split:'leaf',divide:'divide-row',match:'factor-match',continue:'next-term',classify:'class',counter:'counter',symbol:'expression-zone',substitute:'formula-zone',transpose:'right-side','show-equation':'equation-zone'};
   AlgebraDrag.connect(host,{target:(from,to)=>destinations[from.split(':')[0]]===to.split(':')[0]&&from!==to,drop:operate});
@@ -343,8 +383,13 @@
     const [action,param]=code.split(':');
     if(action==='undo')return undoKey();
     if(action==='redo')return redoKey();
-    if(action==='reset'||action==='example'){if(action==='example')seed++;s=initial();undo=[];redo=[];selected=null;notice='';return render();}
-    if(action==='hide')return edit(()=>s.hide=!s.hide);
+    if(action==='reset'||action==='example'){if(action==='example')seed++;s=initial();undo=[];redo=[];selected=null;notice='';reveal=0;return render();}
+    if(action==='reveal'||action==='conceal'){
+      reveal=action==='conceal'?0:Math.min(reveal+1,revealMax);
+      render();
+      host.querySelector('[data-model="'+(reveal===revealMax?'conceal':'reveal')+'"]')?.focus({preventScroll:true});
+      return;
+    }
     if(action==='array')return edit(()=>s.active++);
     if(action==='unknown')return edit(()=>s.unknown=1-s.unknown);
     if(action==='erase')return edit(()=>s.parts.pop());

@@ -7,3 +7,13 @@ Use Pointer Events for custom drags, pointer capture during gestures and a nonin
 Record a teacher interaction budget before acceptance. Include valid, invalid, repeated and cancelled operations. Make undo, redo and reset restore the whole mathematical state, including outputs. Test language switching mid-operation. Prefer one math action to adding controls or confirmation steps.
 
 Use the common lab shell and controls. A visual update must preserve keyboard focus, touch targets, drag state, language preference and answers. The mathematical object should remain legible throughout a drag.
+
+## Progressive Reveal
+
+Keep the mathematical object and its input controls available from the start.
+Apply each disclosure with a single action. Keep labels and supporting lines
+for the current relationship focused on that relationship. Preserve input,
+viewpoint and practice state while the teacher reveals or conceals an overlay.
+Calculate visible evidence from the current model on every drag, including when
+a prerequisite such as parallelism stops holding. Record mathematical changes
+in Undo and Redo. Reset restores the starter geometry and clean presentation.

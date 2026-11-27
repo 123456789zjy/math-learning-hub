@@ -7,10 +7,13 @@ const notation = values => [...new Set(values)].map(p => {
   const count = values.filter(n => n === p).length;
   return p + (count > 1 ? superscript(count) : '');
 }).join(' × ');
+let powerStage=0, factorsShown=false;
 function power() {
   const base = Number(el('base').value);
   const exponent = Number(el('exponent').value);
-  el('power').textContent = base + superscript(exponent) + ' = ' + Array(exponent).fill(base).join(' × ') + ' = ' + base ** exponent;
+  el('power').innerHTML = Array(exponent).fill(base).join(' × ')+
+    (powerStage? ' = '+MathRenderer.power(base,exponent):'')+(powerStage===2?' = '+base**exponent:'');
+  el('power-reveal').textContent = [tr('揭示冪的寫法','Reveal power notation'),tr('揭示數值','Reveal value'),tr('隱藏結果','Hide result')][powerStage];
 }
 let tree, selected, question;
 const leaves = node => node.children ? node.children.flatMap(leaves) : [node];
@@ -26,9 +29,10 @@ function renderNode(node) {
   const label = node.children || node.n === 1 || prime(node.n)
     ? document.createElement('span')
     : button(node.n, () => { selected = node; renderTree(); });
-  label.textContent = node.n + (prime(node.n) ? ' ✓' : '');
+  const markPrime=prime(node.n)&&(node!==tree||factorsShown);
+  label.textContent = node.n + (markPrime ? ' ✓' : '');
   if (label.tagName === 'BUTTON') label.setAttribute('aria-pressed', String(node === selected));
-  if (prime(node.n)) label.className = 'prime';
+  if (markPrime) label.className = 'prime';
   branch.append(label);
   if (node.children) {
     const children = document.createElement('div');
@@ -40,27 +44,30 @@ function renderNode(node) {
 }
 function renderTree() {
   el('tree').replaceChildren(renderNode(tree));
-  el('factors').textContent = tr('因數：', 'Factors: ') + factors(tree.n).join(', ');
+  el('factor-reveal').textContent = factorsShown?tr('隱藏因數','Hide factors'):tr('揭示因數','Reveal factors');
+  el('factor-reveal').setAttribute('aria-pressed', String(factorsShown));
+  el('factors').textContent = factorsShown?tr('因數：','Factors: ')+factors(tree.n).join(', '):'';
   el('splits').replaceChildren();
   if (selected) {
     for (const d of factors(selected.n).filter(d => d > 1 && d <= Math.sqrt(selected.n))) {
       const node = selected;
       el('splits').append(button(node.n + ' = ' + d + ' × ' + node.n / d, () => {
         node.children = [{n:d}, {n:node.n / d}];
-        selected = leaves(tree).find(leaf => leaf.n > 1 && !prime(leaf.n));
+        selected = null;
         renderTree();
       }));
     }
   }
   const values = leaves(tree).map(leaf => leaf.n).sort((a, b) => a - b);
-  el('result').textContent = tree.n === 1 ? tr('1 只有一個正因數，既非質數也非合成數。', '1 has one positive factor. It is neither prime nor composite.') :
+  el('result').textContent = tree.n === 1 ? (factorsShown?tr('1 只有一個正因數，既非質數也非合成數。', '1 has one positive factor. It is neither prime nor composite.'):'') :
+    values.every(prime)&&(tree.children||factorsShown) ? tree.n + ' = ' + notation(values) :
     selected ? tr('下一步：分解 ', 'Next split: ') + selected.n + '\n' +
-      tr('目前末端：', 'Current leaves: ') + leaves(tree).map(leaf => leaf.n).join(' × ') :
-    tree.n + ' = ' + notation(values);
+      tr('目前末端：', 'Current leaves: ') + leaves(tree).map(leaf => leaf.n).join(' × ') : '';
 }
 function reset() {
+  factorsShown=false;
   tree = {n:Number(el('example').value)};
-  selected = tree.n > 1 && !prime(tree.n) ? tree : null;
+  selected = null;
   renderTree();
 }
 const rand = n => Math.floor(Math.random() * n);
@@ -98,6 +105,8 @@ function renderQuestion() {
   )));
 }
 el('base').oninput = el('exponent').oninput = power;
+el('power-reveal').onclick=()=>{powerStage=(powerStage+1)%3;power();};
+el('factor-reveal').onclick=()=>{factorsShown=!factorsShown;renderTree();};
 el('example').onchange = el('reset').onclick = reset;
 el('level').onchange = el('new').onclick = generate;
 el('lang').onchange = () => {

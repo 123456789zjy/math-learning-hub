@@ -16,6 +16,7 @@
   const signed = n => (n>0?'+':n<0?'−':'')+decimal(Math.abs(n));
   const decimal = n => Number.isFinite(n)?String(Number(n.toFixed(8))):'—';
   const str = n => decimal(n).replace(/^-/, '−');
+  const factor = percent => '1 '+(percent<0?'−':'+')+' '+Math.abs(percent)+'%';
   const equation = f => f ? M.number(Number(f[0]), Number(f[1])) : '—';
   const money = cents => '$'+(cents/100).toFixed(2);
   const moneyExact = cents => (cents[1]>1?'≈ ':'')+money(numeric(cents));
@@ -27,29 +28,38 @@
   }
   const tones = ['#137f79','#376b9e','#95613f'];
   const aliases = {
-    whole:['整體（100%）','Whole (100%)'], part:['部分','Part'], rate:['百分率','Percentage'],
-    original:['原值（100%）','Original (100%)'], current:['新值','New value'],
+    whole:['整體','Whole'], part:['部分','Part'], rate:['百分率','Percentage'],
+    original:['原值','Original'], current:['新值','New value'],
     cost:['成本價','Cost price'], marked:['標價','Marked price'], sale:['售價','Selling price'],
     discount:['折扣率','Discount rate']
   };
   const x0=36, length=566;
   const dragValue = (x,max,step=1) => clamp(Math.round((x-x0)/length*max/step)*step,0,max);
-  function bars(u, rows, max, label, reference) {
-    const refs=reference==null?[]:(Array.isArray(reference)?reference:[reference]);
-    const ticks=refs.map(value=>x0+length*value/max);
-    const lines=ticks.map(x=>'<path d="M '+x+' 21 V '+(rows.length*61+24)+'" stroke="#7c8fa3" stroke-width="2" stroke-dasharray="6 5"/>').join('');
-    const body=rows.map(([label,value,key,display,hide=!key],i)=>{
-      const y=31+i*61, end=x0+length*value/max;
+  function bars(u, rows, max, label, reference, changeRange) {
+    const refs=reference==null||!u.visible('basis')?[]:(Array.isArray(reference)?reference:[reference]);
+    const scale=value=>x0+length*value/max;
+    const ticks=refs.map(scale);
+    const lines=ticks.map(x=>'<path data-percent-reference d="M '+x+' 36 V '+(rows.length*61+10)+'" fill="none" stroke="#384f64" stroke-width="2" stroke-dasharray="6 5"/>').join('');
+    const difference=changeRange&&u.visible('basis')?(()=>{
+      const from=scale(changeRange[0]),to=scale(changeRange[1]),y=rows.length*61+17;
+      return '<path data-percent-change d="M '+from+' '+(y-7)+' V '+y+' H '+to+' V '+(y-7)+'" fill="none" stroke="#8a4b18" stroke-width="3"/>';
+    })():'';
+    const body=rows.map(([label,value,key,display,hide=!key,revealAt='calculation'],i)=>{
+      const y=31+i*61, end=scale(value);
+      const revealed=key||u.visible('calculation')||u.visible(revealAt);
+      const readout=hide&&!u.visible('calculation')&&(key||!u.visible(revealAt))?'':display;
       return '<text x="'+x0+'" y="'+y+'" font-size="16" fill="#17283a">'+u.escape(u.text(label))+'</text>'+
-        '<text x="602" y="'+y+'" text-anchor="end" font-size="17" class="math-label" fill="#17283a"'+
-        (hide?' data-lab-result':'')+'>'+u.escape(display)+'</text>'+
+        '<text x="602" y="'+y+'" text-anchor="end" font-size="17" class="math-label" fill="#17283a">'+u.escape(readout)+'</text>'+
         '<rect x="'+x0+'" y="'+(y+8)+'" width="'+length+'" height="21" rx="4" fill="#e4edf2"/>'+
-        '<rect x="'+x0+'" y="'+(y+8)+'" width="'+Math.max(0,end-x0)+'" height="21" rx="4" fill="'+tones[i%tones.length]+'"/>'+
+        (revealed?'<rect x="'+x0+'" y="'+(y+8)+'" width="'+Math.max(0,end-x0)+'" height="21" rx="4" fill="'+tones[i%tones.length]+'"/>':'')+
         (key?'<circle data-lab-point="'+key+'" cx="'+end+'" cy="'+(y+18)+'" r="12" fill="white" stroke="'+tones[i%tones.length]+'" stroke-width="3" style="touch-action:none;cursor:ew-resize"/>':'');
     }).join('');
-    return u.svg(lines+body,u.text(label),640,rows.length*61+49);
+    return u.svg(body+'<g pointer-events="none">'+lines+difference+'</g>',u.text(label),640,rows.length*61+49);
   }
-  const report=(u,math,words)=>'<div data-lab-result>'+u.math(math)+(words?'<p>'+u.escape(u.text(words))+'</p>':'')+'</div>';
+  const report=(u,math,words)=>u.reveal('calculation',['顯示百分數算式','Show percentage calculation'],['隱藏百分數算式','Hide percentage calculation'])+
+    (u.visible('calculation')?'<div>'+u.math(math)+(words?'<p>'+u.escape(u.text(words))+'</p>':'')+'</div>':'');
+  const basis=(u,words)=>u.reveal('basis',['顯示比較基準','Show reference quantity'],['隱藏比較基準','Hide reference quantity'])+
+    (u.visible('basis')&&words?'<p>'+u.escape(u.text(words))+'</p>':'');
   const unsupported=['基準量為 0，百分率沒有定義。','A zero reference gives no defined percentage.'];
   const dragInfo=['拖動圓形手柄，或使用滑桿。','Drag a circular handle or use a slider.'];
   const relationship=['有關數量及公用尺度','Related quantities on a common scale'];
@@ -62,8 +72,8 @@
       const f=N.frac(s.ticks,10000);
       const labels=['比例（每 10000 格代表一個整體）','Proportion (one whole per 10,000 units)'];
       return bars(u,[[['所選比例','Proportion'],s.ticks,'ticks',textPercent(f),true]],22000,relationship,[10000,20000])+
-        '<p>'+u.escape(u.t('虛線為 100% 和 200%。','Dashes mark 100% and 200%.'))+'</p>'+
         u.range('ticks',labels,s.ticks,0,22000,10)+
+        basis(u,['虛線標示一個整體及兩個整體。','The dashed lines mark one whole and two wholes.'])+
         report(u,equation(f)+' = '+str(numeric(f))+' = '+percent(f),dragInfo);
     }
   };
@@ -109,6 +119,7 @@
         (s.mode==='part'?'':u.range('part',aliases.part,s.part,0,200))+
         (s.mode==='rate'?'':u.range('p',['已知百分率（%）','Given percentage (%)'],s.p,0,200));
       return u.select('mode',['要求的量','Find'],s.mode,cases)+barsShown+controls+
+        (s.mode==='whole'?'':basis(u,['整體是比較基準（100%）。','The whole is the reference (100%).']))+
         report(u,shown===null?u.escape(u.t('未能求值','Undefined')):symbols+' = '+equation(shown)+(s.mode==='rate'?'%':''),
           shown? (s.mode==='rate'?dragInfo:label):
           s.mode==='whole'?(s.part===0?['0 是任何整體的 0%，因此無法求出唯一答案。','Zero is 0% of any whole, so the whole is undetermined.']:
@@ -136,6 +147,7 @@
       return bars(u,[[['長度 A','Length A'],s.a,'a',s.a+' cm'],[['長度 B','Length B'],s.b,'b',s.b+' cm']],200,relationship,base)+
         u.select('reference',['100% 的基準','Reference for 100%'],s.reference,[['a',['長度 A','Length A']],['b',['長度 B','Length B']]])+
         u.range('a',['長度 A（cm）','Length A (cm)'],s.a,0,200)+u.range('b',['長度 B（cm）','Length B (cm)'],s.b,0,200)+
+        basis(u,['以長度 '+s.reference.toUpperCase()+' 作比較基準。','Use length '+s.reference.toUpperCase()+' as the reference.'])+
         report(u,base?M.fraction(amount,base)+' × 100% = '+percent(rate(amount,base)):u.escape(u.t('未能求值','Undefined')),base?dragInfo:unsupported);
     }
   };
@@ -159,17 +171,23 @@
       const d=a?next-orig:null;
       const f=s.mode==='direct'?change(s.original,s.current).fraction:a&&orig>0?N.frac(s.p,100):null;
       const max=transitionScale(s);
+      const calculation=d===null?u.escape(u.t('不能由新值求出唯一原值','The original is not uniquely determined')):
+        s.mode==='apply'?str(orig)+' × ('+factor(s.p)+') = '+equation(b):
+        s.mode==='reverse'?str(next)+' ÷ ('+factor(s.p)+') = '+equation(a):
+        str(next)+' − '+str(orig)+' = '+signed(d)+(f?'　·　'+M.fraction(signed(d),str(orig))+' × 100% = '+percent(f):'');
       return u.select('mode',['計算方式','Find'],s.mode,changeModes)+bars(u,[
         [aliases.original,orig||0,s.mode==='reverse'?null:'original',orig===null?'—':str(orig)],
         [aliases.current,next||0,s.mode==='apply'?null:'current',str(next)]
-      ],max,relationship,orig)+
+      ],max,relationship,orig,s.mode==='direct'?[orig,next]:null)+
         (s.mode==='reverse'?'':u.range('original',aliases.original,s.original,0,240))+
         (s.mode==='apply'?'':u.range('current',aliases.current,s.current,0,240))+
         (s.mode==='direct'?'':u.range('p',['百分變化（%）','Percentage change (%)'],s.p,-100,150))+
-        report(u,d===null?u.escape(u.t('不能由新值求出唯一原值','The original is not uniquely determined')):
-          str(next)+' − '+str(orig)+' = '+signed(d)+(f?'　·　'+M.fraction(signed(d),str(orig))+' × 100% = '+percent(f):''),
-          d===null?(s.current===0?['減至 0% 時無法辨認原值。','When 0% remains, zero does not identify the original.']:
-            ['減幅為 100% 時，新值必須為 0。','A decrease of 100% requires the new value to be zero.']):f?dragInfo:unsupported);
+        (s.mode==='direct'?basis(u,['以原值 '+str(orig)+' 作基準。變化量為 '+signed(d)+'。','Use '+str(orig)+' as the original reference. The change is '+signed(d)+'.']):'')+
+        report(u,calculation,d===null?(s.current===0?['減至 0% 時無法辨認原值。','When 0% remains, zero does not identify the original.']:
+            ['減幅為 100% 時，新值必須為 0。','A decrease of 100% requires the new value to be zero.']):
+          s.mode==='apply'?['用原值乘以變化後所佔的比例。','Multiply the original by the final proportion.']:
+          s.mode==='reverse'?['把新值除以變化後所佔的比例。','Divide the new value by the final proportion.']:
+          f?dragInfo:unsupported);
     }
   };
   function transitionValues(s){
@@ -189,9 +207,10 @@
       const more=apply(s.original,N.frac(100+s.p,100));
       const final=N.calc('×',more,N.frac(100-s.p,100));
       return bars(u,[ [aliases.original,s.original,'original',str(s.original)],
-        [['增加後','After increase'],numeric(more),null,str(numeric(more))],
+        [['增加後','After increase'],numeric(more),null,str(numeric(more)),true,'basis'],
         [['再減少後','After decrease'],numeric(final),null,str(numeric(final))] ],320,relationship,s.original)+
         u.range('original',aliases.original,s.original,1,160)+u.range('p',['兩次變化使用的比率（%）','Rate used for both changes (%)'],s.p,0,100)+
+        basis(u,['第一次以原值作基準，第二次以增加後的值作基準。','Use the original for the first change and the increased value for the second.'])+
         report(u,s.original+' × (1 + '+s.p+'%) × (1 − '+s.p+'%) = '+equation(final),
           ['減少時以增加後的數值為基準。','The decreased amount uses the already increased value as its reference.']);
     }
@@ -214,13 +233,18 @@
       const cents=base?numeric(base):null;
       const gain=base?s.sale-cents:null;
       const f=s.mode==='direct'?rate(gain,s.base):base&&cents>0?N.frac(s.p,100):null;
+      const calculation=!base?u.escape(u.t('未能求出成本價','Cost price is not determined')):
+        s.mode==='reverse'?money(s.sale)+' ÷ ('+factor(s.p)+') '+(base[1]>1n?'≈':'=')+' '+money(numeric(base)):
+        money(s.sale)+' − '+moneyExact(base)+' = '+signed(gain/100)+(f?'　·　'+percent(f):'');
       return u.select('mode',['計算方式','Find'],s.mode,priceModes)+bars(u,[
         [aliases.cost,cents||0,s.mode==='direct'?'base':null,base?moneyExact(base):'—'],
         [aliases.sale,s.sale,'sale',money(s.sale)]
-      ],tradeScale(s),relationship,cents)+(s.mode==='direct'?u.range('base',['成本價（仙）','Cost price (cents)'],s.base,100,40000):
+      ],tradeScale(s),relationship,cents,s.mode==='direct'?[cents,s.sale]:null)+(s.mode==='direct'?u.range('base',['成本價（仙）','Cost price (cents)'],s.base,100,40000):
           u.range('p',['盈虧百分率（%）','Profit or loss rate (%)'],s.p,-100,120))+
         u.range('sale',['售價（仙）','Selling price (cents)'],s.sale,0,40000)+
-        report(u,base?money(s.sale)+' − '+moneyExact(base)+' = '+signed(gain/100)+(f?'　·　'+percent(f):''):u.escape(u.t('未能求出成本價','Cost price is not determined')),
+        (s.mode==='direct'?basis(u,['成本價是比較基準。','Cost price is the reference.']):'')+
+        report(u,calculation,
+          base&&s.mode==='reverse'?['售價除以成本所佔的倍數，便得成本價。','Divide the selling price by the cost-price multiplier.']:
           f?['百分率用成本價作基準。負數表示虧損。','The rate uses cost price. A negative rate is a loss.']:
           !base?(s.sale===0?['全部成本均虧損時，無法只由零售價反求成本。','A total loss yields a zero selling price and does not identify the cost price.']:
             ['虧損率為 100% 時，售價必須為零。','A 100% loss requires a selling price of zero.']):unsupported);
@@ -240,6 +264,7 @@
       const rows=[['a','甲的成本','Cost A'],['b','甲的售價','Sale A'],['c','乙的成本','Cost B'],['d','乙的售價','Sale B']];
       return bars(u,rows.map(([k,zh,en])=>[[zh,en],s[k],k,money(s[k])]),40000,relationship)+
         rows.map(([k,zh,en])=>u.range(k,[zh+'（仙）',en+' (cents)'],s[k],k==='a'||k==='c'?100:0,40000)).join('')+
+        basis(u,['兩件貨品的總成本是 '+money(a+c)+'。','The combined cost is '+money(a+c)+'.'])+
         report(u,M.fraction(signed(total.difference/100),(a+c)/100)+' × 100% = '+percent(total.fraction),
           ['先合併成本及售價，再計算整體百分率。','Add the costs and selling prices before finding the overall rate.']);
     }
@@ -261,6 +286,9 @@
       const {marked,sale}=offerValues(s),m=marked?numeric(marked):null,z=numeric(sale);
       const profit=N.calc('÷',N.calc('−',sale,N.frac(s.cost)),N.frac(s.cost));
       const displayProfit=textPercent(profit);
+      const answer=s.mode==='sale'?sale:marked;
+      const formula=marked&&m?(s.mode==='sale'?moneyExact(marked)+' × ('+factor(-s.p)+')':
+          moneyExact(sale)+' ÷ ('+factor(-s.p)+')')+(answer[1]>1n?' ≈ ':' = ')+money(numeric(answer)):null;
       return u.select('mode',['計算方式','Find'],s.mode,discountModes)+bars(u,[
         [aliases.cost,s.cost,'cost',money(s.cost)],
         [aliases.marked,m||0,s.mode==='sale'?'marked':null,marked?moneyExact(marked):'—'],
@@ -270,10 +298,10 @@
         (s.mode==='sale'?u.range('marked',['標價（仙）','Marked price (cents)'],s.marked,100,40000):
           u.range('sale',['售價（仙）','Selling price (cents)'],s.sale,0,40000))+
         u.range('p',['折扣率（%）','Discount rate (%)'],s.p,0,100)+
-        report(u,marked&&m?moneyExact(marked)+' − '+moneyExact(sale)+' = '+moneyExact(N.calc('−',marked,sale)):
-          u.escape(u.t('未能由售價求出折扣','Discount cannot be recovered from the selling price')),
-          marked&&m?[ '折扣率 '+s.p+'% 以標價為基準。盈虧百分率 '+displayProfit+' 以成本價為基準。',
-            'The '+s.p+'% discount uses marked price. The '+displayProfit+' profit/loss rate uses cost price.' ]:
+        (s.mode==='sale'?basis(u,['標價是求折扣的基準，成本價是求盈虧的基準。','Marked price is the reference for discount and cost price is the reference for profit or loss.']):'')+
+        report(u,formula||u.escape(u.t('未能由售價求出折扣','Discount cannot be recovered from the selling price')),
+          marked&&m?[ '折扣金額 '+moneyExact(N.calc('−',marked,sale))+'，以標價為基準。盈虧百分率 '+displayProfit+'，以成本價為基準。',
+            'The discount of '+moneyExact(N.calc('−',marked,sale))+' uses marked price. The '+displayProfit+' profit/loss rate uses cost price.' ]:
             (s.p===100?(s.sale===0?['當折扣為 100% 時，售價為零，無法由此決定標價。','With a 100% discount, the zero selling price does not determine the marked price.']:
               ['折扣為 100% 時，售價必須為零。','A 100% discount requires a selling price of zero.']):
               ['標價為零時，以標價為基準的折扣率沒有定義。','With a zero marked price, a percentage discount relative to it is undefined.']));

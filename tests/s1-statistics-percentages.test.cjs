@@ -9,7 +9,7 @@ const number=f=>Number(f[0])/Number(f[1]);
 const approximately=(a,b)=>assert(Math.abs(a-b)<1e-7,`${a} differs from ${b}`);
 const ui={
   text:value=>Array.isArray(value)?value.join(' / '):String(value),
-  escape:String, t:(zh,en)=>zh+' / '+en, svg:String, math:String, button:()=>'', range:()=>'', select:()=>''
+  escape:String, t:(zh,en)=>zh+' / '+en, svg:String, math:String, button:()=>'', range:()=>'', select:()=>'', visible:()=>false, reveal:()=>''
 };
 
 test('Statistics engine conserves frequency, pie angles and ordered raw data',()=>{
@@ -64,6 +64,36 @@ test('Dual axes use their own physical coordinates and draggable bounds',()=>{
   assert.match(html,/Pass rate/);assert.match(html,/Visitors/);assert.match(html,/data-lab-point="line1"/);
 });
 
+test('Statistics reveal changes explanations without replacing the plotted mathematical data',()=>{
+  const teacher = (...keys) => ({...ui,visible:value=>keys.includes(value)});
+  const pie=statistics.sections[0].modules[1],pieModel=pie.initial();
+  const hiddenPie=pie.render(pieModel,ui),markedPie=pie.render(pieModel,teacher('focus'));
+  const shownPie=pie.render(pieModel,teacher('shares')),rulePie=pie.render(pieModel,teacher('rule'));
+  assert.doesNotMatch(hiddenPie,/data-pie-(focus|reading|rule)|360°/);
+  assert.match(markedPie,/data-pie-focus="B"/);
+  assert.doesNotMatch(markedPie,/data-pie-(reading|rule)|360°/);
+  assert.match(shownPie,/B · 26\.67% · 96°/);
+  assert.doesNotMatch(shownPie,/360°/);
+  assert.match(rulePie,/data-pie-rule.*× 360° = 96°/);
+  assert.doesNotMatch(rulePie,/data-pie-reading/);
+  const paths=html=>html.match(/<path d="M201 158[^"]*"/g);
+  assert.deepEqual(paths(shownPie),paths(hiddenPie));
+  assert.deepEqual(paths(markedPie),paths(hiddenPie));
+  const dual=statistics.sections[1].modules[0],dualModel=dual.initial();
+  assert.doesNotMatch(dual.render(dualModel,ui),/50% = 24/);
+  assert.match(dual.render(dualModel,teacher('derived-count')),/48 × 50% = 24/);
+  assert.doesNotMatch(dual.render(dualModel,ui),/Equal heights can represent different readings/);
+  assert.match(dual.render(dualModel,teacher('axes')),/Equal heights can represent different readings/);
+  const sort=statistics.sections[2].modules[0],placement=sort.act(sort.initial(),'place','continuous');
+  assert.doesNotMatch(sort.render(placement,ui),/data-classification-result/);
+  assert.match(sort.render(placement,teacher('classification')),/data-classification-result.*Discrete data/);
+  const stem=statistics.sections[4].modules[0],stemModel=stem.initial();
+  assert.doesNotMatch(stem.render(stemModel,ui),/28 = 2 × 10 \+ 8/);
+  assert.match(stem.render(stemModel,teacher('place-value')),/28 = 2 × 10 \+ 8/);
+  assert.doesNotMatch(stem.render(stemModel,ui),/Key: 3/);
+  assert.match(stem.render(stemModel,teacher('key')),/Key: 3/);
+});
+
 test('Statistics interactions accept and refuse final card positions',()=>{
   const [grouped]=statistics.sections[3].modules.slice(1);
   const s=grouped.initial();
@@ -99,20 +129,22 @@ test('Percentage engine preserves reference denominators and handles zeros',()=>
   assert.deepEqual(m.discount(20000,15000),{amount:5000,fraction:[1n,4n]});
   assert.deepEqual(m.change(12000,15000),{difference:3000,fraction:[1n,4n]});
   approximately(number(m.change(9000,15000).fraction)*100,66+2/3);
-  const c=percentages.sections[0].modules[0];
-  assert.match(c.render(c.act(c.initial(),'ticks',60),ui),/0\.006/);
-  assert.match(c.render(c.act(c.initial(),'ticks',15600),ui),/1\.56/);
+  const calculation={...ui,visible:key=>key==='calculation'};
+  const c=percentages.sections[0].modules[0],small=c.act(c.initial(),'ticks',60);
+  assert.doesNotMatch(c.render(small,ui),/0\.006/);
+  assert.match(c.render(small,calculation),/0\.006/);
+  assert.match(c.render(c.act(c.initial(),'ticks',15600),calculation),/1\.56/);
   const offer=percentages.sections[4].modules[0];
   const free=offer.act(offer.act(offer.initial(),'mode','marked'),'p',100);
-  assert.match(offer.render(free,ui),/requires a selling price of zero/);
-  assert.match(offer.render(offer.act(free,'sale',0),ui),/zero selling price does not determine/);
+  assert.match(offer.render(free,calculation),/requires a selling price of zero/);
+  assert.match(offer.render(offer.act(free,'sale',0),calculation),/zero selling price does not determine/);
   const stems=statistics.sections[4].modules[0];
   const three=stems.act(stems.initial(),'digits',3);
   assert.equal(three.a[0],128);
   assert.equal(stems.act(three,'value',103).a[0],103);
-  assert.match(stems.render(three,ui),/10 \| 3 means 103/);
+  assert.match(stems.render(three,{...ui,visible:key=>key==='key'}),/10 \| 3 means 103/);
   const legal=offer.act(offer.initial(),'marked',103);
-  assert.match(offer.render(legal,ui),/approx|≈/);
+  assert.match(offer.render(legal,calculation),/approx|≈/);
   for(let trial=0;trial<160;trial++){
     const original=1+Math.floor(random()*100000), p=Math.floor(random()*244)-95;
     const result=m.apply(original,[BigInt(100+p),100n]);

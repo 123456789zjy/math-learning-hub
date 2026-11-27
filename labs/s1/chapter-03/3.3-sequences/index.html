@@ -20,8 +20,8 @@
 <label><span data-t="項次 n|Term position n"></span> <input id="position" type="range" min="1" max="8" value="1"></label>
 <output id="position-label"></output>
 <div id="dots" role="img"></div>
-<p data-t="橙色是這一項新增的點。|Orange dots are added in this term."></p>
-<button id="reveal" data-t="顯示／隱藏通項|Show or hide the general term"></button>
+<p id="sequence-reveal-caption"></p>
+<button id="reveal" type="button"></button>
 <output id="rule" class="math" aria-live="polite"></output>
 </section>
 <section>
@@ -37,5 +37,5 @@
 <script src="../../../../assets/shared/s1-foundations-questions.js?v=3"></script>
 <script src="../../../../assets/algebra-drag.js"></script>
 <script src="../../../../assets/shared/s1-foundations.js?v=3"></script>
-<script src="app.js"></script>
-<script src="../../../../assets/shared/s1-foundation-models.js?v=3"></script>
+<script src="app.js?v=progressive-reveal"></script>
+<script src="../../../../assets/shared/s1-foundation-models.js?v=progressive-reveal"></script>

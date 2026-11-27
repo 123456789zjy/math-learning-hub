@@ -56,3 +56,13 @@ chapters. Keep one compact source line, one visible question-position counter
 and a closed Question Info disclosure. Preserve original questions and
 structured metadata, and keep teacher projection focused on the original
 question, source, navigation and solution reveal.
+
+Use Progressive Reveal in all teaching workspaces. Start with the minimum
+mathematical evidence needed for observation. Show the currently taught
+relationship and give teachers direct control over later labels, deductions and
+solutions. Keep teaching disclosures separate from the model, camera and
+independent practice. Use the Initial State, Student Observation, Direct
+Manipulation, Reveal State and Mathematical Conclusion fields in each Lesson
+Blueprint. Verify clean reset, live revealed values and preserved state using
+the [classroom standard](docs/CLASSROOM_MODE_STANDARD.md#progressive-reveal)
+and [QA checklist](docs/QA_CHECKLIST.md).

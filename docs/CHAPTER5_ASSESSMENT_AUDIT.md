@@ -1,6 +1,6 @@
 # S1 Chapter 5 練習審查
 
-校本範圍按 [Chapter 5 Notes](https://docs.google.com/document/d/1zdBkGtkWgLa3Y5Kyq10LFGGXmJ2QFab6/edit) 的章節起頁及相關例子定位。頁碼為小節起頁。參閱[課程知識地圖](CURRICULUM_KNOWLEDGE_MAP.md)和[出題規範](ASSESSMENT_DESIGN_STANDARD.md)。
+校本範圍按 Chapter 5 Notes 的章節起頁及相關例子定位。頁碼為小節起頁。參閱[課程知識地圖](CURRICULUM_KNOWLEDGE_MAP.md)和[出題規範](ASSESSMENT_DESIGN_STANDARD.md)。
 
 ## 原有題型與處理
 

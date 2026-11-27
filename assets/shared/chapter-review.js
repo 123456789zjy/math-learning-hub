@@ -23,9 +23,9 @@
       localStorage.setItem(progressKey,JSON.stringify(latest));
     }catch{}
   }
-  function session(chapter){
+  function session(chapter,initialTab){
     if(!sessions.has(chapter))sessions.set(chapter,{
-      tab:'notes',teacher:false,status:'idle',items:[],coverage:{},panel:null,jumpQuery:'',
+      tab:initialTab,teacher:false,status:'idle',items:[],coverage:{},panel:null,jumpQuery:'',
       browse:{notes:{filters:{},id:null},past:{filters:{},id:null}},teacherReveals:new Set(),
       progress:readProgress(), drafts:new Map(), revealed:new Set(), mock:null, mockDraft:''
     });
@@ -55,7 +55,9 @@
     'stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>';
   function attach(mock,chapter,lang,links=[]){
     if(!mock)return;
-    const state=session(chapter),host=mock.previousElementSibling?.classList.contains('review-bank')?
+    const local=!publicRoot&&Bank.localHost(location.hostname);
+    const mockOnly=bankMode==='local-preview'&&!local;
+    const state=session(chapter,mockOnly?'mock':'notes'),host=mock.previousElementSibling?.classList.contains('review-bank')?
       mock.previousElementSibling:document.createElement('section');
     if(!host.isConnected){host.className='review-bank';mock.before(host);}
     mock.classList.add('review-mock');
@@ -63,7 +65,6 @@
     page?.classList.add('review-page');
     page?.previousElementSibling?.classList.add('review-page-header');
     const T=(zh,en)=>L.text(lang,zh,en);
-    const local=!publicRoot&&Bank.localHost(location.hostname);
     const all=()=>Bank.chapterItems(state.items,chapter);
     const val=value=>Array.isArray(value)?T(...value):value;
     const browse=()=>state.browse[state.tab];
@@ -313,7 +314,7 @@
         local?button('local',localText,state.status==='loading'?'disabled':''):
         publicRoot&&state.status==='failed'?button('reload-bank',T('重試載入題庫','Retry bank')):'';
       const controls=management?'<div class="review-secondary">'+management+'</div>':'';
-      const tabs='<nav class="module-tabs" aria-label="'+T('複習分類','Review categories')+'">'+Object.entries(tabNames).map(([key,copy])=>
+      const tabs=mockOnly?'':'<nav class="module-tabs" aria-label="'+T('複習分類','Review categories')+'">'+Object.entries(tabNames).map(([key,copy])=>
         button('tab-'+key,T(...copy),'aria-pressed="'+(state.tab===key)+'"')).join('')+'</nav>';
       let body='';
       if(state.tab==='mock')body=mockPanel();
@@ -321,7 +322,7 @@
       else if(publicRoot)body=empty(state.status==='failed'?T('暫時未能載入校本題庫。','The school question bank is temporarily unavailable.'):T('正在載入題庫。','Loading the question bank.'));
       else body=empty(state.status==='failed'?T('未能讀取本機題庫。請確認正在使用校本複習預覽伺服器。','Could not open the local bank. Verify that the school review preview server is running.'):
         T('校本試題及筆記例題目前只供獲授權本機審閱。','School papers and Notes examples are currently available for authorised local review.'));
-      host.innerHTML='<div class="review-toolbar">'+tabs+controls+'</div><div class="review-panel">'+body+'</div>';
+      host.innerHTML=(tabs||controls?'<div class="review-toolbar">'+tabs+controls+'</div>':'')+'<div class="review-panel">'+body+'</div>';
     }
     host.onchange=event=>{
       const {target}=event,key=target.dataset.reviewFilter;

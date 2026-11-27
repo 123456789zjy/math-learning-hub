@@ -1,7 +1,7 @@
 const el = id => document.getElementById(id);
 const tr = (zh,en) => [zh,en,zh+' / '+en][el('lang').selectedIndex];
 const values = [n => 5+2*(n-1), n => n*n, n => n*(n+1)/2];
-let revealed = false, quiz;
+let reveal = 0, quiz;
 function dotRow(count,isAdded) {
   const row = document.createElement('div');
   row.className = 'row';
@@ -18,15 +18,18 @@ function render(){
   const dots=el('dots');
   dots.replaceChildren();
   if(mode===0){
-    dots.append(dotRow(5,()=>false));
-    for(let i=2;i<=n;i++) dots.append(dotRow(2,()=>i===n));
+    dots.append(dotRow(5,()=>reveal>0&&n===1));
+    for(let i=2;i<=n;i++) dots.append(dotRow(2,()=>reveal>0&&i===n));
   }else{
-    for(let i=1;i<=n;i++) dots.append(dotRow(mode===1?n:i,j=>i===n || (mode===1 && j===n-1)));
+    for(let i=1;i<=n;i++) dots.append(dotRow(mode===1?n:i,j=>reveal>0&&(i===n || (mode===1 && j===n-1))));
   }
-  dots.setAttribute('aria-label',tr('第 '+n+' 項，共 '+total+' 點','Term '+n+', '+total+' dots'));
+  const rows=[...dots.children].map(row=>row.childElementCount).join(', ');
+  dots.setAttribute('aria-label',tr('第 '+n+' 項，各行點數 '+rows,'Term '+n+', dots per row: '+rows));
+  el('sequence-reveal-caption').textContent=reveal?tr('橙色是這一項新增的點。','Orange marks the dots added in this term.'):'';
+  el('reveal').textContent=[tr('揭示新增的點','Reveal added dots'),tr('揭示通項','Reveal general term'),tr('隱藏新增標記及通項','Hide additions and general term')][reveal];
   const rule=el('rule');
   rule.replaceChildren();
-  if(!revealed) return;
+  if(reveal<2) return;
   if(mode===2){
     const fraction=document.createElement('span');
     fraction.className='fraction';
@@ -72,8 +75,8 @@ function renderQuiz(){
   }else if(quiz.mode!==undefined) question.append('　aₙ = '+(quiz.mode===0?'5 + 2(n − 1)':'n²'));
   el('feedback').textContent='';
 }
-el('reveal').onclick=()=>{revealed=!revealed;render();};
-el('pattern').onchange=()=>{revealed=false;render();};
+el('reveal').onclick=()=>{reveal=(reveal+1)%3;render();};
+el('pattern').onchange=()=>{reveal=0;render();};
 el('position').oninput=render;
 el('new').onclick=el('level').onchange=generate;
 el('check').onclick=()=>{

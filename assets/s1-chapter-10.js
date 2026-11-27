@@ -7,6 +7,7 @@
   const shift=(pts,d)=>pts.map(p=>G.add(p,d));
   const view=G.frame(320,184,24);
   const stage=(u,html)=>u.math(html);
+  const reveal=(u,key,zh,en,hideZh,hideEn)=>u.reveal(key,[zh,en],[hideZh,hideEn]);
   const display=n=>G.number(G.round(n,2));
   const grid=()=>G.grid(view,-11,11,-6,6);
   const directions={horizontal:['水平','Horizontal'],vertical:['垂直','Vertical']};
@@ -30,16 +31,21 @@
     initial:()=>({x:3,y:-2,b:[-4,-2],c:[-2,3],connect:false}),
     render(s,u){
       const p=[s.x,s.y];
-      const guides=G.line(view,[s.x,0],p,C.purple,1.8,'5 5')+G.line(view,[0,s.y],p,C.teal,1.8,'5 5');
+      const guides=u.visible('projection')?'<g data-coordinate-guides>'+G.line(view,[s.x,0],p,C.purple,1.8,'5 5')+
+        G.line(view,[0,s.y],p,C.teal,1.8,'5 5')+'</g>':'';
       const plotted=s.connect?G.poly(view,[p,s.b,s.c],C.blue,C.blue,.09)+
         G.mark(view,s.b,'b',C.blue,'B')+G.mark(view,s.c,'c',C.blue,'C')+
         G.label(view,s.b,'B',C.blue,17,[-12,12])+G.label(view,s.c,'C',C.blue,17,[-12,-13]):'';
       const picture=u.svg(grid()+guides+plotted+G.mark(view,p,'a',C.teal,'A')+G.label(view,p,'A',C.teal,18,[13,-14]),
         u.t('拖動點 A 或連接各點','Drag A or plot and join the vertices'));
-      return G.workspace(picture+'<div data-lab-result>'+stage(u,`<i>A</i> ${G.pair(p)}`)+
-        '<p>'+u.t('位置','Position')+' · '+positionText(u,p)+'</p></div>',
-        pairInput(s,u)+
-        G.actions(u.button('connect',['連接三點','Join three points'],'toggle',s.connect)));
+      return G.workspace(picture+(u.visible('position')?'<div data-coordinate-result>'+stage(u,`<i>A</i> ${G.pair(p)}`)+
+        '<p>'+u.t('位置','Position')+' · '+positionText(u,p)+'</p></div>':''),
+        '<p>'+u.t('拖動 A，先由圖上讀出坐標並判斷所在位置。','Drag A, then read its coordinates and locate it on the grid.')+'</p>'+
+        G.actions(u.button('connect',['連接三點','Join three points'],'toggle',s.connect)+
+          reveal(u,'projection','顯示投影線','Show projection lines','隱藏投影線','Hide projection lines')+
+          reveal(u,'position','顯示坐標及位置','Show coordinates and position','隱藏坐標及位置','Hide coordinates and position')+
+          reveal(u,'precise','精確設定坐標','Set coordinates precisely','收起坐標設定','Collapse coordinate controls'))+
+        (u.visible('precise')?pairInput(s,u):''));
     },
     act(s,key,v){
       if(key==='connect')return {...s,connect:enabled(v,s.connect)};
@@ -66,15 +72,17 @@
   }
   const intersectWorkspace={
     title:['連接線段與交點','Intersecting segments'],
-    initial:()=>({x:1,y:1,slope:1,show:false}),
+    initial:()=>({x:1,y:1,slope:1}),
     render(s,u){
-      const show=s.show?stage(u,`<i>P</i> ${G.pair([s.x,s.y])}`):'<p>'+u.t('先讀水平坐標，再讀垂直坐標。','Read the horizontal coordinate first, then the vertical coordinate.')+'</p>';
+      const show=u.visible('coordinates')?stage(u,`<i>P</i> ${G.pair([s.x,s.y])}`):'<p>'+u.t('先讀水平坐標，再讀垂直坐標。','Read the horizontal coordinate first, then the vertical coordinate.')+'</p>';
       return G.workspace(u.svg(intersectionBody(intersectShape(s),true),u.t('移動交點 P','Move the intersection P'))+show,
-        range(u,'x',['交點 x 坐標','Intersection x-coordinate'],s,-4,4)+range(u,'y',['交點 y 坐標','Intersection y-coordinate'],s,-3,3)+
         select(u,'slope',['斜線方向','Slant direction'],s,[[1,['向右上','Up to the right']],[-1,['向右下','Down to the right']]])+
-        G.actions(u.button('show',['揭示坐標','Reveal coordinates'],'toggle',s.show)));
+        G.actions(reveal(u,'coordinates','顯示交點坐標','Show intersection coordinates','隱藏交點坐標','Hide intersection coordinates')+
+          reveal(u,'precise','精確設定交點','Set the intersection precisely','收起交點設定','Collapse intersection controls'))+
+        (u.visible('precise')?range(u,'x',['交點 x 坐標','Intersection x-coordinate'],s,-4,4)+
+          range(u,'y',['交點 y 坐標','Intersection y-coordinate'],s,-3,3):''));
     },
-    act(s,key,v){return key==='show'?{...s,show:enabled(v,s.show)}:['x','y','slope'].includes(key)?state(s,key,v):s;},
+    act(s,key,v){return ['x','y','slope'].includes(key)?state(s,key,v):s;},
     move(s,key,xy){const [x,y]=snap(xy,view,4,3);return key==='cross'?{...s,x,y}:s;}
   };
   function distancePoints(s){return s.mode==='horizontal'?[[s.a,s.fixed],[s.b,s.fixed]]:[[s.fixed,s.a],[s.fixed,s.b]];}
@@ -90,35 +98,39 @@
   }
   const distanceWorkspace={
     title:['比較同一行或同一列','Compare a common row or column'],
-    initial:()=>({mode:'horizontal',a:-4,b:3,fixed:2,show:true}),
+    initial:()=>({mode:'horizontal',a:-4,b:3,fixed:2}),
     render(s,u){
       const fixed=s.mode==='horizontal'?['共同 y 坐標','Common y-coordinate']:['共同 x 坐標','Common x-coordinate'];
       const v=s.mode==='horizontal'?'x':'y';
-      const result=s.show?stage(u,`<i>AB</i> = |${G.number(s.b)} − (${G.number(s.a)})| = ${Math.abs(s.b-s.a)}`):'';
+      const result=u.visible('length')?stage(u,`<i>AB</i> = |${G.number(s.b)} − (${G.number(s.a)})| = ${Math.abs(s.b-s.a)}`):'';
       return G.workspace(u.svg(figureDistance(s,true),u.t('拖動 A 或 B 量度距離','Drag A or B to measure the distance'))+result,
-        '<p>'+u.t('沿 '+v+' 方向數格，距離用兩個坐標差的絕對值。','Count cells along '+v+'. Distance is the magnitude of the coordinate difference.')+'</p>'+
+        '<p>'+u.t('先沿 '+v+' 方向數格。','First count cells along '+v+'.')+'</p>'+
         select(u,'mode',['線段方向','Segment direction'],s,Object.entries(directions))+
         range(u,'a',['A 的可變坐標','Variable coordinate of A'],s,-5,5)+range(u,'b',['B 的可變坐標','Variable coordinate of B'],s,-5,5)+
-        range(u,'fixed',fixed,s,-4,4)+G.actions(u.button('show',['顯示長度','Show length'],'toggle',s.show)));
+        range(u,'fixed',fixed,s,-4,4)+G.actions(reveal(u,'length','顯示長度','Show length','隱藏長度','Hide length')));
     },
-    act(s,key,v){return key==='mode'&&v in directions?{...s,mode:v}:key==='show'?{...s,show:enabled(v,s.show)}:['a','b','fixed'].includes(key)?state(s,key,v):s;},
+    act(s,key,v){return key==='mode'&&v in directions?{...s,mode:v}:['a','b','fixed'].includes(key)?state(s,key,v):s;},
     move(s,key,xy){const [x,y]=snap(xy,view,5,5);return key==='a'||key==='b'?{...s,[key]:s.mode==='horizontal'?x:y}:s;}
   };
   const inverseDistance={
     title:['從距離反求坐標','Recover a coordinate'],
-    initial:()=>({mode:'horizontal',a:-1,b:3,fixed:2,side:-1,show:false}),
+    initial:()=>({mode:'horizontal',a:-1,b:3,fixed:2,side:-1}),
     render(s,u){
       const desired={...s,b:s.a+s.side*s.b};
       const along=s.mode==='horizontal'?(s.side<0?u.t('左方','left'):u.t('右方','right')):(s.side<0?u.t('下方','below'):u.t('上方','above'));
-      const [a,b]=distancePoints(desired),ghost=grid()+G.mark(view,a,'a',C.teal,'A')+G.label(view,a,'A '+G.pair(a),C.teal,19,[16,-20]);
-      const picture=u.svg(s.show?figureDistance(desired,true,false):ghost,u.t('按指定方向尋找 B','Locate B in the specified direction'));
-      return G.workspace(picture+(s.show?stage(u,`<i>B</i> ${G.pair(b)}`):''),
+      const [a,b]=distancePoints(desired);
+      const given=grid()+G.mark(view,a,'a',C.teal,'A')+G.label(view,a,'A '+G.pair(a),C.teal,19,[16,-20]);
+      const target=u.visible('target')?'<g data-coordinate-target>'+G.line(view,a,b,C.blue,3)+G.point(view,b,C.blue)+
+        G.label(view,b,'B',C.blue,19,[13,17])+'</g>':'';
+      const picture=u.svg(given+target,u.t('按指定方向尋找 B','Locate B in the specified direction'));
+      return G.workspace(picture+(u.visible('coordinates')?'<div data-coordinate-result>'+stage(u,`<i>B</i> ${G.pair(b)}`)+'</div>':''),
         '<p>'+u.t('由 A 向'+along+'移動 '+s.b+' 格。','Move '+s.b+' cells '+along+' from A.')+'</p>'+
         select(u,'mode',['線段方向','Segment direction'],s,Object.entries(directions))+
         select(u,'side',['移動方向','Direction'],s,[[-1,['左／下','Left / down']],[1,['右／上','Right / up']]])+
-        range(u,'b',['距離','Distance'],s,1,4)+G.actions(u.button('show',['揭示坐標','Reveal coordinates'],'toggle',s.show)));
+        range(u,'b',['距離','Distance'],s,1,4)+G.actions(reveal(u,'target','標示 B 點','Mark point B','隱藏 B 點','Hide point B')+
+          reveal(u,'coordinates','顯示 B 的坐標','Show the coordinates of B','隱藏 B 的坐標','Hide the coordinates of B')));
     },
-    act(s,key,v){return key==='mode'&&v in directions?{...s,mode:v}:key==='show'?{...s,show:enabled(v,s.show)}:['side','b'].includes(key)?{...state(s,key,v),show:false}:s;},
+    act(s,key,v){return key==='mode'&&v in directions?{...s,mode:v}:['side','b'].includes(key)?state(s,key,v):s;},
     move(s,key,xy){
       if(key!=='a')return s;
       const [x,y]=snap(xy,view,2,2);
@@ -126,7 +138,7 @@
     }
   };
   const shapes={rectangle:['長方形','Rectangle'],triangle:['三角形','Triangle'],trapezium:['梯形','Trapezium'],L:['L 形','L-shape']};
-  const areaInitial=()=>({kind:'triangle',b:7,h:5,a:4,skew:2,nw:2,nh:2,x:-4,y:-3,parts:false});
+  const areaInitial=()=>({kind:'triangle',b:7,h:5,a:4,skew:2,nw:2,nh:2,x:-4,y:-3});
   const boundedNotch=(s)=>({...s,nw:G.clamp(s.nw,1,s.b-1),nh:G.clamp(s.nh,1,s.h-1)});
   function areaShape(s){
     if(s.kind==='L')return shift([[0,0],[s.b,0],[s.b,s.h-s.nh],[s.b-s.nw,s.h-s.nh],[s.b-s.nw,s.h],[0,s.h]],[s.x,s.y]);
@@ -158,10 +170,11 @@
       const box=root.PolygonMath.rect(s.x+s.b-s.nw,s.y+s.h-s.nh,s.nw,s.nh);
       proofs=G.poly(view,box,C.orange,C.orange,.13,'6 4')+
         G.line(view,[s.x,s.y+s.h-s.nh],p[3],C.purple,2,'5 4');
-    }else if(s.parts&&s.kind!=='rectangle'){
+    }else if(s.parts){
       const a=p.at(-1),foot=[a[0],s.y];
-      proofs=G.line(view,a,foot,C.purple,2.4,'5 4')+G.right(view,foot,0,.38);
-      if(a[0]<s.x)proofs+=G.line(view,p[0],foot,C.muted,1.6,'5 5');
+      const inside=foot[0]<=p[1][0];
+      proofs=G.line(view,a,foot,C.purple,2.4,'5 4')+G.right(view,foot,inside?0:90,.38);
+      if(a[0]<s.x||!inside)proofs+=G.line(view,a[0]<s.x?p[0]:p[1],foot,C.muted,1.6,'5 5');
     }
     let handles=[];
     if(interactive){
@@ -169,7 +182,7 @@
       if(s.kind==='L')handles.push([p[3],'notch']);
       if(s.kind==='trapezium')handles.push([p[2],'top']);
     }
-    return grid()+G.poly(view,p,C.teal,C.teal,.18)+proofs+p.map((a,i)=>{
+    return grid()+G.poly(view,p,C.teal,C.teal,.18)+(proofs?'<g data-coordinate-guides>'+proofs+'</g>':'')+p.map((a,i)=>{
       const label=String.fromCharCode(65+i), to=G.direction(G.bearing(G.sub(a,centers)));
       const used=handles.find(([v])=>v===a);
       return (used?G.mark(view,a,used[1],C.teal,label):G.point(view,a,C.teal))+
@@ -180,20 +193,22 @@
     title:['從坐標找底和垂直高','Find base and perpendicular height'],
     initial:areaInitial,
     render(s,u){
-      const insight=s.parts&&s.kind==='L'?'<p>'+u.t('從外框長方形扣除右上缺角。','Subtract the missing corner from the outer rectangle.')+'</p>':'';
-      const info=insight+stage(u,`<i>A</i> = ${s.parts?areaFormula(s)+' = ':''}${display(areaValue(s))} <span>${u.t('平方單位','square units')}</span>`);
-      return G.workspace(u.svg(areaBody(s,true),u.t('拖動頂點或改變坐標比較多邊形面積','Drag a vertex or change coordinates to compare polygon areas'))+info,
+      const parts=u.visible('parts');
+      const insight=parts&&s.kind==='L'?'<p>'+u.t('從外框長方形扣除右上缺角。','Subtract the missing corner from the outer rectangle.')+'</p>':'';
+      const info=insight+(u.visible('area')?'<div data-coordinate-result>'+stage(u,`<i>A</i> = ${areaFormula(s)} = ${display(areaValue(s))} <span>${u.t('平方單位','square units')}</span>`)+'</div>':'');
+      return G.workspace(u.svg(areaBody({...s,parts},true),u.t('拖動頂點或改變坐標比較多邊形面積','Drag a vertex or change coordinates to compare polygon areas'))+info,
         select(u,'kind',['圖形','Shape'],s,Object.entries(shapes))+
         range(u,'b',['底邊長','Base length'],s,3,8)+range(u,'h',['垂直高','Perpendicular height'],s,2,8)+
         (s.kind==='trapezium'?range(u,'a',['上底長','Top base length'],s,1,7):'')+
         (['triangle','trapezium'].includes(s.kind)?range(u,'skew',['上方頂點水平位置','Horizontal position of the top'],s,-2,s.kind==='triangle'?8:2):'')+
         (s.kind==='L'?range(u,'nw',['缺角闊','Cut width'],s,1,s.b-1)+range(u,'nh',['缺角高','Cut height'],s,1,s.h-1):'')+
         range(u,'x',['整體水平平移','Horizontal displacement'],s,-5,-2)+
-        G.actions(u.button('parts',s.kind==='L'?['顯示切割與填補','Show division and completion']:['顯示垂直高及計算','Show height and calculation'],'toggle',s.parts)));
+        G.actions((s.kind==='L'?reveal(u,'parts','顯示切割與填補','Show division and completion','隱藏切割與填補','Hide division and completion'):
+          reveal(u,'parts','顯示垂直高','Show perpendicular height','隱藏垂直高','Hide perpendicular height'))+
+          reveal(u,'area','顯示面積','Show area','隱藏面積','Hide area')));
     },
     act(s,key,v){
       if(key==='kind'&&v in shapes)return boundedNotch({...s,kind:v,skew:v==='trapezium'?os(s.skew,2):s.skew});
-      if(key==='parts')return {...s,parts:enabled(v,s.parts)};
       return ['b','h','skew','a','nw','nh','x'].includes(key)?boundedNotch(state(s,key,v)):s;
     },
     move(s,key,xy){
@@ -213,42 +228,45 @@
     return G.rotate(p,s.clockwise?-s.angle:s.angle);
   }
   function formattedPoint(p){return G.pair(p.map(n=>G.round(n,2)));}
-  function transformBody(s,interactive=false,includeImage=true){
+  function transformBody(s,interactive=false,includeImage=true,showGuides=includeImage){
     const f=transformView,a=[s.x,s.y],polygon=[a,G.add(a,[1,-1]),G.add(a,[2,.5])],
       points=s.figure?polygon:[a],img=points.map(p=>transformed(p,s)),ga=img[0];
-    let guides='';
-    if(includeImage&&s.kind==='reflection'){
+    let givens='',guides='',angleHandle='';
+    if(s.kind==='reflection'){
       const v=s.axis==='vertical', at=v?[s.offset,6]:[6,s.offset];
-      guides=(v?G.line(f,[s.offset,-8],[s.offset,8],C.purple,2.4,'6 5'):G.line(f,[-10,s.offset],[10,s.offset],C.purple,2.4,'6 5'))+
-        G.line(f,a,ga,C.muted,1.7,'4 4')+
+      givens=(v?G.line(f,[s.offset,-8],[s.offset,8],C.purple,2.4,'6 5'):G.line(f,[-10,s.offset],[10,s.offset],C.purple,2.4,'6 5'))+
         (interactive?G.mark(f,at,'axis',C.purple,'Mirror axis'): '');
+      if(showGuides)guides=G.line(f,a,ga,C.muted,1.7,'4 4');
     }
-    if(includeImage&&s.kind==='translation')guides=G.arrow(f,a,ga,C.purple,2);
-    if(includeImage&&s.kind==='rotation'){
+    if(showGuides&&s.kind==='translation')guides=G.arrow(f,a,ga,C.purple,2.4);
+    if(s.kind==='rotation'&&(includeImage||showGuides)){
       const theta=G.bearing(a),distance=G.norm(a),controller=G.at([0,0],s.clockwise?theta-s.angle:theta+s.angle,distance+1.1);
-      guides=G.line(f,[0,0],a,C.muted,1.5,'4 3')+G.line(f,[0,0],ga,C.muted,1.5,'4 3')+
-        G.arc(f,[0,0],s.clockwise?theta-s.angle:theta,s.angle,Math.max(.65,distance*.58),C.purple,2.4)+
-        (interactive?G.mark(f,controller,'angle',C.purple,'Rotation handle',6):'');
+      if(showGuides)guides=G.line(f,[0,0],a,C.muted,1.5,'4 3')+G.line(f,[0,0],ga,C.muted,1.5,'4 3')+
+        G.arc(f,[0,0],s.clockwise?theta-s.angle:theta,s.angle,Math.max(.65,distance*.58),C.purple,2.4);
+      if(interactive)angleHandle=G.mark(f,controller,'angle',C.purple,'Rotation handle',6);
     }
     const draw=(ps,color,prime)=>ps.map((p,i)=>{
       const key=String.fromCharCode(65+i)+(prime?'′':'');
       const vertex=interactive&&i===0&&(!prime||s.kind==='translation')?G.mark(f,p,prime?'image':'original',color,key):G.point(f,p,color);
       return vertex+G.label(f,p,key,color,19,prime?[13,12]:[-13,-12]);
     }).join('');
-    return G.grid(f,-12,12,-8,8)+guides+(s.figure?G.poly(f,points,C.teal,C.teal,.12):'')+draw(points,C.teal,false)+
-      (includeImage?(s.figure?G.poly(f,img,C.blue,C.blue,.14):'')+draw(img,C.blue,true):'');
+    const image=includeImage?'<g data-coordinate-image>'+(s.figure?G.poly(f,img,C.blue,C.blue,.14):'')+draw(img,C.blue,true)+'</g>':'';
+    return G.grid(f,-12,12,-8,8)+givens+(guides?'<g data-coordinate-guides>'+guides+'</g>':'')+
+      (s.figure?G.poly(f,points,C.teal,C.teal,.12):'')+draw(points,C.teal,false)+image+angleHandle;
   }
   const transformWorkspace={
     title:['原像與影像','Object and image'],
-    initial:()=>({kind:'translation',x:-3,y:2,dx:4,dy:-2,axis:'vertical',offset:0,angle:90,clockwise:false,figure:true,show:true}),
+    initial:()=>({kind:'translation',x:-3,y:2,dx:4,dy:-2,axis:'vertical',offset:0,angle:90,clockwise:false,figure:true}),
     render(s,u){
       const a=[s.x,s.y],b=transformed(a,s);
       const law=s.kind==='translation'?u.t('每個點向同一方向移動相同距離。','Every point moves the same horizontal and vertical amount.'):
         s.kind==='reflection'?u.t('連接原像和影像的線段垂直於反射軸，反射軸平分它。','The mirror line is the perpendicular bisector of the segment joining the object and image.'):
-        u.t('點到原點的距離相同。拖動角度控制點比較順時針和逆時針。','Distance to the origin is preserved. Drag the angle handle to compare clockwise and anticlockwise motion.');
-      const formula=stage(u,`<i>A</i> ${G.pair(a)} → <i>A</i>′`+(s.show?' '+formattedPoint(b):''));
-      return G.workspace(u.svg(transformBody(s,true,s.show),u.t('拖動原像、影像或變換控制點','Drag the object, image or transformation handle'))+formula,
-        '<p>'+law+'</p>'+
+        u.t('原像點和影像點到原點的距離相同。','The object point and its image are the same distance from the origin.');
+      const image=u.visible('image-'+s.kind),guides=u.visible('guides-'+s.kind),coordinates=u.visible('coordinates-'+s.kind);
+      const formula=stage(u,`<i>A</i> ${G.pair(a)}`)+(coordinates?'<div data-coordinate-result>'+stage(u,`<i>A</i>′ ${formattedPoint(b)}`)+'</div>':'');
+      const property=u.visible('property-'+s.kind)?'<p data-coordinate-property>'+law+'</p>':'';
+      return G.workspace(u.svg(transformBody(s,true,image,guides),u.t('在坐標平面上操作原像和變換','Manipulate the object and transformation on the coordinate plane'),640,360,'group')+formula+property,
+        '<p>'+u.t('先看原像，設定變換並預測影像。','Inspect the object, set the transformation and predict the image.')+'</p>'+
         select(u,'kind',['變換方式','Transformation'],s,Object.entries(transformKinds))+
         (s.kind==='translation'?range(u,'dx',['水平位移','Horizontal displacement'],s,-4,4)+range(u,'dy',['垂直位移','Vertical displacement'],s,-4,4):
         s.kind==='reflection'?select(u,'axis',['反射軸方向','Mirror-line direction'],s,Object.entries(directions))+
@@ -256,11 +274,15 @@
         range(u,'angle',['旋轉角度（度）','Rotation angle (degrees)'],s,0,360)+
           G.actions(u.button('clockwise',['順時針','Clockwise'],'toggle',s.clockwise)+
           [0,90,180,270,360].map(deg=>u.button('angle',deg+'°',deg,s.angle===deg)).join('')))+
-        G.actions(u.button('figure',['顯示三角形','Show triangle'],'toggle',s.figure)+u.button('show',['顯示影像','Show image'],'toggle',s.show)));
+        G.actions(u.button('figure',s.figure?['只保留一點','Use a single point']:['顯示三角形','Show triangle'],'toggle',s.figure)+
+          reveal(u,'image-'+s.kind,'顯示影像','Show image','隱藏影像','Hide image')+
+          reveal(u,'guides-'+s.kind,'顯示變換輔助線','Show transformation guides','隱藏變換輔助線','Hide transformation guides')+
+          reveal(u,'coordinates-'+s.kind,'顯示影像坐標','Show image coordinates','隱藏影像坐標','Hide image coordinates')+
+          reveal(u,'property-'+s.kind,'顯示變換性質','Show transformation property','隱藏變換性質','Hide transformation property')));
     },
     act(s,key,v){
       if(key==='kind'&&v in transformKinds||key==='axis'&&v in directions)return {...s,[key]:v};
-      if(['clockwise','figure','show'].includes(key))return {...s,[key]:enabled(v,s[key])};
+      if(['clockwise','figure'].includes(key))return {...s,[key]:enabled(v,s[key])};
       return ['dx','dy','offset','angle'].includes(key)?state(s,key,v):s;
     },
     move(s,key,xy){

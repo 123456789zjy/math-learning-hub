@@ -37,3 +37,7 @@
 @media (max-width: 680px) { .upper-lab-toolbar { align-items: flex-start; flex-direction: column; } }
 [data-lab-result][hidden] { display: none !important; }
 [data-lab-invalid-drop]:empty { margin: 0; }
+
+.parallel-angle-target { cursor: pointer; }
+.parallel-angle-target path { pointer-events: fill; }
+.parallel-angle-target:focus-visible path { stroke: var(--lab-focus, #7255bd); stroke-dasharray: 5 3; }

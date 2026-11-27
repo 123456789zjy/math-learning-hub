@@ -10,7 +10,7 @@
 
 ## 2. 教材取證
 
-教材來源入口：[學校 2025–26 教材](https://drive.google.com/drive/folders/1Ey2ZCg7JLwYcjA4bUe-aLopbWLgo0AGU)。不得用目錄名稱或過往印象替代閱讀。
+教材來源為學校 2025–26 教材，來源連結存於本機校本資料目錄。不得用目錄名稱或過往印象替代閱讀。
 
 開發前閱讀對應 Section 完整 Notes，包括公式、圖形、活動、練習和相關跨節內容。記錄檔名、作者／版本、URL、讀取日期、頁碼或穩定段落位置。區分「原文所載」「數學核實」「設計者推論」。圖片未成功擷取、公式損壞、答案矛盾，列入問題清單；不得補猜數值。影響核心模型或課程範圍的缺項，先明確記錄並取得所需證據再實作該部分。
 
@@ -109,3 +109,9 @@ Explore → Predict → Manipulate → Observe → Explain → Apply 是設計�
 Chapter sequences should connect each newly learned quantity with its next application. Use the reusable lesson blueprint for new sections, and record the distinction between model tests, browser regression and real classroom evidence.
 
 For independent assessment, first check the chapter knowledge map and assessment design standard. School Notes constrain taught methods, givens, notation and difficulty. Computational coordinates are private to the model.
+
+## 10. Progressive Reveal 漸進揭示
+
+把教材的觀察次序轉成可自由操作的展示。先顯示提出問題所需的圖形或原始數量。選中某個關係時，只顯示與該關係直接相關的標籤和輔助圖。讓教師按需要揭示度量、推論、公式及答案，切換到另一關係時清掉上一關係的提示。以同一數學模型即時計算已揭示的量，並按當前條件更新性質。維持操作時必要的即時讀數。
+
+每個藍圖寫明 **Initial State**、**Student Observation**、**Direct Manipulation**、**Reveal State** 及 **Mathematical Conclusion**。將展示狀態獨立於幾何、視角、學習進度及練習。課堂揭示由教師直接控制。獨立練習維持作答後的解答規則。

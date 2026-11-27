@@ -17,6 +17,7 @@
   let practiceVisible = location.hash === '#practice', question, draft = '', submitted = null, hint = false, showSolution = false;
   let previous = [], next = [], gesture = null, rangeDrag = null;
   const models = section?.modules.map(module => module.initial()) || [];
+  const reveals = models.map(() => new Set());
   const esc = M.escape, t = (zh, en) => L.text(lang, zh, en);
   const labelText = label => Array.isArray(label) ? t(...label) : String(label);
   const label = value => esc(labelText(value));
@@ -40,12 +41,25 @@
       return '<button type="button" data-lab-action="' + esc(key) + '"' +
         (value === undefined ? '' : ' data-value="' + esc(value) + '"') + pressed(selected) + '>' + label(name) + '</button>';
     },
-    svg(body, name, w = 640, h = 360) {
-      return '<svg class="upper-diagram" viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="' + label(name) + '">' + body + '</svg>';
+    visible(key) { return reveals[active].has(key); },
+    reveal(key, showLabel, hideLabel) {
+      const visible = ui.visible(key);
+      return ui.button('reveal', visible ? hideLabel : showLabel, key, visible);
+    },
+    svg(body, name, w = 640, h = 360, role = 'img') {
+      return '<svg class="upper-diagram" viewBox="0 0 ' + w + ' ' + h + '" role="' + esc(role) + '" aria-label="' + label(name) + '">' + body + '</svg>';
     },
     math: html => M.equation(html)
   };
   const currentModule = () => section.modules[active];
+  const recordsAction = key => !currentModule().presentationActions?.includes(key);
+
+  function applyAction(key, value) {
+    const module = currentModule(), model = models[active];
+    const updated = module.act(model, key, value);
+    if (updated && updated !== model && module.resetPresentationOn?.includes(key)) reveals[active].clear();
+    return updated;
+  }
 
   function newQuestion() {
     question = section.generate(Math.random, level);
@@ -189,8 +203,14 @@
       concealResults = !concealResults;
       render();
       host.querySelector('[data-lab-action="conceal"]')?.focus({preventScroll: true});
+    } else if (key === 'reveal' && section) {
+      const visible = reveals[active];
+      if (visible.has(value)) visible.delete(value);
+      else visible.add(value);
+      renderModel();
     } else if (key === 'reset') {
       figureZoom = 1;
+      reveals[active].clear();
       change(currentModule().initial());
     } else if (key === 'zoom') {
       figureZoom = Math.max(0.75, Math.min(1.75, figureZoom + Number(value) * .25));
@@ -198,8 +218,9 @@
     } else if (key === 'undo' || key === 'redo') {
       const from = key === 'undo' ? previous : next, to = key === 'undo' ? next : previous;
       if (from.length) {
-        to.push(models[active]);
-        change(from.pop(), false);
+        const current = models[active], saved = from.pop();
+        to.push(current);
+        change(currentModule().presentationActions ? {...saved, presentation: current.presentation} : saved, false);
       }
     } else if (key === 'practice-open') {
       practiceVisible = true;
@@ -225,29 +246,32 @@
       const focus = key === 'submit' ? (submitted ? 'new' : 'solution') : key;
       host.querySelector('[data-lab-action="' + focus + '"]' + (key === 'option' ? '[data-value="' + value + '"]' : ''))?.focus({preventScroll: true});
     } else if (section) {
-      const module = currentModule();
-      change(module.act(models[active], key, value));
+      change(applyAction(key, value), recordsAction(key));
     }
   });
 
   function useControl(node) {
     if (node.type === 'number' && (node.value === '' || !node.validity.valid)) return;
     const value = ['number', 'range'].includes(node.type) ? Number(node.value) : node.value;
-    change(currentModule().act(models[active], node.dataset.labControl, value));
+    change(applyAction(node.dataset.labControl, value), recordsAction(node.dataset.labControl));
   }
   host.addEventListener('input', event => {
     const node = event.target;
     if (node.hasAttribute('data-upper-answer')) draft = node.value;
     else if (node.dataset.labControl && node.type === 'range') {
       // Replace the visual output, then keep the active native slider node alive.
-      const value = Number(node.value), module = currentModule(), changed = module.act(models[active], node.dataset.labControl, value);
+      const changed = applyAction(node.dataset.labControl, Number(node.value));
       if (!changed || changed === models[active]) return;
-      if (!rangeDrag?.changed) {
+      const record = recordsAction(node.dataset.labControl);
+      if (record && !rangeDrag?.changed) {
         previous.push(models[active]);
         if (previous.length > 100) previous.shift();
         next = [];
       }
-      if (rangeDrag) rangeDrag.changed = true;
+      if (rangeDrag) {
+        rangeDrag.changed = true;
+        rangeDrag.record = record;
+      }
       models[active] = changed;
       renderModel(false, node);
     }
@@ -294,8 +318,10 @@
   function endGesture(event) {
     if (rangeDrag?.id === event.pointerId) {
       if (event.type === 'pointercancel' && rangeDrag.changed) {
-        previous.pop();
-        next = rangeDrag.redo;
+        if (rangeDrag.record) {
+          previous.pop();
+          next = rangeDrag.redo;
+        }
         change(rangeDrag.original, false);
       }
       rangeDrag = null;

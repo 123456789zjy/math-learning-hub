@@ -110,15 +110,15 @@ test('Intersecting rays, alternate angles and the parallel hypothesis hold at ge
     close(parts.reduce((n,p)=>n+p.span,0),360);
     if(new Set([a,b,i%360]).size===3)close(C11.sectors([a,b,i%360]).reduce((n,p)=>n+p.span,0),360);
   }
-  const p=C11.sections[1].modules[0].initial(), parallel=C11.parallelGeometry(p), skew=C11.parallelGeometry({...p,lock:false});
+  const p=C11.sections[1].modules[0].initial(), parallel=C11.parallelGeometry(p), skew=C11.parallelGeometry({...p,lock:false,tilt:-14});
   assert.ok(parallel.parallel&&!skew.parallel);
   close(parallel.upper[0].span,parallel.lower[0].span);
   close(parallel.upper[2].span,parallel.lower[0].span);
   close(parallel.upper[2].span+parallel.lower[1].span,180);
   assert.notEqual(skew.upper[0].span,skew.lower[0].span);
   assert.notEqual(skew.upper[2].span+skew.lower[1].span,180);
-  assert.equal(C11.angleRelation('U2','L0'),'alternate');
-  assert.equal(C11.angleRelation('U2','L1'),'interior');
+  assert.equal(C11.angleRelation(parallel,'U2','L0'),'alternate');
+  assert.equal(C11.angleRelation(parallel,'U2','L1'),'interior');
   perType(C11.sections[0],['adjacent','opposite','at-point','angle-type'],q=>{
     if(q.kind==='at-point'){
       assert.equal(q.answer+q.angles[0]+q.angles[1],360);
@@ -235,7 +235,7 @@ test('Congruence correspondence order and equal area/perimeter counterexamples',
 });
 
 test('Render module and constrained moves from a shared SVG geometry model',()=>{
-  const ui={t:(a,b)=>b,text:t=>Array.isArray(t)?t[1]:t,escape:String,range:()=>'',select:()=>'',button:()=>'',math:s=>s,svg:G.svg};
+  const ui={t:(a,b)=>b,text:t=>Array.isArray(t)?t[1]:t,escape:String,range:()=>'',select:()=>'',button:()=>'',math:s=>s,svg:G.svg,visible:()=>false,reveal:()=>''};
   for(const ch of [C10,C11,C12])for(const section of ch.sections)for(const m of section.modules){
     const value=m.render(m.initial(),ui);
     assert.match(value,/viewBox="0 0 640 360"/);

@@ -6,9 +6,9 @@
   let tab=0, mono=A.term(-4,2,3), terms=[A.term(-1,1),A.term(8),A.term(1,2,2),A.term(6,0,1)];
   let classifier=Q.generate('monomial'), category=null, selected=0, degreeGuess=null;
   let axis='x',dir=1,arrangement=terms.slice(),showOrder=false,moveFrom=null;
-  let values={x:-2,y:1}, evalTerms=[A.term(2,2),A.term(-1,1,1),A.term(3)], showValue=true;
+  let values={x:-2,y:1}, evalTerms=[A.term(2,2),A.term(-1,1,1),A.term(3)], evalStage=0;
   let level=0,q=Q.generate('monomial'),response=null,draft=A.term(1,1,1), checked=false,hint=false;
-  let monoFocus=null;
+  let monoFocus=null, monoDegreeShown=false, termDetailsShown=false;
   const undo=[], redo=[];
   const T=(z,e)=>shell.text(lang,z,e);
   const L=pair=>T(...pair);
@@ -52,13 +52,16 @@
       cards(list,key,order,moving===null?[]:[moving],[],true)+stage(A.expression(order.map(i=>list[i])));
   }
   function inspectMonomial(){
-    const coefficient=(mono.n<0||Math.abs(mono.n)!==mono.d||!mono.x&&!mono.y)?A.number(mono.n,mono.d):
-      '<span class="tag">1</span>';
-    const parts=button('part:coefficient',coefficient,monoFocus==='coefficient')+
-      ['x','y'].filter(k=>mono[k]).map(k=>button('part:'+k,'<i>'+k+'</i>'+(mono[k]>1?'<sup>'+mono[k]+'</sup>':''),monoFocus===k)).join('');
-    const details=monoFocus==='coefficient'?T('係數包括正負號。','The coefficient includes its sign.'):
-      monoFocus?monoFocus+' · '+T('指數','Index')+' = '+mono[monoFocus]:'';
-    return stage('<span class="monomial-parts">'+parts+'</span>',true)+termDetails(mono)+(details?note(details):'');
+    const variables=['x','y'].filter(k=>mono[k]);
+    const parts=button('part:coefficient',T('係數','Coefficient'),monoFocus==='coefficient')+
+      variables.map(k=>button('part:'+k,MathRenderer.variable(k),monoFocus===k)).join('');
+    const details=monoFocus==='coefficient'?stage(T('係數','Coefficient')+' = '+A.number(mono.n,mono.d)):
+      variables.includes(monoFocus)?stage(T('指數','Index')+' '+MathRenderer.variable(monoFocus)+' = '+mono[monoFocus]):'';
+    const indices=variables.map(k=>mono[k]);
+    const degree=indices.length>1?indices.join(' + ')+' = '+A.degree(mono):A.degree(mono);
+    return stage(A.display(mono),true)+row(parts)+details+
+      row(button('mono-degree',monoDegreeShown?T('隱藏次數','Hide degree'):T('揭示次數','Reveal degree'),monoDegreeShown))+
+      (monoDegreeShown?stage(T('次數','Degree')+' = '+degree):'');
   }
   function guided(){
     if(tab===0)return inspectMonomial()+fields('mono',mono)+row(button('reset-mono',T('重設','Reset')))+note(T('先只改係數：次數變了嗎？再只改一個指數。','Change only the coefficient first. Does the degree change? Then change just one index.'));
@@ -67,34 +70,37 @@
       '<div class="row">'+[true,false].map((c,i)=>'<div class="target" data-receiver="category:'+c+'">'+button('category:'+c,i?T('非單項式','Not a monomial'):T('單項式','Monomial'),category===c)+'</div>').join('')+'</div>'+
       (category!==null?out(L(classifier.explain),category===classifier.answer):'')+
       row(button('new-class',T('下一個算式','New expression')));
-    if(tab===2)return stage(A.expression(terms))+cards(terms,'inspect',ids(terms),[selected],[],true)+termDetails(terms[selected])+
+    if(tab===2)return stage(A.expression(terms))+cards(terms,'inspect',ids(terms),[selected],[],true)+
+      row(button('term-details',termDetailsShown?T('隱藏所選項資料','Hide selected term details'):T('揭示所選項資料','Reveal selected term details'),termDetailsShown))+
+      (termDetailsShown?termDetails(terms[selected]):'')+
       row(button('add',T('增加一項','Add term'))+button('remove',T('移除所選項','Remove selected term'))+
       button('earlier',T('往左移','Move left'))+button('later',T('往右移','Move right')))+
-      note(T('項數','Term count')+' = '+terms.length)+
+      (termDetailsShown?note(T('項數','Term count')+' = '+terms.length):'')+
       '<h3>'+T('最高次項挑戰','Degree challenge')+'</h3>'+note(T('先點選你認為總次數最高的一項，再揭示。','Select a term you think has the highest total degree, then reveal.'))+
       row(button('degree',T('核對所選項','Check selected term')))+
-      (degreeGuess===null?'':out(T('多項式的次數為 ','Polynomial degree is ')+A.polynomialDegree(terms)+' · '+T('各項次數 ','Term degrees ')+terms.map(A.degree).join(', '),degreeGuess));
+      (degreeGuess===null?'':out(T('多項式的次數為 ','Polynomial degree is ')+A.polynomialDegree(terms),degreeGuess));
     if(tab===3){
       const orderOK=A.ordered(arrangement,axis,dir);
       return row(picker('axis',T('指定變數','Chosen variable'),axis,[['x','x'],['y','y']])+picker('dir',T('方向','Direction'),dir,[[1,T('升冪','Ascending powers')],[-1,T('降冪','Descending powers')]]))+
         orderControls('lesson')+row(button('show-order',showOrder?T('隱藏參考','Hide reference'):T('顯示參考','Show reference'))+
           button('undo-order',T('復原','Undo'))+button('redo-order',T('重做','Redo'))+button('reset-order',T('還原原式','Restore original')))+
-        out((orderOK?T('排列正確。','Correct order.'):T('排列尚未符合方向。','The order does not yet match the direction.'))+' '+T('指定指數 ','Selected indices ')+arrangement.map(t=>t[axis]).join(', '),orderOK)+
+        (undo.length?out((orderOK?T('排列正確。','Correct order.'):T('排列尚未符合方向。','The order does not yet match the direction.'))+' '+T('指定指數 ','Selected indices ')+arrangement.map(t=>t[axis]).join(', '),orderOK):'')+
         (showOrder?note(T('一種正確排列','One valid arrangement')+' <span class="math">'+A.expression(terms.slice().sort((a,b)=>dir*(a[axis]-b[axis])))+'</span><br>'+
           T('當 x = −2、y = 1，兩式的值均為 ','At x = −2, y = 1 both expressions give ')+A.number(A.evaluate(terms,{x:-2,y:1}))+'. '+
           T('這是一組數值的檢查。重排前後的帶符號項完全相同，因此對所有代入值都相等。','This checks one pair of values. The same signed terms are added in both orders, which gives equality for all inputs.')):'');
     }
     return '<div class="columns"><div>'+stage(A.expression(evalTerms))+
-      '<div class="stage math" data-substitution>'+A.expression(evalTerms,values)+'</div><div data-eval-result>'+evaluationResult()+'</div></div><div>'+
+      '<div data-substitution>'+substitution()+'</div><div data-eval-result>'+evaluationResult()+'</div></div><div>'+
       row(['x','y'].map(k=>'<label class="range-row">'+MathRenderer.variable(k)+
       '<input type="range" min="-3" max="3" value="'+values[k]+'" data-value-axis="'+k+'"><span data-value-read="'+k+'">'+A.number(values[k])+'</span></label>').join(''))+
-      row(button('show-value',showValue?T('隱藏結果','Hide result'):T('顯示結果','Show result'))+
+      row(button('show-value',[T('揭示代入','Reveal substitution'),T('揭示數值','Reveal value'),T('隱藏代入及結果','Hide substitution and result')][evalStage])+
         button('reset-eval',T('重設','Reset')))+
       cards(evalTerms,'eval-term',ids(evalTerms),[evalSelected])+fields('eval',evalTerms[evalSelected])+
-      (!showValue?note(T('可先預測所選項的值是正、負還是零，然後顯示結果。','Predict the sign of the selected term before showing the result.')):'')+'</div></div>';
+      (evalStage<2?note(T('先預測所選項的值是正、負還是零。','Predict whether the selected term is positive, negative or zero.')):'')+'</div></div>';
   }
+  function substitution(){return evalStage?stage(A.expression(evalTerms,values)):'';}
   function evaluationResult(){
-    if(!showValue)return '';
+    if(evalStage<2)return '';
     return stage(T('多項式的值','Polynomial value')+' = '+exact(evalTerms,values))+
       note(T('所選項','Selected term')+' <span class="math">'+A.display(evalTerms[evalSelected],false,values)+' = '+exact([evalTerms[evalSelected]],values)+'</span>');
   }
@@ -150,8 +156,8 @@
     const list=key==='move'?arrangement:key==='qmove'?response:terms;
     if(key==='move'&&from!==to){undo.push(arrangement.slice());redo.length=0;}
     shift(list,from,to);
-    if(key==='inspect'){selected=to; undo.length=redo.length=0; arrangement=terms.slice(); degreeGuess=null;}
-    checked=false; showOrder=false; moveFrom=null;
+    if(key==='inspect'){selected=to; undo.length=redo.length=0; arrangement=terms.slice(); degreeGuess=null;showOrder=false;}
+    checked=false;moveFrom=null;
   }
   AlgebraDrag.connect(root,{
     target:(from,to)=>from!==to&&(from==='class'?to.startsWith('category:'):from.split(':')[0]===to.split(':')[0]),
@@ -166,7 +172,7 @@
     if(axis){
       values[axis]=Number(e.target.value);
       root.querySelector('[data-value-read="'+axis+'"]').textContent=A.number(values[axis]);
-      root.querySelector('[data-substitution]').innerHTML=A.expression(evalTerms,values);
+      root.querySelector('[data-substitution]').innerHTML=substitution();
       root.querySelector('[data-eval-result]').innerHTML=evaluationResult();
     }
     if(e.target.dataset.field==='answer'){
@@ -220,10 +226,12 @@
     if(action==='redo-order'&&redo.length){undo.push(arrangement);arrangement=redo.pop();}
     if(action==='reset-order'){arrangement=terms.slice();undo.length=redo.length=0;showOrder=false;moveFrom=null;}
     if(action==='eval-term')evalSelected=i;
-    if(action==='show-value')showValue=!showValue;
-    if(action==='reset-eval'){values={x:-2,y:1};evalTerms=[A.term(2,2),A.term(-1,1,1),A.term(3)];evalSelected=0;}
-    if(action==='reset-mono'){mono=A.term(-4,2,3);monoFocus=null;}
-    if(action==='part')monoFocus=arg;
+    if(action==='show-value')evalStage=(evalStage+1)%3;
+    if(action==='reset-eval'){values={x:-2,y:1};evalTerms=[A.term(2,2),A.term(-1,1,1),A.term(3)];evalSelected=0;evalStage=0;}
+    if(action==='reset-mono'){mono=A.term(-4,2,3);monoFocus=null;monoDegreeShown=false;}
+    if(action==='part')monoFocus=monoFocus===arg?null:arg;
+    if(action==='mono-degree')monoDegreeShown=!monoDegreeShown;
+    if(action==='term-details')termDetailsShown=!termDetailsShown;
     if(action==='answer'){response=arg==='true';checked=false;}
     if(action==='pick'){response=q.type==='diagnose'?[i]:response.includes(i)?response.filter(n=>n!==i):response.concat(i);checked=false;}
     if(action==='level'&&level!==i){level=i;newQuestion();}

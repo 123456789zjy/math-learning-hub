@@ -15,7 +15,7 @@
 
 本審計是來源及模型檢查，**沒有新增瀏覽器操作／跨裝置驗收，也沒有學生實測**；G、H 留待改造時逐項實測。以下「可保留」指有教學基礎，不等於全面合格。
 
-教材已從指定年度目錄追蹤至 CTC → Note → [S1_Ch05_Areas and Volumes (I).docx](https://docs.google.com/document/d/1eY1tSo51RdSlaig7Y8Qe2T6w-xc8Vf6J/edit)，讀取完整文字輸出。目錄範圍：5.1 Polygons（p.3）、5.2 Prisms（p.14）、5.3 Volume of Prisms（p.16）、5.4 Total Surface Areas of Right Prisms（p.22）。浮動圖片及部分數式未完整擷取，故沒有逐圖核實尺寸及例題答案；改造前必須補圖像檢查。
+教材已從指定年度目錄追蹤至 CTC → Note → S1_Ch05_Areas and Volumes (I).docx，讀取完整文字輸出。目錄範圍：5.1 Polygons（p.3）、5.2 Prisms（p.14）、5.3 Volume of Prisms（p.16）、5.4 Total Surface Areas of Right Prisms（p.22）。浮動圖片及部分數式未完整擷取，故沒有逐圖核實尺寸及例題答案；改造前必須補圖像檢查。
 
 教材問題登記：波子題答案寫「3 cm2」，體積應使用 cm³；三角柱表面積解答等數式文字破碎，不能據此推定原文件計算錯誤；polygon 定義中的 straight lines 應嚴謹表述為 straight line segments；prism 的 uniform cross-section 須說明沿哪個方向及與底面平行的截面，避免把任意截面誤認為全相同。
 

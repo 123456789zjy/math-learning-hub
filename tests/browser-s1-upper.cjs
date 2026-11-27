@@ -53,16 +53,24 @@ async function browser() {
   const size=(width,height,mobile)=>send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile,screenWidth:width,screenHeight:height});
   const input=async (selector,value)=>evalJS('(()=>{const n=document.querySelector('+JSON.stringify(selector)+');n.value='+JSON.stringify(value)+'; n.dispatchEvent(new Event("input",{bubbles:true}));n.dispatchEvent(new Event("change",{bubbles:true}));})()');
   const drag=async (selector, delta, touch=false)=>{
-    const [x,y]=await evalJS('(()=>{const n=document.querySelector('+JSON.stringify(selector)+');n.scrollIntoView({block:"center"});const r=n.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2];})()');
+    await evalJS('document.querySelector('+JSON.stringify(selector)+').scrollIntoView({block:"center",behavior:"instant"})');
+    await sleep(25);
+    const [x,y]=await evalJS('(()=>{const r=document.querySelector('+JSON.stringify(selector)+').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2];})()');
     if(touch){
       await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
       await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
-      for(let i=1;i<=4;i++)await send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+i*delta[0]/4,y:y+i*delta[1]/4}]});
+      for(let i=1;i<=4;i++){
+        await send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+i*delta[0]/4,y:y+i*delta[1]/4}]});
+        await sleep(20);
+      }
       await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
       await send('Emulation.setTouchEmulationEnabled',{enabled:false});
     }else{
       await send('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',buttons:1,clickCount:1});
-      for(let i=1;i<=4;i++)await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:x+i*delta[0]/4,y:y+i*delta[1]/4,buttons:1});
+      for(let i=1;i<=4;i++){
+        await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:x+i*delta[0]/4,y:y+i*delta[1]/4,buttons:1});
+        await sleep(20);
+      }
       await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:x+delta[0],y:y+delta[1],button:'left',buttons:0,clickCount:1});
     }
   };
@@ -76,7 +84,10 @@ async function browser() {
     socket.close();
     await fetch(endpoint(DEBUG,'/json/close/'+target.id)).catch(()=>{});
   }
-  await send('Page.enable');await send('Runtime.enable');
+  await send('Page.enable');
+  await send('Runtime.enable');
+  await send('Network.enable');
+  await send('Network.setCacheDisabled',{cacheDisabled:true});
   return {socket,send,evalJS,wait,navigate,click,action,review,size,input,drag,snap,errors,close};
 }
 
@@ -231,4 +242,5 @@ async function main() {
     assert.equal(overflows.length,0);
   } finally {await w.close();}
 }
-main().catch(error=>{console.error(error);process.exitCode=1;});
+if(require.main===module)main().catch(error=>{console.error(error);process.exitCode=1;});
+module.exports={browser};

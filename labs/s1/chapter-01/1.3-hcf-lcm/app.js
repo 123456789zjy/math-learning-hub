@@ -30,14 +30,14 @@ function render() {
   const label = lcm ? 'LCM' : 'HCF';
   let chosen;
   if (byPowers) {
-    el('prompt').textContent = lcm ? tr('每個質因數取最高次數，才能包含每個原數。','Take the highest exponent so each original number divides the result.') :
+    el('prompt').textContent = !step?tr('先預測每個質因數應取多少次。','Predict how many copies of each prime factor are needed.'):lcm ? tr('每個質因數取最高次數，才能包含每個原數。','Take the highest exponent so each original number divides the result.') :
       tr('每個質因數取最低次數。缺席的質因數次數為 0。','Take the lowest exponent. An absent prime has exponent 0.');
     for (const [p, counts] of cols) {
       lines.push(counts.map(e => formatPower(p,e)).join('　') + '　→　' + formatPower(p,exponent(counts,lcm)));
     }
     chosen = cols.filter(([, counts]) => exponent(counts,lcm) > 0).map(([p, counts]) => formatPower(p,exponent(counts,lcm)));
   } else {
-    el('prompt').textContent = lcm ? tr('可除至少兩項。其餘原樣抄下，最後乘左列和底行。','Divide at least two entries. Carry the others down, then multiply the left column and bottom row.') :
+    el('prompt').textContent = !step?tr('先選想嘗試的除數。','Predict a suitable first divisor.'):lcm ? tr('可除至少兩項。其餘原樣抄下，最後乘左列和底行。','Divide at least two entries. Carry the others down, then multiply the left column and bottom row.') :
       tr('每步必須同時除盡所有數。最後只乘左列。','Each divisor must divide every entry. Multiply only the left column.');
     let row = [...values];
     chosen = [];

@@ -47,3 +47,16 @@ For the S1 Chapters 7–14 preview, run the seeded regression suite with
 `node --test tests/*.test.cjs` and use `python3 scripts/serve-school-review.py --port 4210`
 for classroom and private-bank browser checks. See the [verification report](audits/S1_CH07_14_REVIEW_QA.md)
 for viewports, bank coverage and limits of the assessment.
+
+## Progressive Reveal
+
+Check the opening problem, diagram or raw quantities before interacting.
+Verify that planned deductions, formulae and answers are initially concealed.
+Show each relationship and cycle its valid cases. Check only the relevant
+overlay appears. Reveal the measures and conclusion once, then drag or change
+a condition and check every visible value and the applicability of the
+conclusion. Check independent labels, show/hide, Undo and Redo, clean Reset,
+language and teacher mode changes, and preservation of current practice.
+Distinguish feedback needed to manipulate the object from optional teaching
+evidence. Save screenshots of the key states and identify the tested browser,
+visible viewport and physical device coverage.

@@ -60,11 +60,12 @@
     const wirePoints=[...points.map(([x,z])=>[x,-tankH/2,z]),...points.map(([x,z])=>[x,tankH/2,z])];
     const solids=liquidH>0?[{model:M.prism(points,liquidH),center:[0,tankH/2,0],color:'#71c7e8'}]:[];
     const x=points[1][0],z=points[1][1];
-    const annotations=[0,tankH/2,tankH].flatMap(h=>[
+    const annotations=options.showDepth?[0,tankH/2,tankH].flatMap(h=>[
       {path:[[x,-tankH/2+h,z],[x+.4,-tankH/2+h,z]],color:'#52637a'},
       {p:[x+1.1,-tankH/2+h,z],text:`${Number(h.toFixed(2))}`,color:'#52637a'}
-    ]);
-    return draw(svg,solids,{...options,wire:[{points:wirePoints}],annotations,dimensions:[{a:[points[0][0],-tankH/2,points[0][1]],b:[points[0][0],-tankH/2+liquidH,points[0][1]],text:options.label||'',dx:-30,dy:-8,color:'#087a73'}]});
+    ]):[];
+    const dimensions=options.showDepth?[{a:[points[0][0],-tankH/2,points[0][1]],b:[points[0][0],-tankH/2+liquidH,points[0][1]],text:options.label||'',dx:-30,dy:-8,color:'#087a73'}]:[];
+    return draw(svg,solids,{...options,wire:[{points:wirePoints}],annotations,dimensions});
   }
   root.VolumeGeometry={draw,bind,camera,tank,rotate,resetView};
 })(window);

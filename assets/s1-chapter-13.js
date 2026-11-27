@@ -66,7 +66,7 @@
 
   const digitModel={
     title:['數位與有效數字','Place value and significance'],
-    initial:()=>({written:'0.07050',precision:3,kind:'significant',digit:2,hidden:false}),
+    initial:()=>({written:'0.07050',precision:3,kind:'significant',digit:0}),
     act(s,key,value){
       if(key==='number'){
         const parsed=decimal(value);
@@ -81,10 +81,10 @@
       }
       if(key==='precision')return {...s,precision:value};
       if(key==='kind')return {...s,kind:value,precision:value==='significant'?Math.max(1,s.precision):s.precision};
-      if(key==='reveal')return {...s,hidden:!s.hidden};
       return s;
     },
     render(s,u){
+      const positions=u.visible('positions'),rounding=u.visible('rounding'),result=u.visible('result');
       const v=decimal(s.written),keep=s.kind==='significant'?v.first+s.precision-1:v.whole.length+s.precision-1;
       const value=rounded(s.written,s.kind,s.precision),next=v.digits[keep+1];
       const first=v.first<0?u.t('沒有非零數字','No nonzero digit'):v.digits[v.first];
@@ -98,55 +98,61 @@
       };
       const controls=v.digits.split('').map((digit,i)=>{
         const point=i===v.whole.length?'<span class="math">.</span>':'';
-        const title=(i+1)+'. '+digit+' · '+role(digit,i);
-        return point+u.button('digit',digit,i,s.digit===i).replace('<button ','<button class="math'+(i===keep+1?' marked':'')+'" style="min-width:var(--lab-touch-target)" aria-label="'+u.escape(title)+'" ');
+        const title=(i+1)+'. '+digit+(positions?' · '+role(digit,i):'');
+        return point+u.button('digit',digit,i,s.digit===i).replace('<button ','<button class="math'+(rounding&&i===keep+1?' marked':'')+'" style="min-width:var(--lab-touch-target)" aria-label="'+u.escape(title)+'" ');
       }).join('');
       const sf=v.first<0?u.t('沒有第一個有效數字','No first significant digit'):
         !v.fraction&&v.whole.endsWith('0')?u.t('整數末尾的零須以精確程度說明','Trailing zeros in a whole number need a stated precision'):
           u.t((v.digits.length-v.first)+' 個有效數字', (v.digits.length-v.first)+' significant figures');
       return '<div class="columns"><div><p>'+u.t('選一個數位，再改它的數字。比較前導零和小數末尾的零。','Select a position and change its digit. Compare leading zeros with decimal trailing zeros.')+
         '</p><div class="controls">'+controls+'</div>'+u.math(decimalMarkup(s.written,u))+
-        '<p>'+u.t('第一個有效數字','First significant digit')+' '+first+' · '+sf+'</p>'+
-        (s.hidden?'':u.math(value===null?u.t('請選一個非零值','Select a nonzero value'):decimalMarkup(s.written,u)+' ≈ '+decimalMarkup(value,u))+
-          '<p>'+u.t('保留末位','Last retained position')+' '+(v.digits[keep]??0)+' · '+u.t('判斷進位的數字','Rounding digit')+' '+(next??0)+'</p>')+'</div><div>'+
+        (positions?'<p>'+u.t('所選數位','Selected position')+' · '+role(v.digits[s.digit],s.digit)+'</p>'+
+          '<p>'+u.t('第一個有效數字','First significant digit')+' '+first+' · '+sf+'</p>':'')+
+        (rounding?'<p>'+u.t('保留末位','Last retained position')+' '+(v.digits[keep]??0)+' · '+u.t('判斷進位的數字','Rounding digit')+' '+(next??0)+'</p>':'')+
+        (result?u.math(value===null?u.t('請選一個非零值','Select a nonzero value'):decimalMarkup(s.written,u)+' ≈ '+decimalMarkup(value,u)):'')+'</div><div>'+
         '<label>'+u.t('輸入數字，保留小數末尾零','Enter a number, keeping decimal trailing zeros')+'<input class="math-input" inputmode="decimal" data-lab-control="number" value="'+u.escape(s.written)+'"></label>'+
         (s.invalid?'<p role="status">'+u.t('請輸入非負整數或小數。','Enter a nonnegative whole number or decimal.')+'</p>':'')+
         u.range('digitValue',['所選數字','Selected digit'],Number(v.digits[s.digit]),0,9)+
         u.select('kind',['精確程度','Precision type'],s.kind,spaces)+
         u.range('precision',['保留位數','Positions to retain'],s.precision,s.kind==='decimal'?0:1,6)+
-        u.button('reveal',s.hidden?['揭示結果','Show result']:['隱藏結果','Hide result'])+'</div></div>';
+        '<div class="controls">'+u.reveal('positions',['顯示有效數字位置','Show significant positions'],['隱藏有效數字位置','Hide significant positions'])+
+        u.reveal('rounding',['顯示進位判斷','Show rounding digit'],['隱藏進位判斷','Hide rounding digit'])+
+        u.reveal('result',['顯示近似值','Show rounded value'],['隱藏近似值','Hide rounded value'])+'</div></div></div>';
     }
   };
 
   const numberLine={
     title:['數線上的估算','Rounding on a number line'],
-    initial:()=>({amount:127,mode:'nearest',unit:10,hidden:false}),
-    act(s,key,value){return key==='reveal'?{...s,hidden:!s.hidden}:{...s,[key]:key==='unit'?Number(value):value};},
+    initial:()=>({amount:127,mode:'nearest',unit:10}),
+    act(s,key,value){return {...s,[key]:key==='unit'?Number(value):value};},
     move(s,key,[x]){return key==='point'?{...s,amount:clip(Math.round((x-38)*250/564),0,250)}:s;},
     render(s,u){
       const x=n=>38+n*564/250;
       const lo=Math.floor(s.amount/s.unit)*s.unit,hi=Math.ceil(s.amount/s.unit)*s.unit;
       const candidate=s.mode==='up'?hi:s.mode==='down'?lo:s.amount-lo<hi-s.amount?lo:hi;
       const ticks=Array.from({length:6},(_,i)=>i*50).map(v=>'<path d="M'+x(v)+' 144v12"/><text class="math-label" fill="var(--lab-ink)" stroke="none" x="'+x(v)+'" y="180" text-anchor="middle">'+(v/10)+'</text>').join('');
-      const arc=s.hidden||candidate===s.amount?'':'<path d="M'+x(s.amount)+' 115 Q'+(x(s.amount)+x(candidate))/2+' 58 '+x(candidate)+' 115" fill="none" stroke="var(--lab-accent)" stroke-width="3"/>';
+      const bounds=u.visible('bounds'),result=u.visible('result');
+      const arc=!result||candidate===s.amount?'':'<path d="M'+x(s.amount)+' 115 Q'+(x(s.amount)+x(candidate))/2+' 58 '+x(candidate)+' 115" fill="none" stroke="var(--lab-accent)" stroke-width="3"/>';
       const plot=u.svg('<g stroke="var(--lab-ink)" fill="none"><path d="M38 150H602"/>'+ticks+'</g>'+
-        '<path d="M'+x(lo)+' 135v30 M'+x(hi)+' 135v30" stroke="var(--lab-accent)" stroke-width="3"/>'+arc+
+        (bounds?'<path data-rounding-bounds d="M'+x(lo)+' 135v30 M'+x(hi)+' 135v30" stroke="var(--lab-accent)" stroke-width="3"/>':'')+arc+
         '<circle cx="'+x(s.amount)+'" cy="150" r="18" fill="transparent" tabindex="0" aria-label="'+u.escape(u.t('拖動數點','Move number point'))+'" data-step="2.256" data-lab-point="point"/>'+
         '<circle cx="'+x(s.amount)+'" cy="150" r="8" fill="var(--lab-primary)" pointer-events="none"/>'+
         '<text x="'+x(s.amount)+'" y="120" text-anchor="middle">'+integerTenths(s.amount)+'</text>',
         ['可拖動數點的數線','Number line with a draggable point'],640,205);
-      return '<div class="columns"><div>'+plot+u.math(s.hidden?integerTenths(s.amount)+' ≈ ?':integerTenths(s.amount)+' ≈ '+integerTenths(candidate))+
-        '<p>'+u.t('相鄰倍數','Adjacent multiples')+' '+integerTenths(lo)+' · '+integerTenths(hi)+'</p></div><div>'+
+      return '<div class="columns"><div>'+plot+u.math(result?integerTenths(s.amount)+' ≈ '+integerTenths(candidate):integerTenths(s.amount)+' ≈ ?')+
+        (bounds?'<p>'+u.t('相鄰倍數','Adjacent multiples')+' '+integerTenths(lo)+' · '+integerTenths(hi)+'</p>':'')+'</div><div>'+
         u.range('amount',['數值（十分位單位）','Value in tenths'],s.amount,0,250)+
         u.select('unit',['取近似值的單位','Rounding unit'],String(s.unit),[['10',['最接近的整數','Nearest integer']],['50',['最接近的 5','Nearest multiple of 5']]])+
-        u.select('mode',['估算策略','Estimation strategy'],s.mode,modes)+u.button('reveal',s.hidden?['揭示結果','Show result']:['隱藏結果','Hide result'])+'</div></div>';
+        u.select('mode',['估算策略','Estimation strategy'],s.mode,modes)+
+        '<div class="controls">'+u.reveal('bounds',['標記相鄰倍數','Mark adjacent multiples'],['隱藏相鄰倍數','Hide adjacent multiples'])+
+        u.reveal('result',['顯示近似值','Show rounded value'],['隱藏近似值','Hide rounded value'])+'</div></div></div>';
     }
   };
 
   const shopping={
     title:['購物與估算界限','Shopping and estimation bounds'],
-    initial:()=>({a:1249,b:485,c:970,budget:26,mode:'up',operation:'sum',hidden:false}),
-    act(s,key,value){return key==='reveal'?{...s,hidden:!s.hidden}:{...s,[key]:value};},
+    initial:()=>({a:1249,b:485,c:970,budget:26,mode:'up',operation:'sum'}),
+    act(s,key,value){return {...s,[key]:value};},
     render(s,u){
       const values=[s.a,s.b,s.c],est=values.map(n=>estimate(n,s.mode)),total=values.reduce((a,b)=>a+b,0);
       const roundedSum=est.reduce((a,b)=>a+b,0);
@@ -161,13 +167,17 @@
           u.t('四捨五入總和可能較高或較低。','Rounding to the nearest can put the estimate above or below the exact total.'):
         u.t('兩項向同一方向取近似值，差或商未必向同一方向改變。','Rounding both quantities in one direction need not move their difference or quotient in that direction.');
       return '<div class="columns"><div>'+u.math(expression)+'<p>'+u.t('逐項取近似值','Round each quantity first')+'</p>'+
-        (s.hidden?u.math('?'):u.math(approximate)+'<p>'+u.t('精確結果','Exact result')+'</p>'+u.math(exact)+'<p>'+statement+'</p>')+
+        (u.visible('estimate')?'<div data-estimate>'+u.math(approximate)+'</div>':'')+
+        (u.visible('comparison')?'<p data-estimate-comparison>'+statement+'</p>':'')+
+        (u.visible('exact')?'<div data-estimate-exact><p>'+u.t('精確結果','Exact result')+'</p>'+u.math(exact)+'</div>':'')+
         '</div><div>'+u.select('operation',['比較算式','Compare operations'],s.operation,[['sum',['相加','Addition']],['difference',['相減','Subtraction']],['quotient',['相除','Division']]])+
         u.select('mode',['估算策略','Estimation strategy'],s.mode,modes)+
         u.range('a',['第一個價錢（分）','First price in cents'],s.a,250,1550)+
         u.range('b',['第二個價錢（分）','Second price in cents'],s.b,250,1550)+
         (isSum?u.range('c',['第三個價錢（分）','Third price in cents'],s.c,250,1550)+u.range('budget',['預算或門檻（元）','Budget or threshold in dollars'],s.budget,8,48):'')+
-        u.button('reveal',s.hidden?['揭示結果','Show results']:['隱藏結果','Hide results'])+'</div></div>';
+        '<div class="controls">'+u.reveal('estimate',['揭示估算','Reveal estimate'],['隱藏估算','Hide estimate'])+
+        u.reveal('comparison',['解讀估算','Interpret the estimate'],['隱藏估算解讀','Hide the interpretation'])+
+        u.reveal('exact',['顯示精確結果','Show exact result'],['隱藏精確結果','Hide exact result'])+'</div></div></div>';
     }
   };
 
