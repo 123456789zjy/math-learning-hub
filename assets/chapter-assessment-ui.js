@@ -37,7 +37,7 @@
   }
   const poly=(points,attributes)=>'<polygon points="'+points.map(v=>v.slice(0,2).join(',')).join(' ')+'" '+attributes+'/>';
   const label=([x,y],s)=>'<text class="math-label" x="' +x+'" y="'+y+'" text-anchor="middle" font-size="17" fill="#173042">'+s.replace(/^([a-z])(?= |$)/,'<tspan class="math-variable">$1</tspan>')+'</text>';
-  const line=(a,b,attrs='')=>'<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="#244259" stroke-width="2" '+attrs+'/>';
+  const line=(a,b,attrs='',color='#244259')=>'<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="'+color+'" stroke-width="2" '+attrs+'/>';
   function plane(q){
     const type=q.questionType,m=q.givenMeasurements,p=q.internalGeometry.polygon;
     const extent=Math.max(...p.flat(),6),scale=Math.min(320/extent,210/extent);
@@ -82,11 +82,14 @@
     if(type==='section')art+=poly(model.section(.6).map(pr),'fill="#f5cc89" fill-opacity=".86" stroke="#a7520e" stroke-dasharray="6 4" stroke-width="2"');
     if(open)art+=poly(model.rows[1].map(pr),'fill="none" stroke="#a7520e" stroke-dasharray="6 4" stroke-width="3"')+label(pr(model.rows[1].reduce((v,p)=>v.map((n,i)=>n+p[i]/model.n),[0,0,0])),'✕');
     if(m.h||type==='inverseSurface'||type==='inverseVolume'||type==='heightLine'){
-      const [x,,z]=model.rows[0][0],a=pr([x,0,z]),b=pr([x,model.h,z]);
-      art+=line(a,b,'stroke="#a82d48" stroke-dasharray="6 4"')+label([(a[0]+b[0])/2-25,(a[1]+b[1])/2],type==='heightLine'?'h':type.startsWith('inverse')?'x cm':model.h+' cm');
+      const [foot,alongBase]=model.rows[0],[x,,z]=foot,head=[x,model.h,z],a=pr(foot),b=pr(head);
       if(type==='heightLine'){
-        const c=pr(model.rows[1][0]);art+=line(a,c,'stroke="#326d96"')+'<polyline points="'+[[x+.4,0,z],[x+.4,.4,z],[x,.4,z]].map(pr).map(v=>v.slice(0,2).join(',')).join(' ')+'" fill="none" stroke="#a82d48" stroke-width="2"/>';
+        const translated=pr(model.rows[1][0]);
+        art+=line(b,translated,'stroke-dasharray="6 4" opacity=".55"','#a82d48')+line(a,translated,'','#326d96');
       }
+      art+=line(a,b,'stroke-dasharray="6 4"','#a82d48')+
+        R.rightAngle(shift(foot),shift(head),shift(alongBase),camera,240,160,scale,.65,'#a82d48')+
+        label([(a[0]+b[0])/2-25,(a[1]+b[1])/2],type==='heightLine'?'h':type.startsWith('inverse')?'x cm':model.h+' cm');
     }
     if(type==='side'){const a=pr(model.rows[0][0]),b=pr(model.rows[0][1]);art+=line(a,b)+label([(a[0]+b[0])/2,(a[1]+b[1])/2+24],m.b+' cm');}
     return svg(art+label([35,30],tag));

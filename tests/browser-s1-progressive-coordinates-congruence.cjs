@@ -164,10 +164,9 @@ async function congruentFigures(w,touch,desktop){
   await open(w,12,'12.2-congruence-conditions');
   assert.doesNotMatch(await fullText(w),/fix the shape|The two triangles are congruent/);
   assert.match(await fullText(w),/Angle–angle–angle/);
-  await reveal(w,'sides');
-  await reveal(w,'criterion');
-  assert.match(await fullText(w),/The two triangles are congruent/);
-  await value(w,'kind','SSA');
+  assert.equal(await count(w,'[data-construction-bar]'),6);
+  await exists(w,'[data-constructed-triangle]',false);
+  await w.action('module',2);
   await exists(w,'[data-lab-action=branch]',false);
   assert.doesNotMatch(await fullText(w),/valid constructions/);
   const polygons=()=>w.evalJS('Array.from(document.querySelectorAll("#lab-model polygon"),polygon=>polygon.getAttribute("points"))');
@@ -185,24 +184,57 @@ async function congruentFigures(w,touch,desktop){
   await exists(w,proof,false);
   await exists(w,'[data-lab-control=reason]',false);
   await capture(w,'12-2-01-proof-initial',desktop);
-  await reveal(w,'proof');
-  await exists(w,givens,false);
-  assert.match(await text(w,proof),/≅.*\[SSS\]/);
-  await reveal(w,'proof');
+  await exists(w,'[data-lab-action=reveal][data-value=proof]',false);
   await reveal(w,'givens');
   await exists(w,givens,true);
   assert.equal(await w.evalJS(`${query('[data-lab-control=reason]')}.value`),'');
+  await pick(w,'pick','result');
+  assert.match(await fullText(w),/equality has yet to be established/);
+  await exists(w,'[data-lab-action=reveal][data-value=proof]',false);
+  await pick(w,'pick','result');
   for(const which of ['side','other','common'])await pick(w,'pick',which);
   await value(w,'reason','SSS');
-  await reveal(w,'check');
-  assert.match(await fullText(w),/selected conditions prove congruence/);
-  await reveal(w,'proof');
-  await capture(w,'12-2-02-proof-revealed',desktop);
-  await w.action('case','SAS');
-  await exists(w,givens,false);
   await exists(w,proof,false);
   await reveal(w,'proof');
+  assert.match(await text(w,proof),/ABC ≅ △ADC.*\[SSS\]/);
+  await capture(w,'12-2-02-proof-revealed',desktop);
+  await value(w,'case','SAS');
+  await exists(w,givens,false);
+  await exists(w,proof,false);
+  await reveal(w,'givens');
+  for(const which of ['side','angle','common'])await pick(w,'pick',which);
+  await value(w,'reason','SAS');
+  await reveal(w,'proof');
   assert.match(await text(w,proof),/≅.*\[SAS\]/);
+  await value(w,'case','ASA');
+  await reveal(w,'givens');
+  for(const which of ['parallelOne','parallelTwo','common'])await pick(w,'pick',which);
+  await value(w,'reason','ASA');
+  await exists(w,proof,false);
+  await reveal(w,'proof');
+  assert.match(await text(w,proof),/alternate angles.*ABC ≅ △CDA.*\[ASA\]/s);
+  await capture(w,'12-2-03-proof-parallel-revealed',desktop);
+  await w.action('practice-open');
+  for(const [level,kind] of ['correspondence','missing-given','enough-evidence'].entries()){
+    const index=await w.evalJS(`(()=>{
+      const makeRandom=seed=>()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+      const section=S1Labs[12].sections[1];
+      for(let seed=1000;seed<4000;seed++){
+        const q=section.practice(makeRandom(seed),${level});
+        if(q.kind===${JSON.stringify(kind)}){
+          Math.random=makeRandom(seed);
+          return q.options.findIndex(option=>q.grade(option));
+        }
+      }
+      return -1;
+    })()`);
+    assert.ok(index>=0,kind+' appears with a valid option');
+    await w.action('level',level);
+    assert.equal(await w.evalJS('document.querySelector("#practice .upper-correct, #practice .upper-incorrect")'),null);
+    await w.action('option',index);
+    await w.action('submit');
+    assert.equal(await w.evalJS('!!document.querySelector("#practice .upper-correct")'),true,kind+' submits');
+  }
 
   await open(w,12,'12.3-congruent-figures');
   await value(w,'test','area');

@@ -1,14 +1,17 @@
 (function (root) {
   const L = root.LabShell, M = root.MathRenderer;
-  const host = document.querySelector('[data-s1-lab]');
+  const host = document.querySelector('[data-s1-lab], [data-area-volume-lab]');
   if (!host) return;
 
+  const areaForm = host.dataset.areaVolumeLab;
+  const compactGeometry = Boolean(areaForm) || host.hasAttribute('data-compact-geometry');
+  const chapter = areaForm ? root.AreaVolumeLabs[areaForm] : root.S1Labs[Number(host.dataset.chapter)];
   const chapterNumber = Number(host.dataset.chapter);
-  const chapter = root.S1Labs[chapterNumber];
   const section = chapter.sections.find(entry => entry.path === host.dataset.section);
   const index = section ? chapter.sections.indexOf(section) : chapter.sections.length;
   const navigation = {
     chapter: chapterNumber,
+    form: areaForm?.toUpperCase(),
     paths: [...chapter.sections.map(entry => entry.path), 'review'],
     titles: [...chapter.sections.map(entry => entry.title), ['全章複習', 'Chapter Review']]
   };
@@ -49,6 +52,11 @@
     svg(body, name, w = 640, h = 360, role = 'img') {
       return '<svg class="upper-diagram" viewBox="0 0 ' + w + ' ' + h + '" role="' + esc(role) + '" aria-label="' + label(name) + '">' + body + '</svg>';
     },
+    orbitSvg(body, name, w = 640, h = 360, instructions = [
+      '拖動或用方向鍵旋轉，按 Home 重設視角。', 'Drag or use the arrow keys to rotate. Press Home to reset the view.'
+    ]) {
+      return ui.svg(body, name, w, h, 'group').replace('<svg ', '<svg data-lab-orbit tabindex="0" aria-description="' + label(instructions) + '" ');
+    },
     math: html => M.equation(html)
   };
   const currentModule = () => section.modules[active];
@@ -62,7 +70,7 @@
   }
 
   function newQuestion() {
-    question = section.generate(Math.random, level);
+    question = (section.practice || section.generate)(Math.random, level);
     draft = '';
     submitted = null;
     hint = false;
@@ -76,7 +84,7 @@
       target.innerHTML = ui.button('practice-open', ['開啟獨立練習', 'Open independent practice']);
       return;
     }
-    question ||= section.generate(Math.random, level);
+    question ||= (section.practice || section.generate)(Math.random, level);
     const locked = submitted !== null;
     const options = question.options?.map((option, i) => ui.button('option', option, i, draft === String(i))
       .replace('<button', locked ? '<button disabled' : '<button')).join('');
@@ -124,7 +132,7 @@
     if (!model) return;
     const focused = restoreFocus && document.activeElement;
     const selector = focused && model.contains(focused) ?
-      ['labControl', 'labAction', 'labPoint'].find(key => focused.dataset?.[key] !== undefined) : null;
+      ['labControl', 'labAction', 'labPoint', 'labOrbit'].find(key => focused.dataset?.[key] !== undefined) : null;
     const selection = selector && ['text', 'search'].includes(focused.type) ? [focused.selectionStart, focused.selectionEnd] : null;
     const markup = currentModule().render(models[active], ui);
     if (kept) {
@@ -167,8 +175,18 @@
     if (redo) redo.disabled = next.length === 0;
   }
 
+  function keepCurrentLinkVisible(selector) {
+    const selected = host.querySelector(selector);
+    const strip = selected?.parentElement;
+    if (!strip || !strip.clientWidth || strip.scrollWidth <= strip.clientWidth) return;
+    const item = selected.getBoundingClientRect(), frame = strip.getBoundingClientRect();
+    if (item.width >= frame.width || item.left < frame.left) strip.scrollLeft += item.left - frame.left;
+    else if (item.right > frame.right) strip.scrollLeft += item.right - frame.right;
+  }
+
   function render() {
     const positions = diagramPositions();
+    if (compactGeometry) host.toggleAttribute('data-lab-presenting', teacher);
     const modules = section?.modules.map((module, i) => ui.button('module', module.title, i, active === i)).join('');
     const modelTools = '<div class="controls upper-model-tools">' +
       ui.button('reset', ['重設', 'Reset']) + ui.button('undo', ['撤銷', 'Undo']) + ui.button('redo', ['重做', 'Redo']) +
@@ -181,11 +199,19 @@
       (teacher ? '' : '<section class="lab-panel panel lab-practice" id="practice"></section>') :
       '<section id="upper-review-original" class="lab-panel panel" data-no-inline-practice hidden></section>';
     host.innerHTML = L.shell({chapter: navigation, index, lang, body, languageButton: (value, name, selected) => ui.button('language', name, value, selected)});
+    if (compactGeometry) {
+      keepCurrentLinkVisible('.chapter-nav [aria-current="page"]');
+      keepCurrentLinkVisible('.module-tabs [data-lab-action="module"][aria-pressed="true"]');
+    }
     if (section) {
       renderModel(false, null, positions);
       renderPractice();
     } else {
-      root.ChapterReview.attach(host.querySelector('#upper-review-original'), chapterNumber, lang, chapter.sections.map(entry => [entry.path, entry.title]));
+      const createMock = areaForm ? () => chapter.sections.flatMap(entry => [1,2].map(difficulty => ({
+        source:'upper', q:entry.generate(Math.random,difficulty)
+      }))) : undefined;
+      root.ChapterReview.attach(host.querySelector('#upper-review-original'), chapterNumber, lang,
+        chapter.sections.map(entry => [entry.path, entry.title]), createMock);
     }
   }
 
@@ -310,6 +336,15 @@
     } else if (node instanceof SVGElement && node.dataset.labAction && ['Enter', ' '].includes(event.key)) {
       event.preventDefault();
       node.dispatchEvent(new MouseEvent('click', {bubbles: true}));
+    } else if (node.hasAttribute('data-lab-orbit') && section && currentModule().orbit) {
+      const delta = {ArrowLeft:[-14,0],ArrowRight:[14,0],ArrowUp:[0,-14],ArrowDown:[0,14]}[event.key];
+      if (delta) {
+        event.preventDefault();
+        change(currentModule().orbit(models[active], ...delta));
+      } else if (event.key === 'Home') {
+        event.preventDefault();
+        change(applyAction('reset-camera'));
+      }
     } else if (node.dataset.labPoint && currentModule().move) {
       const step = Number(node.dataset.step) || 4;
       const delta = {ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step]}[event.key];
@@ -322,21 +357,36 @@
   });
   host.addEventListener('touchstart', event => {
     // SVG graphics do not consistently honour touch-action on a handle alone.
-    if (event.target.closest('[data-lab-point]') && event.cancelable) event.preventDefault();
+    if (event.target.closest('[data-lab-point], [data-lab-orbit]') && event.cancelable) event.preventDefault();
   }, {passive: false});
   host.addEventListener('pointerdown', event => {
     const slider = event.target.closest('input[type="range"][data-lab-control]');
     if (slider && !rangeDrag) rangeDrag = {id: event.pointerId, original: models[active], redo: next, changed: false};
+    if (!section || gesture || event.button !== 0) return;
     const point = event.target.closest('[data-lab-point]');
     const inverse = point?.ownerSVGElement?.getScreenCTM()?.inverse();
-    if (!inverse || gesture || !currentModule().move) return;
-    gesture = {id: event.pointerId, key: point.dataset.labPoint, inverse, original: models[active], changed: false};
+    const orbit = event.target.closest('[data-lab-orbit]');
+    const original = models[active];
+    if (inverse && currentModule().move) {
+      gesture = {id:event.pointerId, key:point.dataset.labPoint, inverse, original, changed:false};
+    } else if (orbit && currentModule().orbit) {
+      const transform = orbit.getScreenCTM()?.inverse();
+      gesture = {id:event.pointerId, start:[event.clientX,event.clientY], transform, original, changed:false};
+    } else return;
     host.setPointerCapture(event.pointerId);
   });
   host.addEventListener('pointermove', event => {
     if (gesture?.id !== event.pointerId) return;
-    const {x, y} = new DOMPoint(event.clientX, event.clientY).matrixTransform(gesture.inverse);
-    const model = currentModule().move(models[active], gesture.key, [x, y]);
+    let model;
+    if (gesture.start) {
+      const dx = event.clientX - gesture.start[0], dy = event.clientY - gesture.start[1];
+      const local = gesture.transform ? new DOMPoint(dx, dy, 0, 0).matrixTransform(gesture.transform) : null;
+      model = currentModule().orbit(gesture.original, dx, dy, local && [local.x, local.y]);
+    } else {
+      const {x, y} = new DOMPoint(event.clientX, event.clientY).matrixTransform(gesture.inverse);
+      const module = currentModule();
+      model = module.move(module.fromDragStart ? gesture.original : models[active], gesture.key, [x, y]);
+    }
     if (!model || model === models[active]) return;
     gesture.changed = true;
     change(model, false);
@@ -355,8 +405,11 @@
     if (gesture?.id !== event.pointerId) return;
     const {changed, original, key, inverse} = gesture;
     gesture = null;
-    const {x, y} = new DOMPoint(event.clientX, event.clientY).matrixTransform(inverse);
-    const valid = currentModule().dropAt?.(key, [x, y], original);
+    let valid;
+    if (inverse && currentModule().dropAt) {
+      const {x, y} = new DOMPoint(event.clientX, event.clientY).matrixTransform(inverse);
+      valid = currentModule().dropAt(key, [x, y], original);
+    }
     if (event.type === 'pointercancel' || valid === false) change(original, false);
     else if (changed) {
       previous.push(original);

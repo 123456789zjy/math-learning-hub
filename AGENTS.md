@@ -76,3 +76,7 @@ local candidate and report reproducible findings directly to the engineer.
 Limit each batch to three review and repair rounds. Record evidence and any
 unresolved release blocker. Keep the candidate local until the teacher accepts
 that version and authorizes deployment.
+
+For every new or reworked teaching interaction, delegate a detailed implementation prompt to the instructional designer subagent. The coordinator reviews and records the prompt before coding begins. Follow the [handoff requirements](docs/MULTI_AGENT_DEVELOPMENT_WORKFLOW.md).
+
+Apply the [project management and teaching quality standard](docs/PROJECT_MANAGEMENT_STANDARD.md) to all S1–S6 work. Track classroom learning evidence separately from software acceptance.

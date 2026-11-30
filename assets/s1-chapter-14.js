@@ -119,20 +119,39 @@
     }).join('');
     return u.svg(body,title,600,values.length*54+28);
   }
+  // Four rows share one unit length even when the factor changes.
+  const ratioOrigin=88,ratioUnit=6.5;
+  function comparisonBars(u,original,changed,showValues){
+    const rows=[...original,...changed].map((n,i)=>{
+      const y=40+36*i+(i>=2?34:0),edge=ratioOrigin+n*ratioUnit,letter=i%2?'B':'A';
+      const colour=i%2?'var(--lab-primary)':'var(--lab-accent)';
+      const marks=Array.from({length:n-1},(_,index)=>{
+        const x=ratioOrigin+(index+1)*ratioUnit;
+        return '<path d="M'+x+' '+y+'v20" stroke="var(--lab-paper)" stroke-width=".8"/>';
+      }).join('');
+      return '<text x="56" y="'+(y+15)+'">'+letter+'</text>'+
+        '<rect data-ratio-row="'+i+'" x="'+ratioOrigin+'" y="'+y+'" width="'+n*ratioUnit+'" height="20" fill="'+colour+'"/>'+marks+
+        (i<2||showValues?'<text x="'+(edge+9)+'" y="'+(y+15)+'">'+n+'</text>':'')+
+        (i<2?'<circle cx="'+edge+'" cy="'+(y+10)+'" r="15" tabindex="0" data-lab-point="'+(i===0?'a':'b')+
+          '" data-step="'+ratioUnit+'" fill="transparent" aria-label="'+u.escape(u.t('調整原來份數','Adjust original share')+' '+letter)+'"/>':'');
+    }).join('');
+    return u.svg('<text x="28" y="25">'+u.t('原來','Original')+'</text><text x="28" y="127">'+
+      u.t('改變後','Changed')+'</text>'+rows,['以同一標尺比較原來和改變後的比','Original and changed ratios on one scale'],600,219);
+  }
+
   const ratioBar={
     title:['等值比與比例條','Equivalent ratios and bars'],
     initial:()=>({a:3,b:5,factor:2,compare:'parts',change:'multiply'}),
     act:(s,key,val)=>({...s,[key]:val}),
     move(s,key,[x]){
-      const max=Math.max(s.a,s.b,12);
-      return {...s,[key]:clip(Math.round((x-88)*max/452),1,12)};
+      return {...s,[key]:clip(Math.round((x-ratioOrigin)/ratioUnit),1,12)};
     },
     render(s,u){
       const a=s.a,b=s.b,n=s.factor,parts=s.compare==='parts',stretch=s.change==='multiply';
       const changed=stretch?[a*n,b*n]:[a+n,b+n];
       const original=parts?[a,b]:[a,a+b],result=parts?changed:[changed[0],changed[0]+changed[1]];
       const equal=original[0]*result[1]===original[1]*result[0];
-      return '<div class="columns"><div>'+bars(u,[a,b],['可拖動的比例條','Draggable ratio bars'],['a','b'])+
+      return '<div class="columns"><div>'+comparisonBars(u,[a,b],changed,u.visible('parts'))+
         (u.visible('parts')?'<p data-ratio-parts>'+u.t('改變後的份數','Parts after the change')+' · A = '+changed[0]+' · B = '+changed[1]+'</p>':'')+
         (u.visible('comparison')?'<div data-ratio-comparison>'+formula(u,original.join(' : ')+(equal?' = ':' ≠ ')+result.join(' : '))+'</div>':'')+
         '<p>'+u.t(parts?'比較兩個部分。':'整體包含 A 和 B。',parts?'Compare the two parts.':'The whole contains A and B.')+
@@ -277,28 +296,51 @@
         '<p>'+u.t(s.kind==='inverse'?'改變 x，比較不同組數值的乘積。':'改變 x，比較不同組數值的商。',s.kind==='inverse'?'Vary x and compare the products across different pairs.':'Vary x and compare the quotients across different pairs.')+'</p></div></div>';
     }
   };
-  const rectangleScale=area=>194/Math.max(18,area/3);
+  function comparisonScale(s) {
+    // Both outlines use one scale throughout a percentage-change drag.
+    return Math.min(480 / (2 * s.x), 200 / (2 * s.area / s.x));
+  }
+
   const changeComparison={
     title:['固定面積與百分變化','Fixed area and percentage change'],
-    initial:()=>({x:8,area:60,change:25}),
+    initial:()=>({x:8,area:60,change:0}),
     act:(s,key,val)=>({...s,[key]:val}),
     move(s,key,[x]){
-      return key==='width'?{...s,x:clip(Math.round((x-60)/rectangleScale(s.area)),3,18)}:s;
+      if(key!=='changedWidth')return s;
+      const ratio=(x-64)/(comparisonScale(s)*s.x);
+      const change=clip(5*Math.round((ratio-1)*20),-50,100);
+      return change===s.change?s:{...s,change};
     },
     render(s,u){
-      const h=scalar(relation('inverse',s.x,s.area)),scale=rectangleScale(s.area),width=s.x*scale,height=h*scale;
-      const svg=u.svg('<rect x="60" y="'+(234-height)+'" width="'+width+'" height="'+height+'" fill="var(--lab-metric)" stroke="var(--lab-accent)" stroke-width="3"/>'+
-        '<circle cx="'+(60+width)+'" cy="'+(234-height/2)+'" r="16" data-lab-point="width" tabindex="0" data-step="'+scale+'" aria-label="'+u.escape(u.t('改變闊度','Change width'))+'" fill="transparent"/>'+
-        '<circle cx="'+(60+width)+'" cy="'+(234-height/2)+'" r="7" fill="var(--lab-primary)" pointer-events="none"/>'+
-        '<text x="'+(60+width/2)+'" y="257" text-anchor="middle" class="math-label">'+s.x+'</text>'+
-        '<text x="48" y="'+(234-height/2)+'" text-anchor="end" class="math-variable">y</text>',
-        ['可拉闊的固定面積長方形','Draggable fixed-area rectangle'],320,275);
-      return '<div class="columns"><div>'+svg+(u.visible('area')?formula(u,'<i>x</i> × <i>y</i> = '+s.x+' × '+view(relation('inverse',s.x,s.area))+' = '+s.area):'')+
-        (u.visible('percent')?formula(u,u.t('正比例的 y 變化','Direct change in y')+' = '+view(percentage('direct',s.change))+'%')+
-          formula(u,u.t('反比例的 y 變化','Inverse change in y')+' = '+view(percentage('inverse',s.change))+'%'):'')+'</div><div>'+
-        u.range('x',['闊','Width'],s.x,3,18)+u.range('area',['固定面積','Fixed area'],s.area,15,90)+
-        u.range('change',['x 的百分變化','Percentage change in x'],s.change,-50,100,5)+
-        '<p>'+u.t('比較兩種關係中 y 的百分變化。','Compare the percentage change in y for the two relationships.')+'</p>'+
+      const factor=N.frac(100+s.change,100);
+      const initialHeight=N.frac(s.area,s.x);
+      const newWidth=times(single(s.x),factor);
+      const newHeight=over(initialHeight,factor);
+      const scale=comparisonScale(s),left=64,bottom=226;
+      function outline(width,height,original){
+        const style=original?'stroke="var(--lab-ink)" stroke-dasharray="7 5" fill="none"':
+          'stroke="var(--lab-accent)" fill="var(--lab-metric)"';
+        return '<rect data-area-outline="'+(original?'original':'changed')+'" x="'+left+'" y="'+(bottom-height*scale)+'" width="'+width*scale+'" height="'+height*scale+'" '+style+' stroke-width="2.5"/>';
+      }
+      const end=left+scalar(newWidth)*scale,mid=bottom-scalar(newHeight)*scale/2;
+      const plot=u.svg(outline(scalar(newWidth),scalar(newHeight),false)+outline(s.x,scalar(initialHeight),true)+
+        '<path d="M'+end+' '+(bottom-scalar(newHeight)*scale)+'V'+bottom+'" data-lab-point="changedWidth" stroke="transparent" stroke-width="18"/>'+
+        '<circle cx="'+end+'" cy="'+mid+'" r="7" fill="var(--lab-accent)"/>'+
+        '<circle cx="'+end+'" cy="'+mid+'" r="17" fill="transparent" tabindex="0" data-lab-point="changedWidth" data-step="'+(scale*s.x/20)+'" aria-label="'+
+        u.escape(u.t('拖動改變後的寬','Drag the changed width'))+'"/>',
+        ['同面積長方形的寬和高','Widths and heights of equal-area rectangles'],576,247);
+      const legend=s.change===0?u.t('兩個長方形重合。','The two rectangles coincide.'):
+        u.t('虛線為原來的長方形，實線為改變後的長方形。','Dashed outline: original. Solid outline: changed.');
+      const dimensions=formula(u,u.t('原來','Original')+'　'+s.x+' × '+view(initialHeight)+'　'+
+        u.t('改變後','Changed')+'　'+view(newWidth)+' × '+view(newHeight));
+      const changes=u.visible('percent')?formula(u,u.t('寬的變化','Change in width')+' = '+view(percentage('direct',s.change))+'%')+
+        formula(u,u.t('定面積長方形的高','Height at fixed area')+'　('+view(newHeight)+' − '+view(initialHeight)+') ÷ '+view(initialHeight)+' × 100% = '+view(percentage('inverse',s.change))+'%'):'';
+      return '<div class="columns"><div>'+plot+'<p>'+legend+'</p>'+dimensions+
+        (u.visible('area')?formula(u,s.x+' × '+view(initialHeight)+' = '+view(newWidth)+' × '+view(newHeight)+' = '+s.area):'')+
+        changes+'</div><div>'+
+        u.range('x',['原來的寬','Original width'],s.x,3,18)+u.range('area',['固定面積','Fixed area'],s.area,15,90)+
+        u.range('change',['寬的百分變化','Percentage change in width'],s.change,-50,100,5)+
+        '<p>'+u.t('拖動實線右邊。寬增加四分之一，要保持面積，高會減少四分之一嗎？','Drag the right edge. If the width grows by a quarter, must the height shrink by a quarter to preserve area?')+'</p>'+
         u.reveal('area',['顯示面積關係','Show the area relationship'],['隱藏面積關係','Hide the area relationship'])+
         u.reveal('percent',['顯示百分變化','Show percentage changes'],['隱藏百分變化','Hide percentage changes'])+'</div></div>';
     }

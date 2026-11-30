@@ -16,14 +16,14 @@ async function run(){
       await w.size(width,height,mobile);
       await nav(1,'1.1-divisibility'); await english();
       await lacks('.foundation-model','Digit sum');
-      await F('reveal'); await has('.foundation-model','Digit sum');
+      await F('reveal'); await has('.foundation-model','Last three digits');
       await lacks('.foundation-model','Not divisible');
       await F('reveal');
       await q("!!document.querySelector('.foundation-model .info:nth-last-of-type(2)')");
       await F('conceal'); await lacks('.foundation-model','Digit sum');
       await F('digit:3'); await F('slot:0');
       await F('reveal'); await F('undo');
-      await has('.foundation-model','Digit sum');
+      await has('.foundation-model','Last three digits');
       await F('redo'); await has('.foundation-model','3248');
       await F('reset'); await lacks('.foundation-model','Digit sum');
 
@@ -127,7 +127,8 @@ async function run(){
       await q("document.querySelector('.foundation-model select[data-parameter=qty]').selectedOptions[0].textContent==='$19'");
       await w.input('.foundation-model [data-parameter=qty]','9');
       await q("document.querySelector('.foundation-model select[data-parameter=qty]').selectedOptions[0].textContent==='$23'");
-      await F('equation-zone'); await q("document.querySelectorAll('.foundation-model ol > li').length===2");
+      await q("!document.querySelector('.foundation-model [data-model=equation-zone]')");
+      await F('reveal'); await q("document.querySelectorAll('.foundation-model ol > li').length===2");
       await F('reveal'); await q("document.querySelectorAll('.foundation-model ol > li').length===4");
       await F('conceal'); await q("!document.querySelector('.foundation-model ol')");
 

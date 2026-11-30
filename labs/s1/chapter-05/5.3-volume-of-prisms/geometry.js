@@ -40,7 +40,13 @@
       for(const [a,b]of lines){const p=project(edges.points[a]),q=project(edges.points[b]);node('line',{...R.edge(p,q),stroke:'#3b566d','stroke-width':1.5,fill:'none'});}
     }
     const labels=[];
-    for(const d of dimensions){const a=project(d.a),b=project(d.b);node('line',{...R.edge(a,b),stroke:d.color||'#172238','stroke-width':3,'stroke-dasharray':d.dash?'7 5':''});labels.push({...R.labelAnchor(a,b,d.dx,d.dy),text:d.text,color:d.color});}
+    for(const d of dimensions){
+      const a=project(d.a),b=project(d.b),color=d.color||'#172238';
+      node('line',{...R.edge(a,b),stroke:color,'stroke-width':3,'stroke-dasharray':d.dash?'7 5':''});
+      if(d.perpendicularTo)svg.insertAdjacentHTML('beforeend',
+        R.rightAngle(d.a,d.b,d.perpendicularTo,c,width/2,height*.52,scale/c.zoom,.65,color));
+      labels.push({...R.labelAnchor(a,b,d.dx,d.dy),text:d.text,color});
+    }
     for(const a of annotations){if(a.path){node('polyline',{points:a.path.map(p=>project(p).slice(0,2).join(',')).join(' '),fill:'none',stroke:a.color||'#b83545','stroke-width':2});}else{const p=project(a.p);labels.push({x:p[0],y:p[1],text:a.text,color:a.color});}}
     const occupied=[];
     for(const l of labels){const margin=Math.min(width/3,l.text.length*fontSize*.3+8);let x=Math.max(margin,Math.min(width-margin,l.x)),y=Math.max(fontSize+6,Math.min(height-fontSize,l.y));while(occupied.some(p=>Math.abs(p.y-y)<fontSize+5&&Math.abs(p.x-x)<margin*2)&&y<height-2*fontSize)y+=fontSize+6;occupied.push({x,y});node('text',{x,y,'text-anchor':'middle',fill:l.color||'#172238',style:`font-size:${fontSize}px`},l.text);}
@@ -64,7 +70,12 @@
       {path:[[x,-tankH/2+h,z],[x+.4,-tankH/2+h,z]],color:'#52637a'},
       {p:[x+1.1,-tankH/2+h,z],text:`${Number(h.toFixed(2))}`,color:'#52637a'}
     ]):[];
-    const dimensions=options.showDepth?[{a:[points[0][0],-tankH/2,points[0][1]],b:[points[0][0],-tankH/2+liquidH,points[0][1]],text:options.label||'',dx:-30,dy:-8,color:'#087a73'}]:[];
+    const dimensions=options.showDepth?[{
+      a:wirePoints[0],
+      b:[points[0][0],-tankH/2+liquidH,points[0][1]],
+      perpendicularTo:wirePoints[1],
+      text:options.label||'',dx:-30,dy:-8,color:'#087a73'
+    }]:[];
     return draw(svg,solids,{...options,wire:[{points:wirePoints}],annotations,dimensions});
   }
   root.VolumeGeometry={draw,bind,camera,tank,rotate,resetView};

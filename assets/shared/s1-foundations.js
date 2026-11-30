@@ -75,7 +75,7 @@
     const filtersOpen=practice.querySelector('.review-generator-filters')?.open;
     const filters=review?'<details class="review-generator-filters"'+(filtersOpen?' open':'')+'><summary>'+T('練習篩選','Practice filters')+'</summary>'+
       difficulty+'<label>'+T('小節','Section')+'<select id="foundation-topic">'+titles.map(([zh,en],i)=>'<option value="'+(i+1)+'" '+(i+1===topic?'selected':'')+'>'+number+'.'+(i+1)+' · '+T(zh,en)+'</option>').join('')+'</select></label></details>':difficulty;
-    practice.innerHTML=L.card(filters+
+    practice.innerHTML=L.card(filters+(number===4&&section===2?btn('transfer',T('線段列式挑戰','Ribbon equation challenge')):'')+
       '<h2>'+copy(question.prompt)+'</h2>'+(question.markup?R.equation(copy(question.markup)):'')+choice()+
       '<div class="controls"><button class="primary" type="button" data-foundation="check">'+T('提交','Submit')+'</button>'+btn('next',T('下一題','Next question'))+'</div>'+
       '<output id="foundation-message" role="status"></output>'+
@@ -101,6 +101,7 @@
     const action=button.dataset.foundation;
     const [key,value]=action.split(':');
     if(key==='lang'){lang=value;L.save(lang);language();}
+    else if(key==='transfer'){mode='explore';document.dispatchEvent(new Event('foundation-transfer'));}
     else if(key==='explore'||key==='practice')mode=key;
     else if(key==='level'&&Number(value)!==level){level=Number(value);next();}
     else if(key==='next')next();

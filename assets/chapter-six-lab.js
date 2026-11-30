@@ -3,6 +3,7 @@
   const root=document.querySelector('#lab'),section=Number(root.dataset.section);
   const shell=LabShell,chapter=shell.chapterSix;
   const scenes={
+    coefficient:['反求未知係數','Find an unknown coefficient'],
     group:['同類項分組','Group like terms'],
     combine:['合併與抵消','Combine and cancel'],
     addition:['展開加號括號','Open a plus bracket'],
@@ -40,6 +41,8 @@
   function sceneState(){
     const v=index%4;
     const a=2+v,b=3+v;
+    if(scene==='coefficient')return {coefficient:{power:v%2?3:2,known:v%2?6:-4,target:v%2?-2:5,
+      subtract:!!(v%2),other:3,picked:[],guess:null,shown:false,mistake:false}};
     const samples={
       group:[T(a,1),T(-a,1),T(2,1),T(-2,1,1),T(b,1,1),T(5,0,1)],
       combine:[T(a,1),T(-a,1),T(b,2),T(2,2),T(-2,1,1),T(4,1,2)],
@@ -119,6 +122,28 @@
         object('bracket:'+i,open(i)+M.show(p.map(o=>o.term))+(i===0?')':')]'),'card term-card'))+'</div>':'').join('');
     return hasPending?row((scene==='nested'&&!manual?object('bracket:all','− [('+M.show(state.pending[0].map(o=>o.term))+') − ('+M.show(state.pending[1].map(o=>o.term))+')]','card term-card'):items)+receiver('bracket-zone',tx('拖到這裏移除括號','Drop here to remove brackets'))):'';
   }
+  function coefficientScene(){
+    const c=state.coefficient,variable=R.power(R.variable('x'),c.power);
+    const names=[R.variable('p')+variable,A.display(T(c.other,1),true),'+ 2',A.display(T(c.known,c.power)) ,'+ '+R.variable('x')];
+    const token=i=>object('source:'+i,names[i],'card term-card');
+    const number=(field,label,v,min,max)=>'<label>'+label+' <input type="number" data-coefficient="'+field+'" min="'+min+'" max="'+max+'" value="'+(v??'')+'"></label>';
+    const effective=c.subtract?-c.known:c.known;
+    const relation=R.variable('p')+(effective<0?' − ':' + ')+Math.abs(effective);
+    const ready=c.picked.length===2;
+    return stage(tx('目標係數','Target coefficient')+'　'+variable+'　→　'+A.number(c.target))+
+      '<p>'+tx('將影響目標係數的兩項拖入下方，或逐一點選項及放置區。','Move both contributing terms below, or select each term and then the tray.')+'</p>'+
+      row('('+token(0)+token(1)+token(2)+') '+(c.subtract?'−':' + ')+' ('+token(3)+token(4)+')')+
+      row(receiver('contributors',c.picked.length?c.picked.map(i=>names[i]).join('　'):tx('放置相關項','Place contributing terms'),'target'))+
+      (c.mistake?'<p class="wrong" role="status">'+tx('比較字母及指數。這一項對目標次數沒有貢獻。','Compare the variable and its power. This term does not contribute to the requested coefficient.')+'</p>':'')+
+      (ready?stage(relation+' = '+A.number(c.target))+row(number('guess',tx('試填 p','Try p'),c.guess,-30,30))+
+        (c.guess===null?'':stage(A.number(c.guess)+(effective<0?' − ':' + ')+Math.abs(effective)+' = '+A.number(c.guess+effective)+'　'+
+        (c.guess+effective===c.target?tx('符合目標','Matches target'):tx('再與目標比較','Compare with the target again')))):'')+
+      (c.shown?stage(relation+' = '+A.number(c.target)+'　⇒　'+R.variable('p')+' = '+A.number(c.target-effective)):'')+
+      row(button('coeff-sign',c.subtract?tx('括號運算：減','Bracket operation: subtract'):tx('括號運算：加','Bracket operation: add'))+
+        number('known',tx('括號內指定次數的係數','Coefficient inside the second bracket'),c.known,-9,9)+
+        number('target',tx('目標係數','Target coefficient'),c.target,-12,12)+
+        number('other',tx('一次項係數','Linear coefficient in first bracket'),c.other,1,9));
+  }
   function addScene(){
     const example=sceneState();
     const first=M.show(example.terms);
@@ -177,15 +202,15 @@
       slider('split',tx('分割位置','Divider position'),1,area.width-1)+'</div></div>';
   }
   function explore(){
-    const choices=section===2?['group','combine','addition','subtract','nested']:['monomial','distribute','grid','square','area'];
+    const choices=section===2?['group','combine','addition','subtract','nested','coefficient']:['monomial','distribute','grid','square','area'];
     const controls=button('example',tx('換示例','New example'))+button('reset',tx('重設','Reset'))+
       button('undo',tx('復原','Undo'),disabled(!history.length))+button('redo',tx('重做','Redo'),disabled(!future.length))+
-      (scene==='area'?button('area-reveal',[
+      (scene==='coefficient'?button('coeff-show',state.coefficient.shown?tx('隱藏解','Hide solution'):tx('揭示解','Reveal solution')):scene==='area'?button('area-reveal',[
         tx('揭示兩部分的面積','Reveal component areas'),tx('揭示分配律','Reveal the distributive law'),tx('隱藏面積關係','Hide area relationship')][areaStage],active(areaStage>0)):
         button('hide',hidden?tx('顯示結果','Show result'):tx('隱藏結果','Hide result'),active(!hidden)))+
       (['addition','subtract','nested','distribute'].includes(scene)?button('manual',manual?tx('逐項模式','One term at a time'):tx('整組模式','Whole group'),active(manual)):'');
     return '<nav class="module-tabs" aria-label="'+tx('互動模組','Lab modules')+'">'+choices.map(s=>button('scene:'+s,l(scenes[s]),active(scene===s))).join('')+'</nav>'+row(controls)+
-      (scene==='area'?areaScene():section===2?addScene():multiplyScene());
+      (scene==='area'?areaScene():scene==='coefficient'?coefficientScene():section===2?addScene():multiplyScene());
   }
   function practice(filtersOpen){
     const types=practiceTypes();
@@ -292,6 +317,7 @@
     });
   }
   function accepts(from,to){
+    if(scene==='coefficient')return from.startsWith('source:')&&to==='contributors';
     if(from===to)return false;
     if(from.startsWith('term:')&&to.startsWith('term:')){
       return M.like(state.terms[Number(from.split(':')[1])],state.terms[Number(to.split(':')[1])]);
@@ -313,6 +339,14 @@
       return;
     }
     if(!accepts(from,to))return;
+    if(scene==='coefficient'){
+      const i=Number(from.split(':')[1]);
+      change(({coefficient:c})=>{
+        c.mistake=i!==0&&i!==3;
+        if(!c.mistake&&!c.picked.includes(i))c.picked.push(i);
+      });
+      return;
+    }
     if(from.startsWith('bracket')){unbracket(from);return;}
     const [kind,i]=from.split(':'), [dest,j,k]=to.split(':');
     if(kind==='left'){
@@ -378,6 +412,20 @@
     }
   });
   root.addEventListener('change',e=>{
+    if(e.target.dataset.coefficient){
+      const el=e.target,field=el.dataset.coefficient;
+      if(el.value===''&&field==='guess'){change(({coefficient:c})=>{c.guess=null;});return;}
+      const value=el.valueAsNumber;
+      if(!Number.isInteger(value)||!el.checkValidity()||field==='known'&&value===0){
+        el.value=state.coefficient[field]??'';
+        return;
+      }
+      change(({coefficient:c})=>{
+        c[field]=value;
+        if(field!=='guess'){c.shown=false;c.guess=null;}
+      });
+      return;
+    }
     if(e.target.hasAttribute('data-type')){
       newQuestion(e.target.value);render();
       if(!section)root.querySelector('[data-type]').focus({preventScroll:true});
@@ -391,6 +439,8 @@
     if(id==='language'){lang=key;shell.save(key);}
     if(id==='mode'){mode=key;selected=null;}
     if(id==='scene'){scene=key;reset();}
+    if(id==='coeff-show'){state.coefficient.shown=!state.coefficient.shown;}
+    if(id==='coeff-sign'){change(({coefficient:c})=>{c.subtract=!c.subtract;c.shown=false;c.guess=null;});return;}
     if(id==='manual'){manual=!manual;selected=null;}
     if(id==='hide')hidden=!hidden;
     if(id==='area-reveal')areaStage=(areaStage+1)%3;

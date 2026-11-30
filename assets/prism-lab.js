@@ -34,7 +34,10 @@
     const vertices=faces.flat();
     if(!vertices.length){el.innerHTML='';return;}
     const center=[0,1,2].map(i=>(Math.min(...vertices.map(p=>p[i]))+Math.max(...vertices.map(p=>p[i])))/2);
-    const project=p=>R.project(p.map((v,i)=>v-center[i]),camera,320,180,290/extent);
+    const shift=p=>p.map((v,i)=>v-center[i]);
+    const scale=290/extent;
+    const project=p=>R.project(shift(p),camera,320,180,scale);
+    const rightAngle=(foot,alongHeight,alongBase)=>R.rightAngle(shift(foot),shift(alongHeight),shift(alongBase),camera,320,180,scale,.9,'#a7520e');
     const poly=(p,attributes)=>'<polygon points="'+p.map(v=>project(v).slice(0,2).join(',')).join(' ')+'" '+attributes+'/>';
     const mark=(p,label,attrs='')=>{const [x,y]=project(p);return '<text x="'+x+'" y="'+y+'" text-anchor="middle" '+attrs+'>'+label+'</text>';};
     const midpoint=(a,b)=>a.map((v,i)=>(v+b[i])/2);
@@ -61,11 +64,14 @@
         return mark(anchor,f(edges[i])+' cm','data-net-measure="width"');
       }).join('');
       const side=sideFaces[0];
-      if(side)el.innerHTML+=mark(midpoint(side[1],side[2]),f(h)+' cm','data-net-measure="height" dx="-8" dy="-8"');
+      if(side)el.innerHTML+=line(side[1],side[2],'#a7520e')+
+        rightAngle(side[1],side[2],side[0])+mark(midpoint(side[1],side[2]),f(h)+' cm','data-net-measure="height" dx="-8" dy="-8"');
     }
     if(options.height){
-      const g=options.height,[x,z]=g.p[0],a=[x,0,z],b=[x,g.h,z],c=[x+g.s,g.h,z],d=Math.min(.6,g.h/3);
-      el.innerHTML+=line(a,c,'#6754ae','data-pick="edge"')+line(a,b,'#a7520e','data-pick="height" stroke-dasharray="5 3"')+line([x+d,0,z],[x+d,d,z],'#a7520e')+line([x+d,d,z],[x,d,z],'#a7520e')+mark([x-d,g.h/2,z],'h');
+      const g=options.height,[a,alongBase]=g.rows[0],[x,,z]=a,b=[x,g.h,z],c=g.rows[1][0];
+      if(g.s)el.innerHTML+=line(b,c,'#a7520e','stroke-dasharray="5 3" opacity=".55"');
+      el.innerHTML+=line(a,c,'#6754ae','data-pick="edge"')+line(a,b,'#a7520e','data-pick="height" stroke-dasharray="5 3"')+
+        rightAngle(a,b,alongBase)+mark([x-.6,g.h/2,z],'h');
     }
     if(options.structure){
       const g=options.structure,shown=new Set(visible.map(({i})=>i)),n=g.n,showHidden=display().hiddenStructure;

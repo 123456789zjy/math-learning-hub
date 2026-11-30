@@ -251,8 +251,12 @@
     // Give the currently selected measures first choice of space, then place the neutral labels.
     for(const {part,value,caption} of texts.sort((a,b)=>Number(Boolean(b.value))-Number(Boolean(a.value)))){
       const position=placeAngleLabel(part,caption,value?1.36:1.22,occupied);
+      const [x,y]=f.point(position);
+      const hit=targets.includes(part.key)?
+        '<rect data-lab-action="pick" data-value="'+part.key+'" x="'+(x-21)+'" y="'+(y-16)+
+        '" width="42" height="32" fill="transparent" style="cursor:pointer" aria-hidden="true"/>':'';
       body+='<g '+(value?'data-parallel-measure':'data-parallel-label')+'="'+part.key+'">'+
-        G.label(f,position,caption,value?C.ink:C.muted,19)+'</g>';
+        hit+G.label(f,position,caption,value?C.ink:C.muted,19)+'</g>';
     }
     if(!ui)return body;
     const t=G.at(center,s.transversal,lengthFor(s.transversal)-.17);
@@ -286,8 +290,12 @@
         const [a,b]=picks.map(key=>angleValue(model,key));
         const equation=view.relation==='interior'?G.angleText(a)+' + '+G.angleText(b)+' = '+G.angleText(a+b):
           G.angleText(a)+(G.near(a,b)?' = ':' ≠ ')+G.angleText(b);
+        const sum=G.angleText(a+b);
         const conclusion=model.parallel||view.relation==='opposite'?relationReasons[view.relation]:
-          ['兩線不平行。比較這對角的實測角度。','The lines are not parallel. Compare the measurements of this pair.'];
+          view.relation==='interior'?
+            ['這一對仍是同旁內角。兩線不平行，這一對的角度和是 '+sum+'。','This is still a same-side interior pair. The lines are not parallel. These angles add to '+sum+'.']:
+            [`這一對仍是${relationNames[view.relation][0]}。兩線不平行，這一對的實測角度不同。`,
+              `The position still makes these ${relationNames[view.relation][1].toLowerCase()}. The lines are not parallel. This pair has different measurements.`];
         evidence='<div data-parallel-conclusion>'+u.math(equation)+'<p>'+u.text(conclusion)+'</p></div>';
       }
       const choose=G.actions(Object.entries(relationNames).map(([key,name])=>
@@ -300,8 +308,10 @@
       const directions=view.directions?range(u,s,'transversal',['截線方向','Transversal direction'],...parallelLimits.transversal)+
         range(u,s,'base',['上方直線方向','Upper line direction'],...parallelLimits.base)+
         (!s.lock?range(u,s,'tilt',['下線相對傾斜','Lower line tilt'],...parallelLimits.tilt):''):'';
+      const hint=picks.length?'<p class="lab-caption">'+u.t('點圖上的角或已顯示的字母，可直接選取配對。',
+        'Select an angle or its visible letter to find the matching angle.')+'</p>':'';
       return G.workspace(u.svg(picture,u.t('兩條直線被一條截線相交','Two lines cut by a transversal'),640,360,'group')+evidence,
-        choose+reveal+controls+directions);
+        choose+reveal+hint+controls+directions);
     },
     act(s,key,v){
       const view=s.presentation;

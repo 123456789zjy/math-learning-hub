@@ -69,9 +69,13 @@
   function table(headers,rows){return `<table class="data-table"><thead><tr>${headers.map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table>`;}
   function updateB(){const b=s.b,h=b.lock?M.height(b.V,b.B):b.h,refH=b.V/12,V=b.B*h;
     const extent=Math.max(11,refH+4,h+4,2*Math.sqrt(b.B)+3);
-    const dims=(B,H)=>[{a:[-Math.sqrt(B)/2,-H/2,0],b:[-Math.sqrt(B)/2,H/2,0],text:`h${rel(H)}${f(H)} cm`,dx:-12}];
-    G.draw($('#reference'),[{model:M.prism(M.areaBase('rectangle',12),refH)}],{extent,width:360,height:370,dimensions:display().comparisonHeight?dims(12,refH):[]});
-    G.draw($('#compare'),[{model:M.prism(M.areaBase(b.shape,b.B),h)}],{extent,width:360,height:370,dimensions:display().comparisonHeight?dims(b.B,h):[]});
+    const reference=M.prism(M.areaBase('rectangle',12),refH),comparison=M.prism(M.areaBase(b.shape,b.B),h);
+    const dims=({points:[[x,z],[endX,endZ]],h:H})=>[{
+      a:[x,-H/2,z],b:[x,H/2,z],perpendicularTo:[endX,-H/2,endZ],
+      text:`h${rel(H)}${f(H)} cm`,color:'#a7520e',dx:-12
+    }];
+    G.draw($('#reference'),[{model:reference}],{extent,width:360,height:370,dimensions:display().comparisonHeight?dims(reference):[]});
+    G.draw($('#compare'),[{model:comparison}],{extent,width:360,height:370,dimensions:display().comparisonHeight?dims(comparison):[]});
     $$('[data-param="b.h"]').forEach(e=>{e.disabled=b.lock;e.closest('.field').hidden=b.lock;if(b.lock)e.value=h;});
     $('#b-equation').innerHTML=hide()?'':b.lock?`h = ${frac('V','B')} = ${frac(b.V,b.B)} ${rel(h)} ${value(h,'cm')}`:`V = B × h = ${f(b.B)} × ${f(h)} = ${value(V,'cm³')}`;
     $('#comparison-table').innerHTML=table(['','B (cm²)','h (cm)','V (cm³)'],[['A',12,value(refH),value(b.V)],['B',f(b.B),value(h),value(V)]]);
@@ -82,21 +86,15 @@
     $('#inverse').innerHTML=$('#inverse').hidden?'':`<path d="M45 15V145H475" fill="none" stroke="#52637a"/><path d="${path}" fill="none" stroke="#087a73" stroke-width="3"/><circle cx="${px(b.B)}" cy="${py(h)}" r="5" fill="#6851bc"/><text x="465" y="170">B</text><text x="20" y="20">h</text><text x="65" y="25">V = ${f(b.V)} cm³ (${T('固定','fixed')})</text><text x="55" y="163">0</text><text x="440" y="163">80</text><text x="5" y="30">${f(maxH)}</text>`;
     $('#b-samples').innerHTML=s.comparisons.length?table(['B (cm²)','h (cm)','V (cm³)'],s.comparisons.map(x=>[f(x.B),value(x.h),value(x.B*x.h)])):'';
   }
-  function triangleDims(a,b,h,{unknown=false}={}){
-    return [{a:[-a/2,h/2,-b/3],b:[a/2,h/2,-b/3],text:`b=${f(a)} cm`,dy:30},
-      {a:[0,h/2,-b/3],b:[0,h/2,2*b/3],text:`t=${unknown?'?':f(b)} cm`,color:'#6851bc',dx:-35,dash:true},
-      {a:[a/2,h/2,-b/3],b:[a/2,h/2,-b/3],text:`h=${f(h)} cm`,color:'#a7520e',dx:35,dash:true}];
+  function triangleDims(a,b,h){
+    const x=a/2,y=h/2,z=-b/3;
+    return [{a:[-x,y,z],b:[x,y,z],text:`b=${f(a)} cm`,dy:30},
+      {a:[0,y,z],b:[0,y,2*b/3],perpendicularTo:[x,y,z],text:`t=${f(b)} cm`,color:'#6851bc',dx:-35,dash:true},
+      {a:[x,-y,z],b:[x,y,z],perpendicularTo:[-x,-y,z],text:`h=${f(h)} cm`,color:'#a7520e',dx:35,dash:true}];
   }
   function updateC(){const c=s.c,B=M.triangleArea(c.base,c.altitude),V=B*c.height,wrong=B*c.altitude;
     const dims=triangleDims(c.base,c.altitude,c.height).filter((d,i)=>!i||(i===1?display().triangleHeight:display().prismHeight));
-    const size=Math.min(c.base,c.altitude)*.12,z=-c.altitude/3,y=c.height/2;
-    const annotations=[];
-    if(display().triangleHeight)annotations.push({path:[[size,y,z],[size,y,z+size],[0,y,z+size]],color:'#6851bc'});
-    if(display().prismHeight){
-      const x=c.base/2, d=Math.min(size,c.height/3);
-      annotations.push({path:[[x-d,y,z],[x-d,y-d,z],[x,y-d,z]],color:'#a7520e'});
-    }
-    G.draw($('#triangle'),[{model:M.prism(M.base('triangle',c.base,c.altitude),c.height)}],{extent:Math.max(10,c.base+c.altitude*.7,c.height+5),dimensions:dims,annotations});
+    G.draw($('#triangle'),[{model:M.prism(M.base('triangle',c.base,c.altitude),c.height)}],{extent:Math.max(10,c.base+c.altitude*.7,c.height+5),dimensions:dims});
     $('#triangle-height-caption').hidden=!display().triangleHeight;
     $('#prism-height-caption').hidden=!display().prismHeight;
     $('#c-equation').innerHTML=hide()?'':`B = ${frac(1,2)} × ${f(c.base)} × <span class="legend-t">${f(c.altitude)}</span> = ${value(B,'cm²')}<br>V = B × <span class="legend-p">${f(c.height)}</span> = ${value(V,'cm³')}`;

@@ -40,13 +40,13 @@
       '1.3':{a:12+seed%5,b:18+seed%5,c:24+seed%5,mode:'lcm',used:[],matched:[],view:'division'},
       '1.4':{a,b,c:3,form:0,tree:null},
       '2.1':{a:-4+seed%6,b:2,mode:'compare'},
-      '2.2':{a:-2+seed%5,b:-3,op:'−',counters:[1,1,1,-1,-1]},
+      '2.2':{a:-2+seed%5,b:-3,op:'−',counters:Array(Math.abs(-2+seed%5)).fill(Math.sign(-2+seed%5)),removed:0},
       '2.3':{a:-a,b:-3,op:'×',form:0,tree:null},
       '3.1':{a,b,form:0,parts:[],quantity:3},
       '3.2':{a:-a,b,placed:false},
       '3.3':{position:4,a,b,kind:'triangle',pattern:'fibonacci',nextPlaced:null},
       '4.1':{category:0,decision:null,eq:[F(a),F(b),F(0),F(b-a*3+seed%4*a)],trial:0,k:2,ledger:[]},
-      '4.2':{a,b,qty:7+seed%5,mode:0,unknown:0}
+      '4.2':{a,b,qty:7+seed%5,mode:0,short:10+seed%5,gap:4+seed%4,transfer:false,draft:{role:null,tokens:[],equation:[null,null,null,null],reverse:false,answer:null,answerInput:''}}
     };
     return options[key];
   };
@@ -58,21 +58,31 @@
   const digits=Array.from({length:10},(_,i)=>card('digit:'+i,i)).join('');
   const terms=ns=>ns.map(math).join(', ');
   const smallPrimes=[2,3,5,7,11,13,17,19,23,29,31];
-  const legal=(pred,z,e)=>{if(!pred){notice=T(z,e);render();}return pred;};
+  const legal=(pred,z,e)=>{if(!pred){notice=[z,e];render();}return pred;};
   function numberBuilder(){
-    const number=Number(s.digits.join('')),sum=s.digits.reduce((x,y)=>x+y),d=s.div;
-    const unit=({2:10,5:10,10:10,4:100,8:1000})[d];
-    const tail=unit?number%unit:0;
-    const proof=unit?number+' = '+Math.floor(number/unit)+' × '+unit+' + '+tail+' · '+unit+' ÷ '+d+' = '+unit/d:
-      d===6?T('2 的條件：','Test for 2: ')+(number%2===0?'✓':'✗')+' · '+T('3 的條件：','Test for 3: ')+(sum%3===0?'✓':'✗'):
-        number+' = '+s.digits.map((v,i)=>v+' × '+(10**(s.digits.length-1-i)-1)).join(' + ')+' + '+sum;
-    const slots=s.digits.map((v,i)=>zone('slot:'+i,s.missing===i?'□':v)).join('');
-    return tip('拖數字到指定數位，或點數字後點數位。','Drag a digit to a place, or select the digit and place.')+
-      row(digits)+row(slots)+row(menu('length',T('位數','Number of places'),[2,3,4,5,6].map(i=>[i,i]),s.digits.length)+menu('div',T('除數','Divisor'),[2,3,4,5,6,8,9,10].map(d=>[d,d]),d))+
-      statement(number+' ÷ '+d)+result(T('個位','Ones')+' = '+s.digits.at(-1)+'　;　'+
-        T('末兩位／末三位','Last two / last three')+' = '+s.digits.slice(-2).join('')+' / '+s.digits.slice(-3).join('')+
-        '　·　'+T('數位和','Digit sum')+' = '+sum+'<br>'+proof)+
-      result(number+' ÷ '+d+'　'+(number%d===0?T('可整除','Divisible'):T('不可整除','Not divisible')),2);
+    const position=s.missing, divisor=s.div;
+    const places=s.digits.map((digit,i)=>i===position?(s.trial??'□'):digit);
+    const number=Number(places.join(''));
+    const candidates=Array.from({length:10},(_,i)=>i).filter(digit=>
+      (position!==0||digit!==0)&&Number(s.digits.map((v,i)=>i===position?digit:v).join(''))%divisor===0);
+    const sum=places.reduce((total,v)=>total+Number(v),0);
+    const tail={2:1,5:1,10:1,4:2,8:3}[divisor];
+    let evidence;
+    if(tail){
+      const label=[null,T('個位','Ones'),T('末兩位','Last two digits'),T('末三位','Last three digits')][tail];
+      evidence=label+' = '+places.slice(-tail).join('')+'　·　'+10**tail+' = '+divisor+' × '+10**tail/divisor;
+    }else{
+      evidence=T('數位和','Digit sum')+' = '+places.join(' + ')+' = '+sum;
+      if(divisor===6)evidence+='　·　'+T('個位','Ones')+' = '+places.at(-1)+
+        '<br>'+T('同時檢查個位是否為偶數，以及數位和是否為 3 的倍數。','Check both the parity of the ones digit and whether the digit sum is a multiple of 3.');
+      else evidence+='<br>'+number+' = '+sum+' + '+(number-sum)+'　·　'+(number-sum)+' = '+divisor+' × '+((number-sum)/divisor);
+    }
+    const slots=places.map((v,i)=>zone('slot:'+i,v)).join('');
+    return tip('拖動數字到數位。要窮舉缺位，可先選一格遮住，再逐一試放數字。','Drop digits into places. To investigate a missing place, cover it and try different digits.')+
+      row(digits)+row(slots)+row(menu('length',T('位數','Number of places'),[2,3,4,5,6].map(i=>[i,i]),s.digits.length)+menu('div',T('除數','Divisor'),[2,3,4,5,6,8,9,10].map(d=>[d,d]),divisor)+
+      menu('missing',T('遮住數位','Cover a place'),[['none',T('全部顯示','Show all')],...places.map((_,i)=>[i,T('左起第 '+(i+1)+' 位','Place '+(i+1)+' from left')])],position<0?'none':position))+
+      statement(places.join('')+' ÷ '+divisor)+(Number.isFinite(number)?result(evidence)+result(number%divisor===0?T('可整除','Divisible'):T('不可整除','Not divisible'),2):'')+
+      (position>=0?result(T('所有可填數字','All possible digits')+'　'+(candidates.join(', ')||T('無','None')),2):'');
   }
   function factorLab(){
     const fs=N.factors(s.number);
@@ -167,6 +177,28 @@
       tip('點選已能計算的括號或同級子運算。','Select an evaluable bracket or equal-priority operation.')+
       statement(show(active),true)+result(fmt(N.value(active)));
   }
+  const counterNet=()=>s.counters.reduce((sum,token)=>sum+token,0);
+  const boardActive=()=>Number.isInteger(s.a)&&Number.isInteger(s.b);
+  function resetCounters(){
+    s.counters=Number.isInteger(s.a)?Array(Math.abs(s.a)).fill(Math.sign(s.a)):[];
+    s.removed=0;
+  }
+  function counterBoard(){
+    if(!boardActive())return tip('半整數請用上方數線；整數可用每枚值一的棋子操作。','Use the number line for half integers. Each counter on the integer board is worth one unit.');
+    const subtract=s.op==='−';
+    return '<h3>'+(subtract?T('用棋子演示減法','Subtract with counters'):T('用棋子演示加法','Add with counters'))+'</h3>'+
+      (subtract?tip('需要時加入零對，再把要減去的棋子移至「取走」。','Add zero pairs as needed, then move the counters being subtracted to Remove.'):
+        tip('逐枚加入第二個數的棋子，再觀察數線。','Add the second number one counter at a time, and observe the number line.'))+
+      row(button('zero-pair',T('加入一個零對','Add a zero pair'))+
+        (subtract?'':button('add-operand',T('加入一枚','Add one')+' '+(s.b<0?'−1':'+1')))+
+        s.counters.map((v,i)=>card('take:'+i,v>0?'+1':'−1')).join('')+
+        (subtract?zone('remove-counter',T('取走','Remove')):'')+
+        (s.counters.includes(1)&&s.counters.includes(-1)?button('cancel-pair',T('抵消一對','Cancel one pair')):''))+
+      '<output data-counter-net>'+T('棋子總值','Net counter value')+' = '+math(counterNet())+'</output> · '+
+      (subtract?T('已取走 '+s.removed+'／'+Math.abs(s.b)+' 枚','Removed '+s.removed+' of '+Math.abs(s.b)):
+        T('已加入 '+s.removed+'／'+Math.abs(s.b)+' 枚','Added '+s.removed+' of '+Math.abs(s.b)))+
+      (s.removed===Math.abs(s.b)?tip('已完成指定運算。','The requested operation is complete.'):'');
+  }
   function numberLine(){
     const P=v=>380+v*30, ticks=Array.from({length:21},(_,i)=>i-10);
     const isSum=key==='2.2', opposite=s.mode==='opposite';
@@ -177,6 +209,10 @@
     if(isSum&&reveal&&target!==s.a){
       const direction=Math.sign(target-s.a),end=reveal>=2?P(target):P(s.a)+direction*20;
       svg+='<path d="M'+P(s.a)+' 58 H'+end+' m'+(-direction*7)+' -5 l'+(direction*7)+' 5 l'+(-direction*7)+' 5" fill="none" stroke="var(--lab-accent)" stroke-width="3"/>';
+    }
+    if(isSum&&boardActive()&&s.removed){
+      const end=P(counterNet());
+      svg+='<path d="M'+P(s.a)+' 65 H'+end+'" stroke="var(--lab-focus)" stroke-width="3"/><circle data-counter-position="'+counterNet()+'" cx="'+end+'" cy="65" r="6" fill="var(--lab-focus)"/>';
     }
     const showTarget=isSum||opposite?reveal>=2:true;
     svg+=point(s.a,71,'var(--lab-accent)','a')+(showTarget?point(target,51,'var(--lab-focus)',opposite?'opposite':'b'):'')+'</svg>';
@@ -189,7 +225,7 @@
         (s.op==='−'?'　'+math(s.a)+' + ('+math(-s.b)+')':''):opposite?T('相反數到零點的距離相同。非零的相反數位於零點兩側。','Opposites lie equally far from zero. Nonzero opposites lie on opposite sides of zero.'):
         T('沿數線向右，數值愈大。','Values increase to the right of the number line.'))+
       result((opposite?'B = '+math(target):label)+(isSum?'':'<br>'+T('到零的距離：','Distances from zero: ')+Math.abs(s.a)+', '+Math.abs(target)),2)+
-      (isSum?'<h3>'+T('抵消一個零對','Cancel a zero pair')+'</h3>'+row(s.counters.map((c,i)=>card('counter:'+i,c>0?'+1':'−1')).join(''))+(s.counters.length<5?statement(T('棋子總值','Net counter value')+' = '+math(s.counters.reduce((a,b)=>a+b,0))):''):'');
+      (isSum?counterBoard():'');
   }
   function multiplyLab(){
     const products=Array.from({length:9},(_,i)=>i-4).map(v=>math(s.a)+' × ('+math(v)+')'+(reveal>=2?' = '+math(s.a*v):''));
@@ -223,6 +259,26 @@
       statement(original,true)+row(card('substitute:'+s.a,math(s.a))+zone('formula-zone',T('代入 x 的所有位置','Substitute at every x')))+
       (s.placed?statement(y+' = 2 × '+R.power(fv,2)+' + 3 × '+fv+' + '+s.b)+result(''+math(2*s.a*s.a+3*s.a+s.b)):'');
   }
+  function growthBoard(rows){
+    const original=rows.map((count,i)=>Array.from({length:count},(_,j)=>(i+1)+','+(j+1))).flat();
+    const fixed=new Set(original), added=new Set(s.added||[]), size=s.position;
+    const square=s.kind==='square', nextWidth=square||s.kind==='triangle'?size+1:s.kind==='linear'?s.a:2;
+    const full=new Set([...fixed,...added]);
+    const targets=square?[[0,0],[0,1],[1,0],[1,1]].map(([r,c])=>
+      new Set(Array.from({length:(size+1)**2},(_,i)=>(r+Math.floor(i/(size+1)))+','+(c+i%(size+1))))):
+      [new Set([...fixed,...Array.from({length:nextWidth},(_,j)=>(size+1)+','+(j+1))])];
+    const complete=targets.some(target=>target.size===full.size&&[...full].every(p=>target.has(p)));
+    const cols=Math.max(...rows,nextWidth)+2, cells=[];
+    for(let r=0;r<=size+1;r++)for(let c=0;c<cols;c++){
+      const p=r+','+c;
+      cells.push(fixed.has(p)?'<span class="growth-fixed">●</span>':
+        '<button type="button" data-model="growth:'+p+'" aria-label="'+T('行 '+(r+1)+' 列 '+(c+1),'Row '+(r+1)+' column '+(c+1))+'" aria-pressed="'+added.has(p)+'">'+(added.has(p)?'●':'·')+'</button>');
+    }
+    return '<details data-demo-details="growth"><summary>'+T('親手砌出下一項','Build the next figure')+'</summary>'+
+      tip('保留原有的點，點空格加入新點；再點一下可移除。','Keep the original dots. Select a space to add a dot, or select it again to remove it.')+
+      '<div class="growth-board" style="--growth-cols:'+cols+'">'+cells.join('')+'</div><output>'+
+      T('已加 '+added.size+' 點','Added '+added.size+' dots')+(complete?' · '+T('已砌出下一項','Next figure complete'):'')+'</output></details>';
+  }
   function sequenceLab(){
     const index=s.position,kind=s.kind;
     const val=N.dotCount(kind,index,s.a,s.b),before=index===1?0:N.dotCount(kind,index-1,s.a,s.b);
@@ -231,7 +287,7 @@
     return row(menu('kind',T('圖形','Pattern'),[['triangle',T('三角形','Triangular')],['square',T('正方形','Square')],['odd',T('奇數','Odd')],['even',T('偶數','Even')],['linear',T('固定增量','Constant increment')]],kind)+
       range('position',n,1,9,index)+(kind==='linear'?range('a','a',1,5,s.a)+range('b','b',0,7,s.b):''))+
       figures.map((count,i)=>'<div class="pattern-row">'+Array.from({length:count},(_,j)=>'<span class="pattern-dot '+(reveal&&(i===index-1||kind==='square'&&j===index-1)?'fresh':'')+'"></span>').join('')+'</div>').join('')+
-      statement(n+' = '+index,true)+result(T('新增的點','New dots')+' = '+(val-before))+
+      growthBoard(figures)+statement(n+' = '+index,true)+result(T('新增的點','New dots')+' = '+(val-before))+
       result(formula+'　·　'+T('項值','Term value')+' = '+val,2)+continuePattern();
   }
   function continuePattern(){
@@ -271,41 +327,149 @@
         zone('class:linear',T('一元一次方程','Linear equation in one unknown'))+zone('class:other',T('其他方程','Other equation')))+
       (s.decision?tip(s.decision===correct?'分類正確。':'核對等號、未知數個數及最高次數。',s.decision===correct?'Correct classification.':'Check the equality sign, the number of unknowns and highest power.'):'')+'</details>';
   }
+  const emptyDraft=()=>({role:null,tokens:[],equation:[null,null,null,null],reverse:false,answer:null,answerInput:''});
+  let teachingRibbon=null, practiceRibbon=null;
+  function switchRibbon(toPractice){
+    if(toPractice&&s.transfer)return;
+    if(toPractice){
+      teachingRibbon=structuredClone(s);
+      s=practiceRibbon?structuredClone(practiceRibbon):{...s,mode:1,transfer:true,short:13,gap:5,draft:emptyDraft()};
+    }else{
+      practiceRibbon=structuredClone(s);
+      s=teachingRibbon??{...initial(),mode:1};
+    }
+    undo=[];redo=[];reveal=0;notice='';selected=null;render();
+  }
+  document.addEventListener('foundation-transfer',()=>{if(key==='4.2')switchRibbon(true);});
+  function differenceLab(){
+    const {short,gap,transfer,draft}=s, long=short+gap,total=short+long;
+    const names={short:T('甲帶','Ribbon A'),long:T('乙帶','Ribbon B')};
+    const other=draft.role==='short'?'long':'short';
+    const tokenLabel=t=>({x:x,gap,plus:'+',minus:'−'})[t];
+    const expression=draft.tokens.map(tokenLabel).join(' ');
+    const expected=draft.role==='short'?1:-1;
+    const [first,sign,last]=draft.tokens;
+    const valid=draft.tokens.length===3 && ((first==='x'&&last==='gap'&&sign===(expected===1?'plus':'minus'))||
+      (expected===1&&first==='gap'&&sign==='plus'&&last==='x'));
+    const termLabels={short:names.short,long:names.long,total:String(total),gap:String(gap),plus:'+',minus:'−'};
+    if(draft.role){termLabels[draft.role]=x;termLabels[other]=expression?'('+expression+')':'□';}
+    const [a,op,b,c]=draft.equation;
+    const correct=valid&&[a,b].includes('short')&&[a,b].includes('long')&&op==='plus'&&c==='total';
+    const box=(idx)=>zone('eqslot:'+idx,termLabels[draft.equation[idx]]??'□');
+    const sumBoxes=box(0)+box(1)+box(2);
+    const bar=k=>{
+      const len=k==='short'?short:long;
+      return '<div class="ribbon-row"><span>'+names[k]+'</span>'+zone('ribbon:'+k,draft.role===k?x:(draft.role&&valid?expression:'□'))+
+        '<div class="ribbon-scale" aria-hidden="true"><i style="width:'+len/long*100+'%"></i>'+
+        (k==='short'?'<b style="width:'+gap/long*100+'%">'+gap+'</b>':'')+'</div></div>';
+    };
+    const note=()=>{
+      if(!draft.role||draft.tokens.length!==3||valid)return '';
+      if(first==='x'&&last==='gap'&&(sign==='plus'||sign==='minus')){
+        const trial=Math.max(8,gap+1),candidate=trial+(sign==='minus'?-gap:gap);
+        return tip('試 x＝'+trial+'：另一條長 '+candidate+'。它應比 x '+(expected===1?'長':'短')+'。','Try x = '+trial+': the other length is '+candidate+'. Should it be longer or shorter than x?');
+      }
+      return tip('檢查兩個量及它們的差。','Check the two lengths and the difference between them.');
+    };
+    const choices=Array.from({length:20},(_,i)=>[i+1,2*(i+1)+gap]);
+    const controls=row(menu('mode',T('情境','Context'),[[0,T('活動費','Activity cost')],[1,T('長度相差','Difference of lengths')],[2,T('長度倍數','Multiple of a length')]],1)+
+      range('gap',T('相差（cm）','Difference (cm)'),1,12,gap)+menu('short',T('合共（cm）','Total (cm)'),choices,short)+button('transfer',transfer?T('課堂示例','Teaching example'):T('遷移挑戰','Transfer challenge')));
+    const bands='<div class="ribbon-pair">'+(transfer?bar('long')+bar('short'):bar('short')+bar('long'))+'<strong>｝ '+total+' cm</strong></div>';
+    let model=controls+'<p>'+T('甲、乙合共 '+total+' cm。'+(transfer?'甲比乙短 ':'乙比甲長 ')+gap+' cm。求'+(transfer?'甲':'乙')+'帶長。',
+      'A and B total '+total+' cm. '+(transfer?'A is shorter than B':'B is longer than A')+' by '+gap+' cm. Find '+(transfer?'A':'B')+'.')+'</p>'+
+      row(card('setx',T('設未知數','Assign')+' '+x))+bands;
+    if(draft.role)model+=row(['x','plus','minus','gap'].map(t=>card('ribtoken:'+t,tokenLabel(t))).join('')+zone('ribexpr',names[other]+' = '+(expression||'□'))+
+      button('ribback',T('刪除末項','Remove last token')))+note();
+    if(valid){
+      model+=row(Object.keys(termLabels).map(t=>card('ribterm:'+t,termLabels[t])).join(''))+
+        row((draft.reverse?box(3)+' = '+sumBoxes:sumBoxes+' = '+box(3))+button('swap-equation',T('交換等號兩側','Swap sides')));
+      if(draft.equation.every(Boolean)){
+        if(correct){
+          model+=tip('兩條帶的總長符合題設。','Your equation represents both ribbons and their total.');
+          model+=row('<label>'+T('所求帶長（cm）','Requested length (cm)')+' <input type="number" data-ribbon-answer value="'+(draft.answerInput??'')+'"></label>'+button('ribanswer',T('核對','Check')));
+          if(draft.answer!==null)model+='<div data-ribbon-feedback>'+(draft.answer===(transfer?short:long)?tip('所求長度正確。','The requested length is correct.'):tip('核對所求的是甲還是乙，再代回。','Check which ribbon is requested, then substitute.'))+'</div>';
+        }else if(a===b&&a===draft.role){
+          model+=a==='short'?tip('兩條短帶少算了差段。','Two short ribbons omit the extra segment.'):tip('兩條長帶多算了一個差段。','Two long ribbons count the extra segment twice.');
+        }else model+=tip('追蹤兩條完整帶、運算及總長各放在哪裏。','Trace the two whole ribbons, the operation and the total.');
+      }
+    }
+    const ref=draft.role==='long'?'('+x+' − '+gap+') + '+x:x+' + ('+x+' + '+gap+')';
+    return model+result(T('教師示範','Teacher example')+' · '+(draft.role==='long'?names.long:names.short)+' = '+x+'　'+ref+' = '+total)+
+      result(names.short+' = '+short+' cm · '+names.long+' = '+long+' cm · '+short+' + '+long+' = '+total,2);
+  }
   function applicationLab(){
-    const a=s.a,b=s.b,qty=s.qty,total=a*qty+b;
-    const comparison=s.mode!==0,multiple=s.mode===2;
-    const larger=multiple?a*qty:qty+b;
-    const shorter=s.unknown===0?x:multiple?R.fraction(x,a):x+' − '+b;
-    const longer=s.unknown===0?(multiple?a+x:x+' + '+b):x;
-    const given=comparison?(multiple?T('較長量是較短量的 '+a+' 倍。','The longer quantity is '+a+' times the shorter.'):
-      T('較長量比較短量多 '+b+' 單位。','The longer quantity exceeds the shorter by '+b+' units.'))+
-      ' '+T('兩量的和是 '+(qty+larger)+'。','Their sum is '+(qty+larger)+'.'):
-      T('固定費 $'+b+'，每人 $'+a+'，總費用 $'+total+'。','Fixed fee $'+b+', $'+a+' per person, and $'+total+' in total.');
-    const relation=comparison?shorter+' + ('+longer+')':b+' + '+a+x;
-    const equationHtml=relation+' = '+(comparison?qty+larger:total);
-    const answer=comparison&&s.unknown?larger:qty;
-    const units=comparison?T('單位長度','length units'):T('人','people');
-    const solving=comparison?x+' = '+(s.unknown&&multiple?R.fraction((qty+larger)+' × '+a,a+1):multiple?
-      R.fraction(qty+larger,a+1):R.fraction((qty+larger)+(s.unknown?' + ':' − ')+b,2))+' = '+answer:
-      x+' = '+R.fraction(total+' − '+b,a)+' = '+answer;
-    const named=comparison?T(s.unknown===0?'較短量':'較長量',s.unknown===0?'shorter length':'longer length'):T('參加人數','number of participants');
-    const totalChoices=Array.from({length:12},(_,i)=>{
-      const size=i+3;
-      return [size,comparison?(multiple?(1+a)*size:2*size+b):'$'+(a*size+b)];
-    });
-    return row(menu('mode',T('情境','Context'),[[0,T('活動費','Activity cost')],[1,T('長度相差','Difference of lengths')],[2,T('長度倍數','Multiple of a length')]],s.mode)+
-      (!comparison||multiple?range('a',multiple?T('倍數','Multiplier'):T('每人費用','Rate'),2,10,a):'')+
-      (!multiple?range('b',T('差額／固定費','Difference / fixed fee'),1,12,b):'')+
-      menu('qty',comparison?T('兩量的總和','Sum of the two quantities'):T('總費用','Total cost'),totalChoices,qty))+
-      (comparison?row(button('unknown',T('切換哪一個量是 x','Switch what x represents'))):'')+
-      '<p>'+given+'</p><div class="bar-model" data-receiver="equation-zone">'+
-      '<div style="width:'+(comparison?qty/larger*100:100*(a*qty)/total)+'%">'+(comparison?(reveal?shorter:T('較短量','Shorter length')):(reveal?T('每人費用','Per person')+' × '+x:T('按人數收費','Per-person charges')))+'</div>'+
-      '<div style="width:'+(comparison?100:100*b/total)+'%">'+(comparison?(reveal?longer:T('較長量','Longer length')):T('另加固定費','Fixed fee')+' $'+b)+'</div></div>'+
-      row(card('show-equation',T('列出數量關係','Build the equation'))+zone('equation-zone',T('方程欄','Equation area')))+
-      (reveal?'<ol><li>'+T('設 ','Let ')+x+' '+T('表示','represent')+' '+named+' ('+units+')</li><li>'+
-        statement(equationHtml,true)+'</li>'+
-        (reveal>=2?'<li>'+result(solving,2)+'</li><li>'+named+' '+answer+' '+units+' · '+T('驗算','Check')+' '+
-          (comparison?qty+' + '+larger+' = '+(qty+larger):b+' + '+a+' × '+qty+' = '+total)+'</li>':'')+'</ol>':'');
+    if(s.mode===1)return differenceLab();
+    const fee=s.mode===0, multiplier=s.a, fixed=s.b, short=s.qty, long=multiplier*short;
+    const total=fee?fixed+long:short+long;
+    const draft=s.draft, byLong=!fee&&draft.role==='long';
+    const variableName=fee?T('人數','Participants'):byLong?T('乙帶','Ribbon B'):T('甲帶','Ribbon A');
+    const transfer=!fee&&s.ratioTransfer;
+    const controls=row(menu('mode',T('情境','Context'),[[0,T('活動費','Activity cost')],[1,T('長度相差','Difference of lengths')],[2,T('長度倍數','Multiple of a length')]],s.mode)+
+      range('a',fee?T('每人費用','Fee per person'):T('乙是甲的幾倍','Ratio of B to A'),2,10,multiplier)+
+      (fee?range('b',T('一次性固定費','One-time fee'),1,12,fixed):'')+
+      menu('qty',fee?T('總費用','Total cost'):T('總長（cm）','Total (cm)'),Array.from({length:20},(_,i)=>[i+1,fee?'$'+(fixed+multiplier*(i+1)):(multiplier+1)*(i+1)]),short)+
+      (fee?'':button('ratio-challenge',transfer?T('課堂示例','Teaching example'):T('遷移挑戰','Transfer challenge'))));
+    const variable=card('setx',T('指定','Assign')+' '+x);
+    const givens=fee?T('實付 $'+total+'，固定費 $'+fixed+'，另每人 $'+multiplier+'。共有多少人？',
+      'The total is $'+total+' including a fixed $'+fixed+' charge plus $'+multiplier+' per person. How many people attended?'):
+      T('兩帶合共 '+total+' cm。乙是甲的 '+multiplier+' 倍。求'+(transfer?'甲':'乙')+'帶長。',
+        'The ribbons total '+total+' cm. B is '+multiplier+' times as long as A. Find '+(transfer?'A':'B')+'.');
+    let model=controls+'<p>'+givens+'</p>'+row(variable);
+    const multiplicativeValue=byLong?R.fraction(x,multiplier):multiplier+x;
+    const tokens={x,rate:String(multiplier),times:'×',divide:'÷',plus:'+',minus:'−'};
+    if(fee)tokens.pooled='('+fixed+' + '+multiplier+')';
+    const [first,operator,second]=draft.tokens;
+    const valid=byLong?first==='x'&&operator==='divide'&&second==='rate':
+      operator==='times'&&((first==='x'&&second==='rate')||(first==='rate'&&second==='x'));
+    const raw=draft.tokens.map(id=>tokens[id]??'□').join(' ');
+    if(fee){
+      model+=row(zone('ribbon:people',T('參加人數','Participants')+' '+(draft.role?x:'□')))+
+        '<div class="bar-model"><div>'+T('只收一次','Charged once')+'　$'+fixed+'</div><div>'+T('每人收費','Per-person charges')+'　$'+multiplier+'　⋯</div></div>';
+    }else{
+      const line=(id,name)=>{
+        const current=draft.role===id?x:(draft.role&&valid?multiplicativeValue:'□');
+        return '<div class="ribbon-row"><span>'+name+'</span>'+zone('ribbon:'+id,current)+
+          '<div class="ribbon-scale" aria-hidden="true"><i style="width:'+(id==='short'?100/multiplier:100)+'%"></i></div></div>';
+      };
+      model+='<div class="ribbon-pair">'+line('short',T('甲帶','Ribbon A'))+line('long',T('乙帶','Ribbon B'))+'<strong>｝ '+total+' cm</strong></div>';
+    }
+    const other=fee?T('全體按人數收費（元）','Variable cost ($)'):byLong?T('甲帶','Ribbon A'):T('乙帶','Ribbon B');
+    if(draft.role){
+      model+=row(Object.entries(tokens).map(([k,v])=>card('ribtoken:'+k,v)).join('')+zone('ribexpr',other+' = '+(valid?multiplicativeValue:(raw||'□')))+
+        button('ribback',T('刪除末項','Remove last token')));
+      if(draft.tokens.length===3&&!valid){
+        if(fee&&draft.tokens.includes('pooled'))model+=tip('這會把固定費向每一個人重收。哪部分只應算一次？','This charges the fixed fee to every person. Which part is paid just once?');
+        else if(fee)model+=tip('從一人到兩人，按人收費的部分會如何改變？','Compare one person with two. How does the variable cost change?');
+        else if(byLong)model+=tip('甲應比乙短。你的算式在 x = '+(2*multiplier)+' 時得到較短量嗎？','A must be shorter. Test your expression at x = '+(2*multiplier)+'.');
+        else model+=tip('若甲長 2 或 4 cm，乙應長 '+(2*multiplier)+' 或 '+(4*multiplier)+' cm。試把兩個數代入。','If A is 2 or 4 cm, B should be '+(2*multiplier)+' or '+(4*multiplier)+' cm. Try both values.');
+      }
+    }
+    if(valid){
+      const labels={short:fee?String(fixed):(byLong?multiplicativeValue:x),long:byLong?x:multiplicativeValue,total:String(total),plus:'+',minus:'−',zero:'0'};
+      const [a,op,b,c]=draft.equation;
+      const box=idx=>zone('eqslot:'+idx,labels[draft.equation[idx]]??'□');
+      const termSum=box(0)+box(1)+box(2);
+      model+=row(Object.entries(labels).map(([id,value])=>card('ribterm:'+id,value)).join(''))+
+        row((draft.reverse?box(3)+' = '+termSum:termSum+' = '+box(3))+button('swap-equation',T('交換等號兩側','Swap sides')));
+      if(draft.equation.every(Boolean)){
+        const correct=[a,b].includes('short')&&[a,b].includes('long')&&op==='plus'&&c==='total';
+        if(correct){
+          model+=tip('方程已表示兩部分與總量的關係。','Your equation represents both parts and the total.')+
+            row('<label>'+(fee?T('所求人數','Number of people'):T('所求帶長（cm）','Requested length (cm)'))+' <input type="number" data-ribbon-answer value="'+(draft.answerInput??'')+'"></label>'+button('ribanswer',T('核對','Check')));
+          if(draft.answer!==null)model+='<div data-ribbon-feedback>'+(draft.answer===(fee||transfer?short:long)?tip('所求數量正確。','The requested quantity is correct.'):tip('核對所求數量及單位，代回題設。','Check the requested quantity and units, then substitute.'))+'</div>';
+        }else if(fee&&[a,b].includes('zero')&&[a,b].includes('long'))model+=tip('已計入按人收費，哪筆一次性費用尚未計入？','The per-person charges are included. Which one-time fee is missing?');
+        else model+=tip('檢查兩個不同部分是否各計入一次。','Check that each of the two different parts is counted once.');
+      }
+    }
+    if(fee&&valid&&draft.equation[3]==='total'&&draft.equation.filter(t=>t==='long').length===1&&
+        !draft.equation.includes('short')&&draft.equation.includes(null)){
+      model+=tip('按人收費只是其中一部分。還有哪項只收一次的費用？','Per-person charges are only part of the total. Which cost is paid once?');
+    }
+    const eq=fee?fixed+' + '+multiplicativeValue:byLong?x+' + '+multiplicativeValue:x+' + '+multiplicativeValue;
+    if(reveal)model+='<ol><li>'+T('教師示範：設','Teacher example: let')+' '+x+'　'+variableName+'</li><li>'+statement(eq+' = '+total,true)+'</li>'+
+      (reveal>=2?'<li>'+statement(x+' = '+(fee?R.fraction(total+' − '+fixed,multiplier):byLong?R.fraction(total+' × '+multiplier,multiplier+1):R.fraction(total,multiplier+1))+' = '+(byLong?long:short))+'</li><li>'+
+        (fee?T(short+' 人',''+short+' people')+' · '+fixed+' + '+multiplier+' × '+short+' = '+total:T('甲','A')+' '+short+' cm · '+T('乙','B')+' '+long+' cm · '+short+' + '+long+' = '+total)+'</li>':'')+'</ol>';
+    return model;
   }
   const pages={
     '1.1':[numberBuilder,'數位建構與整除','Build and test a number'],
@@ -322,10 +486,11 @@
     '4.2':[applicationLab,'用線段與數量關係列式','Build equations from quantities']
   };
   function render(){
+    const focusKey=host.contains(document.activeElement)?document.activeElement.dataset.model:null;
     const [view,zh,en]=pages[key];
     const open=new Set(Array.from(host.querySelectorAll('details[open]')).map(d=>d.dataset.demoDetails));
     host.innerHTML='<h2>'+T(zh,en)+'</h2>'+view()+
-      (notice?'<output class="wrong">'+notice+'</output>':'')+
+      (notice?'<output class="wrong">'+T(...notice)+'</output>':'')+
       row(button('example',T('換示例','New example'))+button('reset',T('重設','Reset'))+button('undo',T('復原','Undo'))+
         button('redo',T('重做','Redo'))+button('reveal',T(...revealLabels[Math.min(reveal,revealMax-1)]))+
         (reveal?button('conceal',T('隱藏結果','Hide results')):''));
@@ -333,6 +498,18 @@
     for(const [name,disabled] of [['undo',!undo.length],['redo',!redo.length],['reveal',reveal>=revealMax]]){
       host.querySelector('[data-model="'+name+'"]').disabled=disabled;
     }
+    if(key==='4.2'){
+      const places=[T('第一個量','First quantity'),T('運算','Operation'),T('第二個量','Second quantity'),T('等式另一邊','Other side')];
+      host.querySelectorAll('[data-model^="eqslot:"]').forEach(node=>{
+        node.setAttribute('aria-label',places[Number(node.dataset.model.split(':')[1])]+': '+node.textContent);
+      });
+      host.querySelectorAll('[data-model^="ribbon:"]').forEach(node=>{
+        const role=node.dataset.model.split(':')[1],label=role==='people'?T('人數','Participants'):role==='short'?T('甲帶','Ribbon A'):T('乙帶','Ribbon B');
+        node.setAttribute('aria-label',label+': '+node.textContent);
+      });
+    }
+    if(key==='4.2'&&(s.mode===1&&s.transfer||s.mode===2&&s.ratioTransfer))host.querySelector('[data-model="reveal"]').hidden=true;
+    if(focusKey)host.querySelector('[data-model="'+focusKey+'"]')?.focus({preventScroll:true});
     if(selected)host.querySelector('[data-model="'+selected+'"]')?.setAttribute('aria-pressed','true');
   }
   function divide(d){
@@ -350,8 +527,16 @@
     const [action,param]=from.split(':');
     const [receiver,index]=to.split(':');
     if(action==='digit'&&receiver==='slot'){
-      if(legal(!(param==='0'&&index==='0'),'首位不可填 0。','The first digit cannot be zero.'))edit(()=>{s.digits[index]=Number(param);s.missing=-1;});
+      if(legal(!(param==='0'&&index==='0'),'首位不可填 0。','The first digit cannot be zero.'))edit(()=>{if(+index===s.missing)s.trial=Number(param);else s.digits[index]=Number(param);});
     }
+    if(action==='take'&&to==='remove-counter'){
+      if(!legal(s.removed<Math.abs(s.b),'已完成所需步數。','All requested counters have been removed.'))return;
+      if(!legal(s.counters[+param]===Math.sign(s.b),'核對要減去的數的符號，選相同符號的棋子。','Choose a counter with the same sign as the number being subtracted.'))return;
+      return edit(()=>{s.counters.splice(+param,1);s.removed++;});
+    }
+    if(action==='setx'&&receiver==='ribbon')return edit(()=>{s.draft=emptyDraft();s.draft.role=index;reveal=0;});
+    if(action==='ribtoken'&&to==='ribexpr'&&s.draft.tokens.length<3)return edit(()=>{s.draft.tokens.push(param);s.draft.answer=null;s.draft.answerInput='';});
+    if(action==='ribterm'&&receiver==='eqslot')return edit(()=>{s.draft.equation[+index]=param;s.draft.answer=null;s.draft.answerInput='';});
     if(action==='split'&&receiver==='leaf')split(Number(param),Number(index));
     if(action==='divide'&&to==='divide-row')divide(Number(param));
     if(action==='match'&&to==='factor-match'){
@@ -361,7 +546,7 @@
     }
     if(action==='continue'&&to==='next-term')edit(()=>s.nextPlaced=Number(param));
     if(action==='classify'&&receiver==='class')edit(()=>s.decision=index);
-    if(action==='counter'&&receiver==='counter'){
+    if(action==='take'&&receiver==='take'){
       if(legal(s.counters[param]+s.counters[index]===0&&param!==index,'只可抵消一正一負。','Cancel one positive and one negative.'))
         edit(()=>s.counters=s.counters.filter((_,i)=>i!==+param&&i!==+index));
     }
@@ -373,16 +558,27 @@
     if(from==='transpose'&&to==='right-side'){
       const old=s.eq,shift=fmt(old[1]);edit(()=>{s.eq=N.transform(old,'−',old[1]);s.ledger.push({shift,equation:equation(s.eq)});});
     }
-    if(from==='show-equation'&&to==='equation-zone'){reveal=Math.max(reveal,1);selected=null;render();}
   }
-  const destinations={digit:'slot',split:'leaf',divide:'divide-row',match:'factor-match',continue:'next-term',classify:'class',counter:'counter',symbol:'expression-zone',substitute:'formula-zone',transpose:'right-side','show-equation':'equation-zone'};
-  AlgebraDrag.connect(host,{target:(from,to)=>destinations[from.split(':')[0]]===to.split(':')[0]&&from!==to,drop:operate});
+  const destinations={take:'remove-counter',setx:'ribbon',ribtoken:'ribexpr',ribterm:'eqslot',digit:'slot',split:'leaf',divide:'divide-row',match:'factor-match',continue:'next-term',classify:'class',symbol:'expression-zone',substitute:'formula-zone',transpose:'right-side'};
+  const accepts=(from,to)=>from!==to&&(destinations[from.split(':')[0]]===to.split(':')[0]||
+    from.startsWith('take:')&&to.startsWith('take:'));
+  AlgebraDrag.connect(host,{target:accepts,drop:operate});
   host.addEventListener('click',e=>{
     const code=e.target.closest('[data-model]')?.dataset.model;
     if(!code)return;
     const [action,param]=code.split(':');
     if(action==='undo')return undoKey();
     if(action==='redo')return redoKey();
+    if((action==='reset'||action==='example')&&key==='4.2'&&s.mode===2){
+      if(action==='example'){s.a=2+Math.floor(Math.random()*9);s.qty=1+Math.floor(Math.random()*20);}
+      else{s.a=s.ratioTransfer?4:3;s.qty=s.ratioTransfer?6:7;}
+      s.draft=emptyDraft();undo=[];redo=[];reveal=0;notice='';selected=null;return render();
+    }
+    if((action==='reset'||action==='example')&&key==='4.2'&&s.mode===1){
+      if(action==='example'){seed++;s.short=1+Math.floor(Math.random()*20);s.gap=1+Math.floor(Math.random()*12);}
+      else {s.short=s.transfer?13:10;s.gap=s.transfer?5:4;}
+      s.draft=emptyDraft();undo=[];redo=[];selected=null;notice='';reveal=0;return render();
+    }
     if(action==='reset'||action==='example'){if(action==='example')seed++;s=initial();undo=[];redo=[];selected=null;notice='';reveal=0;return render();}
     if(action==='reveal'||action==='conceal'){
       reveal=action==='conceal'?0:Math.min(reveal+1,revealMax);
@@ -390,8 +586,32 @@
       host.querySelector('[data-model="'+(reveal===revealMax?'conceal':'reveal')+'"]')?.focus({preventScroll:true});
       return;
     }
+    if(action==='cancel-pair')return edit(()=>{s.counters.splice(s.counters.indexOf(1),1);s.counters.splice(s.counters.indexOf(-1),1);});
+    if(action==='add-operand'){
+      if(legal(s.removed<Math.abs(s.b),'已加入所需數量。','The requested counters have been added.'))edit(()=>{s.counters.push(Math.sign(s.b));s.removed++;});
+      return;
+    }
+    if(action==='zero-pair')return edit(()=>s.counters.push(1,-1));
+    if(action==='ratio-challenge')return edit(()=>{s.ratioTransfer=!s.ratioTransfer;s.a=s.ratioTransfer?4:3;s.qty=s.ratioTransfer?6:7;s.draft=emptyDraft();reveal=0;});
+    if(action==='transfer')return switchRibbon(!s.transfer);
+    if(action==='ribback')return edit(()=>{s.draft.tokens.pop();s.draft.equation.fill(null);s.draft.answer=null;s.draft.answerInput='';});
+    if(action==='swap-equation')return edit(()=>s.draft.reverse=!s.draft.reverse);
+    if(action==='ribanswer'){
+      const input=host.querySelector('[data-ribbon-answer]');
+      if(input.value!=='')edit(()=>s.draft.answer=input.valueAsNumber);
+      return;
+    }
+    if(action==='growth'){
+      edit(()=>{
+        const dots=new Set(s.added||[]);
+        if(dots.has(param))dots.delete(param);
+        else dots.add(param);
+        s.added=[...dots];
+      });
+      host.querySelector('[data-model="growth:'+param+'"]').focus({preventScroll:true});
+      return;
+    }
     if(action==='array')return edit(()=>s.active++);
-    if(action==='unknown')return edit(()=>s.unknown=1-s.unknown);
     if(action==='erase')return edit(()=>s.parts.pop());
     if(action==='eq'){
       const next=N.transform(s.eq,param,F(s.k));
@@ -405,14 +625,22 @@
     if(action==='split')return split(Number(param),selected?.startsWith('leaf:')?Number(selected.slice(5)):0);
     if(selected&&destinations[selected.split(':')[0]]===action)return operate(selected,code);
     if(action==='formula-zone')return operate('substitute',code);
-    if(action==='equation-zone')return operate('show-equation',code);
     selected=selected===code?null:code;render();
   });
   function assign(field,value){
+    if(key==='3.3'&&['kind','position','a','b'].includes(field))s.added=[];
+    if(key==='1.1'&&['div','length','missing'].includes(field)){reveal=0;s.trial=null;}
+    if(key==='1.1'&&field==='missing'){s.missing=value==='none'?-1:value;return;}
     if(key==='1.1'&&field==='length'){
       s.digits=Array.from({length:value},(_,i)=>s.digits[i]??0);s.missing=-1;return;
     }
+    if(key==='4.2'&&['mode','gap','short','a','b','qty'].includes(field)){
+      if(field==='mode'&&s.transfer){practiceRibbon=structuredClone(s);s=teachingRibbon??initial();s.transfer=false;}
+      if(field==='mode')s.draft=emptyDraft();
+      s.draft.answer=null;s.draft.answerInput='';reveal=0;
+    }
     s[field]=value;
+    if(key==='2.2'&&['a','b','op'].includes(field))resetCounters();
     if(key==='1.2'&&field==='number'){s.leaves=null;s.branches={};s.active=0;selected=null;}
     if(key==='1.3'&&field!=='view'){s.used=[];s.matched=[];}
     if(key==='1.4'||key==='2.3')s.tree=null;
@@ -422,6 +650,15 @@
   }
   host.addEventListener('input',e=>{
     const target=e.target,field=target.dataset.parameter;
+    if(target.hasAttribute('data-ribbon-answer')){
+      s.draft.answerInput=target.value;
+      if(s.draft.answer!==null){
+        s.draft.answer=null;
+        const feedback=host.querySelector('[data-ribbon-feedback]');
+        if(feedback)feedback.remove();
+      }
+      return;
+    }
     if(!field)return;
     const value=target.type==='range'||/^\d+$/.test(target.value)?Number(target.value):target.value;
     if(s[field]===value)return;
@@ -441,6 +678,7 @@
     if(pointer.k==='opposite')s.a=-val;
     else if(pointer.k==='b'&&key==='2.2')s.b=Math.max(-5,Math.min(5,s.op==='+'?val-s.a:s.a-val));
     else s[pointer.k]=val;
+    if(key==='2.2')resetCounters();
     render();
   }
   host.addEventListener('pointerdown',e=>{

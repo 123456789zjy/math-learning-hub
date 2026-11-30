@@ -58,8 +58,9 @@ test('Dual axes use their own physical coordinates and draggable bounds',()=>{
   assert.equal(m.chartValue(173,100),50);
   const module=statistics.sections[1].modules[0];
   const preset=module.initial(),s=module.move(preset,'line1',[200,173]),t=module.move(s,'bar1',[200,68]);
-  assert.equal(s.line[1],50);assert.equal(t.bars[1],60);assert.equal(s.bars[1],preset.bars[1]);
-  assert.equal(t.line[1],s.line[1]);
+  assert.equal(s.passes[1]/s.bars[1],0.5);assert.equal(t.bars[1],60);assert.equal(s.bars[1],preset.bars[1]);
+  assert.equal(t.passes[1],s.passes[1]);
+  assert.equal(t.passes[1]/t.bars[1],0.4);
   const html=module.render(t,ui);
   assert.match(html,/Pass rate/);assert.match(html,/Visitors/);assert.match(html,/data-lab-point="line1"/);
 });

@@ -13,3 +13,5 @@ For a worked example, use the Chapter 5 blueprints. Include source provenance an
 | Direct Manipulation | A parameter or object to change and the live evidence necessary to operate it. |
 | Reveal State | What each direct show or hide action displays, which overlays replace one another, and what persists across a move or language switch. |
 | Mathematical Conclusion | The property to establish, its required conditions and what the view shows when those conditions change. |
+
+For each core concept, record a plausible competing prediction, an operation that distinguishes the predictions, an observable explanation and a transfer task with acceptable reasoning. Apply the [teaching quality gates](PROJECT_MANAGEMENT_STANDARD.md).

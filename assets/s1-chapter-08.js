@@ -39,7 +39,7 @@
   }
   function chart(u,{
     bars=null,line=null,barMax=40,lineMax=40,ticks=4,ticksRight=ticks,names,
-    leftName=labels.frequency,rightName=null,index=-1,drag=false,chartName,captionText
+    leftName=labels.frequency,rightName=null,index=-1,drag=false,chartName,captionText,axisReading=null
   }){
     const split=Boolean(bars&&line&&rightName);
     const leftMax=bars?barMax:lineMax;
@@ -70,8 +70,29 @@
       '" fill="#8ac6c1" stroke="'+teal+'" stroke-width="2"/>'+(drag?pointHandle(p,i,'bar',teal):'')).join('');
     if(line){
       const series=chartCoordinates(line,lineMax);
-      svg+='<polyline points="'+series.map(p=>p.x+','+p.y).join(' ')+'" fill="none" stroke="'+blue+'" stroke-width="3"/>'+
-        series.map((p,i)=>pointHandle(p,i,'line',blue)).join('');
+      // A missing rate splits the line at that month.
+      let connected=false;
+      const path=series.map((p,i)=>{
+        if(line[i]===null){connected=false;return '';}
+        const command=connected?'L':'M';
+        connected=true;
+        return command+p.x+' '+p.y;
+      }).join(' ');
+      svg+='<path d="'+path+'" fill="none" stroke="'+blue+'" stroke-width="3"/>'+
+        series.map((p,i)=>line[i]===null?'':pointHandle(p,i,'line',blue)).join('');
+    }
+    if(axisReading){
+      const {leftAxis,selected,level}=axisReading;
+      if(selected && level!==null){
+        const y=chartY(level,1),start=points[index].x,edge=leftAxis?left:right;
+        svg+='<path data-axis-trace d="M'+start+' '+y+'H'+edge+'" fill="none" stroke="'+ink+'" stroke-width="2.5" stroke-dasharray="6 4" pointer-events="none"/>';
+      }
+      [left,right].forEach((x,i)=>{
+        const key=i?'right':'left';
+        svg+='<rect data-lab-action="readAxis" data-value="'+key+'" role="button" tabindex="0" aria-label="'+
+          u.escape(i?u.t('選右軸','Select right axis'):u.t('選左軸','Select left axis'))+
+          '" x="'+(i?x-6:x-46)+'" y="'+top+'" width="52" height="'+(bottom-top)+'" fill="transparent" style="cursor:pointer"/>';
+      });
     }
     svg+=points.map((p,i)=>print(p.x,bottom+33,names[i],u,center)).join('');
     const graphic=u.svg(svg,u.text(chartName),640,337);
@@ -190,11 +211,18 @@
   const rateLabel=['用通行證比例（%）','Pass rate (%)'];
   const dual={
     title:['雙縱軸組合圖','Combined chart with two vertical axes'],
-    initial:()=>({bars:[28,48,33,55,40],line:[25,50,75,25,50],idx:1}),
+    initial:()=>({bars:[28,48,33,55,40],passes:[7,24,25,14,20],idx:1,readSeries:'line',readAxis:null}),
     act(s,key,v){
       if(key==='idx')return {...s,idx:round(v,0,4)};
-      const max=key==='bar'?60:key==='line'?100:null;
-      return max?{...s,[key==='bar'?'bars':'line']:replace(s[key==='bar'?'bars':'line'],s.idx,round(v,0,max))}:s;
+      if(key==='readSeries')return {...s,readSeries:v,readAxis:null};
+      if(key==='readAxis')return {...s,readAxis:v};
+      const n=s.bars[s.idx];
+      if(key==='bar'){
+        const visitors=round(v,0,60);
+        return {...s,bars:replace(s.bars,s.idx,visitors),passes:replace(s.passes,s.idx,Math.min(s.passes[s.idx],visitors))};
+      }
+      if(key==='line' && n>0)return {...s,passes:replace(s.passes,s.idx,round(n*v/100,0,n))};
+      return s;
     },
     move(s,key,[,y]){
       const kind=key.startsWith('bar')?'bar':key.startsWith('line')?'line':'';
@@ -203,16 +231,43 @@
       return this.act({...s,idx},kind,chartValue(y,kind==='bar'?60:100));
     },
     render(s,u){
-      const n=s.bars[s.idx],p=s.line[s.idx];
-      return chart(u,{bars:s.bars,line:s.line,barMax:60,lineMax:100,ticks:3,ticksRight:4,names:dualNames,
-        index:s.idx,drag:true,leftName:attendance,rightName:rateLabel,chartName:this.title})+
-        '<div class="controls">'+u.reveal('derived-count',['揭示估算人數','Reveal estimated count'],['隱藏估算人數','Hide estimated count'])+'</div>'+
-        (u.visible('derived-count')?u.math(n+' × '+p+'% '+(n*p%100?'≈':'=')+' '+Math.round(n*p/100)):'')+
+      const rates=s.bars.map((n,i)=>n?100*s.passes[i]/n:null);
+      const unavailable=u.t('不適用','Not applicable');
+      const reading=i=>{
+        if(rates[i]===null)return unavailable;
+        const approximate=s.passes[i]*1000%s.bars[i]!==0;
+        return (approximate?'≈ ':'')+Number(rates[i].toFixed(1))+'%';
+      };
+      const n=s.bars[s.idx],k=s.passes[s.idx],p=rates[s.idx];
+      const calculation=n?(k*1000%n===0?n+' × '+reading(s.idx)+' = '+k:
+        k+' ÷ '+n+' × 100% '+reading(s.idx)) : u.t('沒有到訪者，通行證比例不適用。','There are no visitors, so the pass rate is undefined.');
+      const line=s.readSeries==='line',leftAxis=s.readAxis==='left';
+      const level=line?(p===null?null:p/100):n/60;
+      const axisReading=u.visible('axes')?{leftAxis,selected:s.readAxis,level}:null;
+      const scaleValue=value=>Math.abs(Math.round(value)-value)<1e-10?String(Math.round(value)):
+        (Math.abs(value-Number(value.toFixed(2)))<1e-10?'':'≈ ')+Number(value.toFixed(2));
+      const scaleLabel=(left,fraction)=>scaleValue(fraction*(left?60:100))+(left?u.t(' 人',' visitors'):'%');
+      let feedback='';
+      if(axisReading && level===null)feedback=u.t('這期沒有到訪者，折線沒有資料點。','There are no visitors this month and no pass-rate point to read.');
+      else if(axisReading && s.readAxis){
+        const chosen=scaleLabel(leftAxis,level);
+        feedback=leftAxis===!line?u.t('所選軸的單位正確。','The selected axis has the correct unit.')+' '+chosen:
+          u.t('這是同一高度在另一縱軸的刻度。','This reads the same height on the other scale.')+' '+chosen+' · '+
+          u.t('題目所求','Requested reading')+' '+scaleLabel(!line,level);
+      }
+      return chart(u,{bars:s.bars,line:rates,barMax:60,lineMax:100,ticks:3,ticksRight:4,names:dualNames,
+        index:s.idx,drag:true,leftName:attendance,rightName:rateLabel,chartName:this.title,axisReading})+
+        '<div class="controls">'+u.reveal('derived-count',['揭示通行證人數','Reveal pass-holder count'],['隱藏通行證人數','Hide pass-holder count'])+'</div>'+
+        (u.visible('derived-count')?u.math(calculation):'')+
         selectLesson(u,dualNames,s.idx)+
-        u.range('bar',['左軸到訪人數','Left axis: visitors'],n,0,60)+u.range('line',['右軸通行證比例（%）','Right axis: pass rate (%)'],p,0,100)+
-        table([labels.time,attendance,rateLabel],dualNames.map((name,i)=>[name,s.bars[i],s.line[i]+'%']),u)+
-        u.reveal('axes',['揭示讀軸方法','Reveal how to read the axes'],['隱藏讀軸方法','Hide the axis guidance'])+
-        (u.visible('axes')?caption(['柱形讀左軸，折線讀右軸。同樣高度可以代表不同數值。','Read bars on the left and the line on the right. Equal heights can represent different readings.'],u):
+        u.range('bar',['左軸到訪人數','Left axis: visitors'],n,0,60)+
+        (p===null?'<p>'+u.escape(unavailable)+'</p>':u.range('line',['調整右軸比例（吸附至整數人數）','Adjust right-axis rate (snaps to a whole visitor)'],Number(p.toFixed(1)),0,100,0.1))+
+        table([labels.time,attendance,rateLabel],dualNames.map((name,i)=>[name,s.bars[i],reading(i)]),u)+
+        u.reveal('axes',['試讀兩條縱軸','Try reading the two axes'],['收起讀軸活動','Hide axis reading'])+
+        (axisReading?u.select('readSeries',['要讀哪組數據？','Which data series?'],s.readSeries,[['bar',attendance],['line',rateLabel]])+
+          '<p>'+u.t('點選圖中的左軸或右軸。','Select the left or right axis on the chart.')+'</p>'+
+          (feedback?'<p data-axis-feedback role="status">'+u.escape(feedback)+'</p>':'')+
+          caption(['同樣高度可以代表不同數值。','Equal heights can represent different readings.'],u):
           caption(['比較兩條縱軸的刻度。','Compare the scales on the two vertical axes.'],u));
     }
   };

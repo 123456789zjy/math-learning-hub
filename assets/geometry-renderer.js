@@ -35,5 +35,28 @@
     return {x: (a[0] + b[0]) / 2 + dx, y: (a[1] + b[1]) / 2 + dy};
   }
 
-  root.GeometryRenderer = {isometric, rotate, project, depth, facesViewer, edge, labelAnchor};
+  function rightAngle(foot, heightEndpoint, baseEndpoint, camera, centerX, centerY, scale,
+    sizeWorld = .65, stroke = 'currentColor') {
+    const up = heightEndpoint.map((value, i) => value - foot[i]);
+    const along = baseEndpoint.map((value, i) => value - foot[i]);
+    const height = Math.hypot(...up), run = Math.hypot(...along);
+    if (height < 1e-9 || run < 1e-9 ||
+      Math.abs(up.reduce((sum, value, i) => sum + value * along[i], 0)) > height * run * 1e-8) return '';
+    const size = Math.min(sizeWorld, height * .35, run * .35);
+    const a = up.map(value => value * size / height);
+    const b = along.map(value => value * size / run);
+    const at = vector => project(foot.map((value, i) => value + vector[i]), camera, centerX, centerY, scale);
+    const origin = at([0, 0, 0]), p = at(a), q = at(b), corner = at(a.map((value, i) => value + b[i]));
+    const spread = Math.abs((p[0] - origin[0]) * (q[1] - origin[1]) - (p[1] - origin[1]) * (q[0] - origin[0]));
+    const fullSide = size * scale * camera.zoom;
+    const xy = point => point.slice(0, 2).map(value => value.toFixed(2)).join(',');
+    if (spread < Math.max(8, fullSide ** 2 * .14)) {
+      return '<text data-right-angle="edge-on" x="' + (origin[0] - 9).toFixed(2) + '" y="' +
+        (origin[1] - 8).toFixed(2) + '" text-anchor="end" font-size="18" fill="' + stroke + '">⊥</text>';
+    }
+    return '<path data-right-angle="square" d="M' + xy(p) + 'L' + xy(corner) + 'L' + xy(q) +
+      '" fill="none" stroke="' + stroke + '" stroke-width="2.3" stroke-linejoin="round"/>';
+  }
+
+  root.GeometryRenderer = {isometric, rotate, project, depth, facesViewer, edge, labelAnchor, rightAngle};
 })(typeof window === 'undefined' ? globalThis : window);

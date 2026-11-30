@@ -241,7 +241,8 @@
         RHS:['ab','bc'],AAA:['ab','secondSize','alpha','beta'],SSA:['ab','bc','alpha']
       };
       const names={ab:'AB',ac:'AC',bc:'BC',alpha:'∠A',beta:'∠B',secondSize:'PQ'};
-      return G.workspace(canvas+((!one||!two||u.visible('criterion'))?'<p>'+explanation+'</p>':''),u.select('kind',['已知條件','Givens'],s.kind,Object.entries(alternatives))+
+      const kindChoice=s.teacherSSA?'':u.select('kind',['已知條件','Givens'],s.kind,Object.entries(alternatives));
+      return G.workspace(canvas+((!one||!two||u.visible('criterion'))?'<p>'+explanation+'</p>':''),kindChoice+
         fields[s.kind].map(k=>range(u,k,s,names[k].startsWith('∠')?0:1,names[k].startsWith('∠')?180:8,names[k])).join('')+
         range(u,'angle',s,0,359,degreesLabel)+G.actions(u.button('mirror',['反射右圖','Reflect right figure'],'toggle',s.mirror)+
         (specs[s.kind].sides.length?u.reveal('sides',['顯示已知邊','Show given sides'],['隱藏已知邊','Hide given sides']):'')+
@@ -258,49 +259,126 @@
     },
     move(s,key,point){return key==='rotate'?update(s,'angle',Math.round(G.bearing(G.sub(f.world(point),right)))%360):s;}
   };
-  const proofNames={side:['AB = AD','AB = AD'],other:['BC = DC','BC = DC'],common:['AC = AC（公共邊）','AC = AC (common side)'],
-    angle:['∠BAC = ∠DAC','∠BAC = ∠DAC'],result:['∠ABC = ∠ADC','∠ABC = ∠ADC']};
-  function proofDiagram(s,showGivens,interactive=true){
-    const width=s.width??3.1,height=s.height??2.1,depth=s.depth??2.1;
-    const A=[0,height],B=[-width,.15],D=[width,.15],C1=[0,-depth],BAs=[A,B,C1],DAs=[A,D,C1];
-    const body=G.poly(f,BAs,C.teal,C.teal,.12)+G.poly(f,DAs,C.blue,C.blue,.12)+
-      G.line(f,A,B,C.teal,3)+G.line(f,A,D,C.blue,3)+G.line(f,A,C1,C.ink,2.4);
-    const givens=showGivens?'<g data-congruence-givens>'+G.tick(f,A,B,1,C.teal)+G.tick(f,A,D,1,C.blue)+
-      (s.case==='SSS'?G.tick(f,B,C1,2,C.teal)+G.tick(f,D,C1,2,C.blue):pairAngles(BAs,C.purple,[0])+pairAngles(DAs,C.purple,[0]))+'</g>':'';
-    const labels=[[A,'A',[0,-18]],[B,'B',[-18,0]],[D,'D',[18,0]],[C1,'C',[0,18]]].map(([p,n,offset])=>G.label(f,p,n,C.ink,21,offset)).join('');
-    const click=(x,y,key)=>{
-      const p=f.point([x,y]);
-      return `<circle cx="${p[0]}" cy="${p[1]}" r="19" fill="${s.picks.includes(key)?C.purple:'transparent'}" fill-opacity=".28"${actionAttrs('pick',key)}/>`;
+  const teacherSSA={
+    ...construct,
+    title:['SSA 教師反例','SSA counterexample for teachers'],
+    initial:()=>({...construct.initial(),...constructionStart.SSA,kind:'SSA',branch:false,teacherSSA:true})
+  };
+  const proofNames={
+    side:['AB = AD','AB = AD'], other:['BC = DC','BC = DC'], common:['AC 是公共邊','AC is a common side'],
+    angle:['∠BAC = ∠DAC','∠BAC = ∠DAC'], result:['∠ABC = ∠ADC','∠ABC = ∠ADC'],
+    parallelOne:['由 AB ∥ CD 得 ∠BAC = ∠DCA','AB ∥ CD gives ∠BAC = ∠DCA'],
+    parallelTwo:['由 BC ∥ DA 得 ∠BCA = ∠DAC','BC ∥ DA gives ∠BCA = ∠DAC'],
+    parallelResult:['AB = CD','AB = CD']
+  };
+  const proofFacts={
+    SSS:['side','other','common'], SAS:['side','angle','common'], ASA:['parallelOne','parallelTwo','common']
+  };
+  function proofGeometry(s) {
+    if(s.case==='ASA'){
+      const A=[-3.3,0],B=[-1.35,2.2],C1=[3.3,0],D=G.mul(B,-1);
+      return {left:[A,B,C1],right:[C1,D,A],names:['ABC','CDA'], all:{A,B,C:C1,D}};
+    }
+    const w=s.width??3.1,A=[0,s.height??2.1],B=[-w,.15],C1=[0,-(s.depth??2.1)],D=[w,.15];
+    return {left:[A,B,C1],right:[A,D,C1],names:['ABC','ADC'],all:{A,B,C:C1,D}};
+  }
+  function proofDiagram(s,showGivens,interactive=true,ui){
+    const model=proofGeometry(s);
+    const {A,B,C:C1,D}=model.all;
+    const pts=[model.left,model.right], points=[A,B,C1,D];
+    const picks=s.picks||[];
+    const active=interactive&&showGivens&&s.tool!=='vertices';
+    let body=G.poly(f,model.left,C.teal,C.teal,.08)+G.poly(f,model.right,C.blue,C.blue,.08);
+    const receive=(a,b,key)=>{
+      const [x,y]=f.point(a),[x2,y2]=f.point(b);
+      return !active?'':`<line x1="${x}" y1="${y}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width="25"${actionAttrs('pick',key,ui.text(proofNames[key]))}/>`;
     };
-    return body+givens+labels+(showGivens&&interactive?click(-1.6,1.15,'side')+click(0,0,'common')+
-      (s.case==='SSS'?click(-1.6,-1,'other'):click(0,1.67,'angle')):'');
+    const markEdge=(a,b,key,ink)=>G.line(f,a,b,ink,picks.includes(key)?5:2.6)+receive(a,b,key);
+    const anglePair=(index,key,alwaysMark)=>pts.map(triangle=>{
+      const v=G.inner(triangle,index);
+      const marked=alwaysMark||picks.includes(key);
+      return (marked?G.wedge(f,v.p,v.start,v.span,.78,C.purple,picks.includes(key)):'')+
+        (active?G.wedge(f,v.p,v.start,v.span,1,'transparent',false,actionAttrs('pick',key,ui.text(proofNames[key]))):'');
+    }).join('');
+    if(showGivens){
+      const decoration=markup=>'<g pointer-events="none">'+markup+'</g>';
+      const markedParallel=(a,b,ink,number)=>{
+        const p=G.midpoint(a,b),direction=G.bearing(G.sub(b,a));
+        return Array.from({length:number},(_,i)=>{
+          const q=G.at(p,direction,i*.21);
+          return G.line(f,G.at(q,direction+135,.24),q,ink,2.5)+G.line(f,G.at(q,direction-135,.24),q,ink,2.5);
+        }).join('');
+      };
+      body+='<g data-congruence-givens>'+markEdge(A,C1,'common',C.ink);
+      if(s.case==='ASA'){
+        body+=markEdge(A,B,'parallelOne',C.teal)+markEdge(D,C1,'parallelOne',C.teal)+
+          decoration(markedParallel(A,B,C.teal,1)+markedParallel(D,C1,C.teal,1))+
+          markEdge(B,C1,'parallelTwo',C.blue)+markEdge(A,D,'parallelTwo',C.blue)+
+          decoration(markedParallel(B,C1,C.blue,2)+markedParallel(A,D,C.blue,2))+
+          (picks.includes('parallelOne')?anglePair(0,'parallelOne',true):'')+
+          (picks.includes('parallelTwo')?anglePair(2,'parallelTwo',true):'');
+      }else{
+        body+=markEdge(A,B,'side',C.teal)+markEdge(A,D,'side',C.teal)+decoration(G.tick(f,A,B,1,C.teal)+G.tick(f,A,D,1,C.teal))+
+          (s.case==='SSS'?markEdge(B,C1,'other',C.blue)+markEdge(D,C1,'other',C.blue)+decoration(G.tick(f,B,C1,2,C.blue)+G.tick(f,D,C1,2,C.blue)):
+            anglePair(0,'angle',true))+(active?anglePair(1,'result',false):'');
+      }
+      body+='</g>';
+    }
+    return body+points.map((p,i)=>{
+      const name='ABCD'[i],direction=G.direction(G.bearing(G.sub(p,mean(points))));
+      const chosen=s.vertexStart===name||s.vertexPair?.includes(name),[x,y]=f.point(p);
+      const hit=interactive&&s.tool==='vertices'?
+        `<circle cx="${x}" cy="${y}" r="18" fill="transparent"${actionAttrs('proof-vertex',name,name)}/>`:'';
+      return G.point(f,p,chosen?C.purple:C.ink,chosen?7:4)+G.label(f,p,name,C.ink,21,[19*direction[0],-19*direction[1]])+hit;
+    }).join('');
   }
   const proof={
     title:['選取條件和幾何理由','Choose givens and a congruence reason'],
     resetPresentationOn:['case'],
-    initial:()=>({case:'SSS',picks:[],reason:''}),
+    initial:()=>({case:'SSS',picks:[],reason:'',tool:'facts',vertexStart:null,vertexPair:null}),
     render(s,u){
-      const required=s.case==='SSS'?['side','other','common']:['side','angle','common'];
+      const required=proofFacts[s.case];
       const matched=required.every(v=>s.picks.includes(v))&&s.picks.length===required.length&&s.reason===s.case;
       const shown=u.visible('givens');
-      const feedback=shown&&u.visible('check')?(matched?'<p>'+u.t('選取的條件足以證明全等。','The selected conditions prove congruence.')+'</p>':
-        '<p>'+u.t(s.picks.includes('result')?'這對相等的角是可由全等推出的性質，不可用作未證明前的條件。':'核對哪些是已知條件及公共邊，再選擇相應準則。',
-          s.picks.includes('result')?'That angle equality can follow from congruence. It cannot be used as an unproved premise.':'Check the marked givens and common side, then select the matching criterion.')+'</p>'):'';
-      const worked=u.visible('proof')?'<div data-congruence-proof><p>'+required.map(k=>u.text(proofNames[k])).join(' · ')+'</p>'+
-        u.math('△<i>ABC</i> ≅ △<i>ADC</i>　['+s.case+']')+'</div>':'';
-      return G.workspace(u.svg(proofDiagram(s,shown),u.t('兩個相鄰三角形','Two adjoining triangles'),640,360,'group')+feedback+worked,
-        '<p>'+u.t('觀察兩個三角形。哪些關係可以用來證明全等？','Inspect the two triangles. Which relationships could establish congruence?')+'</p>'+
-        G.actions(u.reveal('givens',['標示已知條件','Mark the givens'],['隱藏已知條件','Hide the givens'])+
-          u.reveal('proof',['顯示證明','Show proof'],['隱藏證明','Hide proof'])+
-          u.button('case',['更換題圖','Change the diagram'],s.case==='SSS'?'SAS':'SSS'))+
-        (shown?G.actions([...required,'result'].map(k=>u.button('pick',proofNames[k],k,s.picks.includes(k))).join(''))+
+      const {names}=proofGeometry(s);
+      const reason=s.case==='ASA'?u.t('兩對內錯角相等（alt. ∠s, ∥ lines）。','Both pairs of alternate angles are equal on parallel lines.'):null;
+      const worked=shown&&matched&&u.visible('proof')?'<div data-congruence-proof data-lab-result><ol>'+
+        required.map(k=>'<li>'+u.escape(u.text(proofNames[k]))+'</li>').join('')+'</ol>'+
+        (reason?'<p>'+reason+'</p>':'')+u.math('△<i>'+names[0]+'</i> ≅ △<i>'+names[1]+'</i>　['+s.case+']')+'</div>':'';
+      const wrong=s.picks.some(k=>!required.includes(k));
+      const feedback=shown&&(wrong||u.visible('check'))?'<p role="status">'+(matched?
+        u.t('條件和理由已配對，可顯示證明。','The givens and criterion match. You can show the proof.'):
+        wrong?u.t('所選等量未由已知條件建立。先選圖上已標明的關係及公共邊。','The selected equality has yet to be established. Use the marked givens and the common side.'):
+          u.t('核對已知條件、公共邊和所選準則。','Check the marked givens, the common side and the chosen criterion.'))+'</p>':'';
+      const vertex=s.vertexPair?'<p role="status">'+u.t('對應頂點 ','Corresponding vertices ')+s.vertexPair.join(' ↔ ')+'</p>':
+        s.vertexStart?'<p role="status">'+u.t('已選 '+s.vertexStart+'，請選另一個三角形的對應頂點。',s.vertexStart+' selected. Choose its corresponding vertex.')+'</p>':'';
+      const choices=[...required,s.case==='ASA'?'parallelResult':'result'];
+      const controls=u.select('case',['題圖','Diagram'],s.case,[
+        ['SSS',['等邊標記與公共邊','Side marks and a common side']],
+        ['SAS',['夾角與公共邊','Included angle and a common side']],
+        ['ASA',['平行線與公共邊','Parallel lines and a common side']]
+      ])+G.actions(u.reveal('givens',['標示已知條件','Mark the givens'],['隱藏已知條件','Hide the givens']));
+      return G.workspace(u.svg(proofDiagram(s,shown,true,u),u.t('兩個相鄰三角形','Two adjoining triangles'),640,360,'group')+vertex+worked,
+        '<p class="lab-caption">'+u.t('從圖上選出可用的條件，然後選擇全等準則。','Select usable givens in the diagram, then choose the congruence criterion.')+'</p>'+controls+
+        (shown?G.actions(u.button('proof-tool',['選條件','Select givens'],'facts',s.tool==='facts')+
+          u.button('proof-tool',['配對頂點','Match vertices'],'vertices',s.tool==='vertices'))+
+          G.actions(choices.map(k=>u.button('pick',proofNames[k],k,s.picks.includes(k))).join(''))+
           u.select('reason',['準則','Criterion'],s.reason,[['',['選擇準則','Choose a criterion']],...sufficient.map(x=>[x,x])])+
-          G.actions(u.reveal('check',['核對所選條件','Check the selected conditions'],['隱藏核對結果','Hide the check'])):''));
+          G.actions(matched?u.reveal('proof',['顯示證明','Show proof'],['隱藏證明','Hide proof']):
+            u.reveal('check',['核對所選條件','Check the selected conditions'],['隱藏核對結果','Hide the check']))+feedback:''));
     },
     act(s,key,value){
-      if(key==='case'&&['SSS','SAS'].includes(value))return {...s,case:value,picks:[],reason:''};
+      if(key==='case'&&Object.hasOwn(proofFacts,value))return {...s,case:value,picks:[],reason:'',tool:'facts',vertexStart:null,vertexPair:null};
       if(key==='reason'&&(value===''||sufficient.includes(value)))return {...s,reason:value};
       if(key==='pick'&&value in proofNames)return {...s,picks:s.picks.includes(value)?s.picks.filter(k=>k!==value):[...s.picks,value]};
+      if(key==='proof-tool'&&['facts','vertices'].includes(value))return {...s,tool:value,vertexStart:null};
+      if(key==='proof-vertex'&&/^[ABCD]$/.test(value)){
+        const [first,second]=proofGeometry(s).names;
+        const counterpart=name=>first.includes(name)?second[first.indexOf(name)]:first[second.indexOf(name)];
+        if(s.vertexStart&&counterpart(s.vertexStart)===value)return {...s,vertexStart:null,vertexPair:[s.vertexStart,value]};
+        if(counterpart(value)===value)return {...s,vertexStart:null,vertexPair:[value,value]};
+        return {...s,vertexStart:value,vertexPair:null};
+      }
       return s;
     }
   };
@@ -420,6 +498,45 @@
       prompt:['只根據圖上的標記，哪項準則足以證明兩三角形全等？','Using only the markings shown, which criterion proves congruence?'],
       solution:[n[kind][0]+'準則是 '+kind+'。',n[kind][1]+' The criterion is '+kind+'.']};
   }
+  function genSectionPractice(random,level=0){
+    if(random()<.5)return genConstruction(random,level);
+    if(level===0)return genCorrespondence(random,0);
+
+    const ab=G.integer(random,3,5),ac=G.integer(random,3,6),alpha=G.integer(random,53,77);
+    const shape=construction('SAS',{ab,ac,bc:1,alpha})[0];
+    const [a,b]=constructedBodies(shape,shape.map(([x,y])=>[x,-y]),{angle:G.integer(random,25,155)});
+    const pair=G.poly(f,a,C.teal,C.teal,.07)+G.poly(f,b,C.blue,C.blue,.08)+
+      vertexNames(a,planeLabels,C.teal)+vertexNames(b,paired,C.blue);
+    const twoSides=pair+pairSides(a,C.teal,[0,2])+pairSides(b,C.blue,[0,2]);
+    if(level===1){
+      const kind=random()<.5?'SAS':'SSS';
+      const answer=kind==='SAS'?'∠BAC = ∠QPR':'BC = QR';
+      const options=kind==='SAS'?['∠ABC = ∠PQR','∠BAC = ∠QPR','∠ACB = ∠PRQ']:
+        ['BC = QR','∠BAC = ∠QPR','AB = PQ'];
+      const offset=G.integer(random,0,2);
+      return {kind:'missing-given',criterion:kind,answer,options:[...options.slice(offset),...options.slice(0,offset)],
+        figure:G.svg(twoSides,'Triangles with two marked side pairs'),
+        prompt:[`圖中已標示兩對相等的對應邊。哪項新條件可用 ${kind} 證明全等？`,
+          `Two pairs of corresponding sides are marked equal. Which extra given completes ${kind}?`],
+        grade:response=>response===answer,
+        solution:kind==='SAS'?['AB、AC 交於 A，PQ、PR 交於 P。兩對已知邊的夾角是 ∠BAC 和 ∠QPR。',
+          'AB and AC meet at A. PQ and PR meet at P. Their included angles are ∠BAC and ∠QPR.']:
+          ['AB 和 AC 已有對應等邊標記。加入 BC = QR，便有三對相等的對應邊。',
+            'AB and AC already have marked equal counterparts. BC = QR supplies the third pair.']};
+    }
+    const enough=random()<.5;
+    const yes=['足夠','Sufficient'],no=['不足','Insufficient'];
+    const chosen=enough?yes:no;
+    const markings=enough?pairAngles(a,C.purple,[0])+pairAngles(b,C.purple,[0]):'';
+    return {kind:'enough-evidence',answer:chosen[1],options:random()<.5?[yes,no]:[no,yes],
+      figure:G.svg(twoSides+markings,'Triangles with marked givens'),
+      prompt:['只根據圖上標記，是否有足夠條件證明 △ABC ≅ △PQR？',
+        'Do the marked givens suffice to prove △ABC ≅ △PQR?'],
+      grade:response=>Array.isArray(response)?response[1]===chosen[1]:response===chosen[1],
+      solution:enough?['有兩對等邊和一對相等的夾角，可用 SAS。','Two side pairs and their included angle are equal, so SAS applies.']:
+        ['只有兩對已知等邊。保持兩邊長度，改變其夾角，仍可得到大小不同的第三邊。',
+          'Only two equal side pairs are given. The included angle can change at fixed side lengths, which changes the third side.']};
+  }
   function measuredFigures(random){
     const int=(a,b)=>G.integer(random,a,b),count=int(4,5), namesA=count===4?['A','B','C','D']:['A','B','C','D','E'],
       names= count===4?['P','Q','R','S']:['P','Q','R','S','T'], step=int(0,1)?1:-1, start=int(0,count-1);
@@ -475,7 +592,9 @@
   }
   const sections=[
     {path:'12.1-congruent-triangles',title:['全等三角形及其性質','Congruent Triangles and Their Properties'],modules:[overlap],generate:genCorrespondence},
-    {path:'12.2-congruence-conditions',title:['三角形全等的條件','Conditions for Triangles to be Congruent'],modules:[construct,proof],generate:genConstruction},
+    {path:'12.2-congruence-conditions',title:['三角形全等的條件','Conditions for Triangles to be Congruent'],
+      modules:root.S1CongruenceConstructions?[root.S1CongruenceConstructions.workspace,proof,teacherSSA]:[construct,proof],
+      generate:genConstruction,practice:genSectionPractice},
     {path:'12.3-congruent-figures',title:['全等平面圖形','Congruent 2-D Figures'],modules:[comparison],generate:genFigures}
   ];
   const chapter={sections,rigid,simpleCongruence,construction,figurePair};
