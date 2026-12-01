@@ -37,11 +37,11 @@
     const options={
       '1.1':{digits:[2,a,4,8],div:8,missing:-1},
       '1.2':{base:a,power:4,number:36+seed%4*6,leaves:null,branches:{},active:0},
-      '1.3':{a:12+seed%5,b:18+seed%5,c:24+seed%5,mode:'lcm',used:[],matched:[],view:'division'},
+      '1.3':{a:12+seed%5,b:18+seed%5,c:24+seed%5,mode:'lcm',used:[],matched:[],view:'division',count:3,candidate:1,kept:null,witness:[],showCommon:false,showOptimal:false},
       '1.4':{a,b,c:3,form:0,tree:null},
       '2.1':{a:-4+seed%6,b:2,mode:'compare'},
       '2.2':{a:-2+seed%5,b:-3,op:'−',counters:Array(Math.abs(-2+seed%5)).fill(Math.sign(-2+seed%5)),removed:0},
-      '2.3':{a:-a,b:-3,op:'×',form:0,tree:null},
+      '2.3':{a:-(3+seed%4),b:-2,op:'×',form:0,tree:null,moved:[],prediction:null,dividend:6,trialNumerator:1,trialDenominator:1,tested:false},
       '3.1':{a,b,form:0,parts:[],quantity:3},
       '3.2':{a:-a,b,placed:false},
       '3.3':{position:4,a,b,kind:'triangle',pattern:'fibonacci',nextPlaced:null},
@@ -89,10 +89,10 @@
     const width=fs[s.active%fs.length],height=s.number/width;
     const dot='<span class="pattern-dot"></span>';
     const leaves=s.leaves||[[s.number,'']];
-    function branch(path){
-      const leaf=leaves.findIndex(([,location])=>location===path);
-      if(leaf!==-1)return '<div class="tree-node">'+card('leaf:'+leaf,leaves[leaf][0])+'</div>';
-      return '<div class="tree-node"><span class="metric math">'+s.branches[path]+'</span><div class="tree-branches">'+branch(path+'L')+branch(path+'R')+'</div></div>';
+    function branch(path,treeLeaves=leaves,treeBranches=s.branches,frozen=false){
+      const leaf=treeLeaves.findIndex(([,location])=>location===path);
+      if(leaf!==-1)return '<div class="tree-node">'+(frozen?'<span class="metric math">'+treeLeaves[leaf][0]+'</span>':card('leaf:'+leaf,treeLeaves[leaf][0]))+'</div>';
+      return '<div class="tree-node"><span class="metric math">'+treeBranches[path]+'</span><div class="tree-branches">'+branch(path+'L',treeLeaves,treeBranches,frozen)+branch(path+'R',treeLeaves,treeBranches,frozen)+'</div></div>';
     }
     const choices=branch('');
     const factors=leaves.map(([v])=>v);
@@ -103,6 +103,16 @@
     const pairs=chosen?N.factors(chosen).filter(v=>v>1&&v<chosen&&v*v<=chosen)
       .map(a=>card('split:'+a,a+' × '+chosen/a,'none')).join(''):'';
     const primeLeaf=chosen>1&&N.primes(chosen).length===1;
+    let comparison='';
+    if(s.pinned){
+      const prior=s.pinned.leaves.map(([v])=>v),known=factors.filter(v=>v>1&&N.primes(v).length===1);
+      const primes=[...new Set(prior)].sort((a,b)=>a-b);
+      comparison='<details data-demo-details="pinned-tree"><summary>'+T('查看已保留的分解樹','View the saved factor tree')+'</summary><div class="tree-branches">'+
+        branch('',s.pinned.leaves,s.pinned.branches,true)+'</div></details>'+row(button('compare-trees',s.treeCompare?T('收起質數配對','Hide prime pairs'):T('按質數配對兩棵樹的末端','Match the prime leaves')))+
+        (s.treeCompare?'<div data-prime-comparison>'+primes.map(pr=>'<p>'+pr+' · '+T('已保留','Saved')+' × '+prior.filter(v=>v===pr).length+' · '+T('目前已拆出','Found so far')+' × '+known.filter(v=>v===pr).length+'</p>').join('')+
+          (complete?tip('兩種拆法得到各質數的數量相同。','Both trees end with the same number of copies of each prime.'):
+          tip('目前只計算已拆出的質數。仍可再分：','Only established prime leaves are counted. Still to split: ')+factors.filter(v=>N.primes(v).length>1).join(', '))+'</div>':'');
+    }
     return row(range('base',T('底數','Base'),2,8,s.base)+range('power',T('指數','Index'),1,5,s.power)+range('number',T('點數','Array size'),1,54,s.number))+
       statement(Array(s.power).fill(s.base).join(' × ')+(reveal?' = '+R.power(s.base,s.power):'')+(reveal>=2?' = '+s.base**s.power:''))+
       statement(T('比較：','Compare: ')+s.base+' × '+s.power+(reveal>=2?' = '+s.base*s.power:''))+
@@ -111,10 +121,37 @@
       result(width+' × '+height+' = '+s.number+' · '+(s.number===1?T('既非質數亦非合成數','Neither prime nor composite'):fs.length===2?T('質數','Prime'):T('合成數','Composite')))+
       '<h3>'+T('質因數分解','Prime factor split')+'</h3>'+tip('選一個末端，再選或拖入一對因數。','Select a leaf, then select or drag a factor pair onto it.')+
       '<div class="tree-branches">'+choices+'</div>'+(pairs?row(pairs):primeLeaf?tip('這個末端是質數。','This leaf is prime.'):'')+result(complete?notation:s.number===1?T('1 只有一個正因數。','1 has only one positive factor.'):
-        T('仍可分拆的末端','Leaves still to split')+' · '+factors.filter(v=>v>1&&N.primes(v).length!==1).join(', '),2);
+        T('仍可分拆的末端','Leaves still to split')+' · '+factors.filter(v=>v>1&&N.primes(v).length!==1).join(', '),2)+
+      (complete&&N.factors(s.number).filter(v=>v>1&&v*v<=s.number).length>1&&!s.pinned?button('pin-tree',T('保留這棵樹，比較另一種拆法','Save tree and try another split')):'')+comparison;
+  }
+  const divisionInputs=()=>[s.a,s.b,s.c].slice(0,s.count);
+  const candidateMax=1000000;
+  function candidatePanel(ns,primes,limits,answer){
+    const hcf=s.mode==='hcf',c=s.candidate;
+    const valid=Number.isInteger(c)&&c>0&&c<=candidateMax;
+    const quotients=valid?ns.map(v=>hcf?[v,c]:[c,v]):[];
+    const common=valid&&quotients.every(([top,bottom])=>top%bottom===0);
+    const changes=valid?row(primes.filter(p=>p*c<=candidateMax).map(p=>button('factor-in:'+p,'× '+p)).join('')+
+      [...new Set(N.primes(c))].map(p=>button('factor-out:'+p,'÷ '+p)).join('')):'';
+    const checks=valid?ns.map((v,i)=>{
+      const [top,bottom]=quotients[i];
+      return '<div>'+button('witness:'+i, T('檢查','Test')+' '+v)+
+        (s.witness.includes(i)?' <output>'+top+' ÷ '+bottom+' = '+Math.floor(top/bottom)+' '+T('餘','remainder')+' '+top%bottom+'</output>':'')+'</div>';
+    }).join(''):'';
+    const powers=(p,v)=>N.primes(v).filter(f=>f===p).length;
+    const evidence=s.showOptimal?'<div data-optimal-result>'+limits.map(([p,k])=>'<p>'+p+' · '+T('指數','Exponents')+' ('+ns.map(v=>powers(p,v)).join(', ')+') → '+
+      (hcf?T('取最小','minimum'):T('取最大','maximum'))+' '+k+'</p>').join('')+'<b>'+(hcf?'H.C.F.':'L.C.M.')+' = '+answer+'</b></div>':'';
+    return '<h3>'+T('檢驗候選數','Test a candidate')+'</h3>'+tip(hcf?'哪些候選數能整除每一個輸入數？':'哪些候選數可被每一個輸入數整除？',hcf?'Which candidates divide every input?':'Which candidates are divisible by every input?')+
+      '<label>'+T('候選正整數','Candidate positive integer')+' <input type="text" inputmode="numeric" pattern="[0-9]*" data-candidate value="'+(Number.isFinite(c)?c:'')+'"></label>'+
+      (valid?changes+checks+row(button('check-common',T('檢查所有輸入數','Check all inputs'))+
+        (s.showCommon&&common?button('keep-candidate',T('保留此候選數','Keep candidate')):''))+
+        (s.showCommon?'<output data-common-result>'+T(common?'每一數均通過。':'至少一數未能整除。',common?'Every input passes.':'At least one division leaves a remainder.')+'</output>':''):
+        tip('請輸入 1 至 1 000 000 的整數。','Enter a whole number from 1 to 1,000,000.'))+
+      (s.kept!==null?'<p>'+T('已保留的共同候選數','Saved common candidate')+' · '+s.kept+'</p>':'')+
+      row(button('optimal',s.showOptimal?T('收起最優性的理由','Hide optimality'):T('揭示最優性的理由','Reveal optimality')))+evidence;
   }
   function divisionLab(){
-    const ns=[s.a,s.b,s.c];
+    const ns=divisionInputs();
     let values=ns.slice();
     const lines=s.used.map(d=>{
       const line=d+' │ '+terms(values);
@@ -124,15 +161,17 @@
     const primes=[...new Set(ns.flatMap(N.primes))].sort((a,b)=>a-b);
     const matches=primes.map(p=>[p,ns.map(v=>N.primes(v).filter(f=>f===p).length)]);
     const limits=matches.map(([p,counts])=>[p,s.mode==='hcf'?Math.min(...counts):Math.max(...counts)]);
-    const pickers=row(menu('view',T('工作區','Workspace'),[['division',T('短除','Short division')],['matching',T('配對質因數','Match prime factors')],['cycle',T('同時相遇','Synchronise cycles')]],s.view)+
-      menu('mode',T('目標','Goal'),[['hcf','H.C.F.'],['lcm','L.C.M.']],s.mode));
-    const sliders=row(['a','b','c'].map(k=>range(k,k,2,32,s[k])).join(''));
+    const views=[['division',T('短除','Short division')],['matching',T('配對質因數','Match prime factors')]];
+    if(s.mode==='lcm')views.push(['cycle',T('同時相遇','Synchronise cycles')]);
+    const pickers=row(menu('view',T('工作區','Workspace'),views,s.view)+
+      menu('mode',T('目標','Goal'),[['hcf','H.C.F.'],['lcm','L.C.M.']],s.mode)+menu('count',T('參與數目','Number of inputs'),[[2,2],[3,3]],s.count));
+    const sliders=row(['a','b','c'].slice(0,s.count).map(k=>range(k,k+' = '+s[k],1,32,s[k])).join(''));
     if(s.view==='matching'){
       const displayed=matches.map(([p,counts])=>'<div class="controls"><b>'+p+'</b>'+counts.map((k,i)=>'<span class="metric">'+ns[i]+': '+R.power(p,k)+'</span>').join('')+'</div>').join('');
-      return pickers+sliders+(reveal?displayed:'')+
+      return pickers+sliders+candidatePanel(ns,primes,limits,answer)+(reveal?displayed:'')+
         tip('拖入一份質因數。最高公因數不能超過任何一列；最小公倍數須覆蓋各列。','Drag one copy of a prime at a time. For H.C.F. use the common copies; for L.C.M. cover every column.')+
         row(smallPrimes.map(p=>card('match:'+p,p)).join('')+zone('factor-match',s.matched.join(' × ')||'□'))+
-        result(limits.map(([p,k])=>k?R.power(p,k):null).filter(Boolean).join(' × ')+' = '+answer,2);
+        result((limits.map(([p,k])=>k?R.power(p,k):null).filter(Boolean).join(' × ')||'1')+' = '+answer,2);
     }
     if(s.view==='cycle'){
       const common=N.lcm(ns),end=Math.ceil(common*1.4/10)*10;
@@ -145,14 +184,14 @@
           (reveal?'<circle data-cycle-coincidence cx="'+scale(common)+'" cy="'+yy+'" r="5" fill="var(--lab-focus)"/>':'');
       }).join('')+Array.from({length:6},(_,i)=>'<text x="'+scale(i*tick)+'" y="155" text-anchor="middle">'+i*tick+'</text>').join('')+
         (reveal>=2?'<text x="'+scale(common)+'" y="171" text-anchor="middle">'+common+'</text>':'')+'</svg>';
-      return pickers+sliders+tip('從零點出發，找出三個活動首次再次同時發生的位置。','Start at zero and find the first positive coincidence.')+svg+
+      return pickers+sliders+tip('從零點出發，找出所有活動首次再次同時發生的位置。','Start at zero and find the first positive coincidence.')+svg+
         (end/Math.min(...ns)>100?tip('週期太密時，圖上只標出部分事件。','Dense event marks are sampled.'):'')+result('L.C.M. = '+common,2);
     }
     return pickers+sliders+
       tip('將除數拖至短除行。求最小公倍數時，未能整除的數照抄。','Drop a divisor onto the row. For L.C.M. carry down entries not divisible by it.')+
       row(smallPrimes.map(p=>card('divide:'+p,p)).join(''))+
       (lines.length?statement(lines.join('<br>')):'')+row(zone('divide-row',terms(values)))+
-      result(ns.map(v=>v+' = '+N.primes(v).join(' × ')).join('　·　'))+
+      result(ns.map(v=>v===1?T('1 沒有質因數','1 has no prime factors'):v+' = '+N.primes(v).join(' × ')).join('　·　'))+
       result((s.mode==='hcf'?'H.C.F.':'L.C.M.')+' = '+answer+
         '<br>'+T('已選除數連乘','Product of selected divisors')+' = '+s.used.reduce((a,b)=>a*b,1)+
         (s.mode==='lcm'?'<br>'+T('當末行各數兩兩互質，把末行各數一併相乘。','Once the final entries have no common factor in any pair, multiply them in as well.'):'')+
@@ -228,13 +267,7 @@
       (isSum?counterBoard():'');
   }
   function multiplyLab(){
-    const products=Array.from({length:9},(_,i)=>i-4).map(v=>math(s.a)+' × ('+math(v)+')'+(reveal>=2?' = '+math(s.a*v):''));
-    const left=s.op==='×'?s.a:s.a*s.b;
-    return row(range('a','A',-6,6,s.a)+range('b','B',-6,6,s.b)+menu('op',T('運算','Operation'),[['×','×'],['÷','÷']],s.op))+
-      statement(math(left)+' '+s.op+' ('+math(s.b)+')',true)+
-      result(!s.b&&s.op==='÷'?T('不能除以零。','Division by zero is undefined.'):
-        s.op==='×'?math(left*s.b):math(s.a)+'　↔　'+math(s.b)+' × ('+math(s.a)+') = '+math(left))+
-      (reveal>=2?'<div class="cards" data-product-pattern>'+products.map(p=>'<span class="metric math">'+p+'</span>').join('')+'</div>':'')+
+    return SignedScoreCards.render(s,{T,button,card,zone,row,menu,range,tip,statement,result,math,fmt,F},reveal)+
       '<details data-demo-details="mixed"><summary>'+T('混合運算','Mixed operations')+'</summary>'+
       menu('form',T('結構','Structure'),[[0,T('減去一個乘積','Subtract a product')],[1,T('同級乘除','Equal-priority products and quotients')]],s.form)+expressionLab()+'</details>';
   }
@@ -498,6 +531,7 @@
     for(const [name,disabled] of [['undo',!undo.length],['redo',!redo.length],['reveal',reveal>=revealMax]]){
       host.querySelector('[data-model="'+name+'"]').disabled=disabled;
     }
+    if(key==='2.3'&&s.op==='÷'&&reveal)host.querySelector('[data-model="reveal"]').hidden=true;
     if(key==='4.2'){
       const places=[T('第一個量','First quantity'),T('運算','Operation'),T('第二個量','Second quantity'),T('等式另一邊','Other side')];
       host.querySelectorAll('[data-model^="eqslot:"]').forEach(node=>{
@@ -513,9 +547,9 @@
     if(selected)host.querySelector('[data-model="'+selected+'"]')?.setAttribute('aria-pressed','true');
   }
   function divide(d){
-    const values=s.used.reduce((ns,p)=>ns.map(v=>v%p===0?v/p:v),[s.a,s.b,s.c]);
+    const values=s.used.reduce((ns,p)=>ns.map(v=>v%p===0?v/p:v),divisionInputs());
     const matching=values.filter(v=>v%d===0).length;
-    if(legal(s.mode==='hcf'?matching===3:matching>=2,'這個除數不符合目前目標。','This divisor does not satisfy the current goal.'))edit(()=>s.used.push(d));
+    if(legal(s.mode==='hcf'?matching===values.length:matching>=2,'這個除數不符合目前目標。','This divisor does not satisfy the current goal.'))edit(()=>s.used.push(d));
   }
   function split(value,slot){
     const leaves=s.leaves||[[s.number,'']];
@@ -526,6 +560,11 @@
   function operate(from,to){
     const [action,param]=from.split(':');
     const [receiver,index]=to.split(':');
+    if(action==='score'&&to==='score-target'){
+      const id=Number(param);
+      if(Number.isInteger(id)&&id>=0&&id<Math.abs(s.b)+(s.b<0?1:0)&&s.moved.length<Math.abs(s.b)&&!s.moved.includes(id))edit(()=>s.moved.push(id));
+      return;
+    }
     if(action==='digit'&&receiver==='slot'){
       if(legal(!(param==='0'&&index==='0'),'首位不可填 0。','The first digit cannot be zero.'))edit(()=>{if(+index===s.missing)s.trial=Number(param);else s.digits[index]=Number(param);});
     }
@@ -540,7 +579,7 @@
     if(action==='split'&&receiver==='leaf')split(Number(param),Number(index));
     if(action==='divide'&&to==='divide-row')divide(Number(param));
     if(action==='match'&&to==='factor-match'){
-      const p=Number(param),counts=[s.a,s.b,s.c].map(v=>N.primes(v).filter(f=>f===p).length);
+      const p=Number(param),counts=divisionInputs().map(v=>N.primes(v).filter(f=>f===p).length);
       const limit=s.mode==='hcf'?Math.min(...counts):Math.max(...counts);
       if(legal(s.matched.filter(f=>f===p).length<limit,'此質因數已達可取次數。','This prime has reached its allowable count.'))edit(()=>s.matched.push(p));
     }
@@ -559,7 +598,7 @@
       const old=s.eq,shift=fmt(old[1]);edit(()=>{s.eq=N.transform(old,'−',old[1]);s.ledger.push({shift,equation:equation(s.eq)});});
     }
   }
-  const destinations={take:'remove-counter',setx:'ribbon',ribtoken:'ribexpr',ribterm:'eqslot',digit:'slot',split:'leaf',divide:'divide-row',match:'factor-match',continue:'next-term',classify:'class',symbol:'expression-zone',substitute:'formula-zone',transpose:'right-side'};
+  const destinations={score:'score-target',take:'remove-counter',setx:'ribbon',ribtoken:'ribexpr',ribterm:'eqslot',digit:'slot',split:'leaf',divide:'divide-row',match:'factor-match',continue:'next-term',classify:'class',symbol:'expression-zone',substitute:'formula-zone',transpose:'right-side'};
   const accepts=(from,to)=>from!==to&&(destinations[from.split(':')[0]]===to.split(':')[0]||
     from.startsWith('take:')&&to.startsWith('take:'));
   AlgebraDrag.connect(host,{target:accepts,drop:operate});
@@ -567,6 +606,8 @@
     const code=e.target.closest('[data-model]')?.dataset.model;
     if(!code)return;
     const [action,param]=code.split(':');
+    if(action==='predict-score')return edit(()=>s.prediction=Number(param));
+    if(action==='test-quotient')return edit(()=>s.tested=true);
     if(action==='undo')return undoKey();
     if(action==='redo')return redoKey();
     if((action==='reset'||action==='example')&&key==='4.2'&&s.mode===2){
@@ -611,6 +652,20 @@
       host.querySelector('[data-model="growth:'+param+'"]').focus({preventScroll:true});
       return;
     }
+    if(action==='pin-tree')return edit(()=>{
+      s.pinned={leaves:structuredClone(s.leaves||[[s.number,'']]),branches:{...s.branches}};
+      s.leaves=null;s.branches={};s.treeCompare=false;reveal=0;
+    });
+    if(action==='compare-trees')return edit(()=>s.treeCompare=!s.treeCompare);
+    if(action==='factor-in'||action==='factor-out'){
+      const c=action==='factor-in'?s.candidate*Number(param):s.candidate/Number(param);
+      if(Number.isInteger(c)&&c>0&&c<=candidateMax)return edit(()=>{s.candidate=c;});
+      return;
+    }
+    if(action==='check-common')return edit(()=>s.showCommon=!s.showCommon);
+    if(action==='keep-candidate')return edit(()=>s.kept=s.candidate);
+    if(action==='optimal')return edit(()=>s.showOptimal=!s.showOptimal);
+    if(action==='witness')return edit(()=>{const i=Number(param);s.witness=s.witness.includes(i)?s.witness.filter(j=>j!==i):[...s.witness,i];});
     if(action==='array')return edit(()=>s.active++);
     if(action==='erase')return edit(()=>s.parts.pop());
     if(action==='eq'){
@@ -639,10 +694,18 @@
       if(field==='mode')s.draft=emptyDraft();
       s.draft.answer=null;s.draft.answerInput='';reveal=0;
     }
+    if(key==='2.3'){
+      if(field==='op'&&value==='÷')s.dividend=s.a*s.b;
+      if(['a','b','op'].includes(field)){s.moved=[];s.prediction=null;}
+      if(['a','b','op','dividend'].includes(field)){reveal=0;s.tested=false;}
+    }
     s[field]=value;
     if(key==='2.2'&&['a','b','op'].includes(field))resetCounters();
-    if(key==='1.2'&&field==='number'){s.leaves=null;s.branches={};s.active=0;selected=null;}
-    if(key==='1.3'&&field!=='view'){s.used=[];s.matched=[];}
+    if(key==='1.2'&&field==='number'){s.leaves=null;s.branches={};s.active=0;s.pinned=null;s.treeCompare=false;selected=null;}
+    if(key==='1.3'&&field!=='view'){
+      s.used=[];s.matched=[];s.kept=null;s.witness=[];s.showCommon=false;s.showOptimal=false;reveal=0;
+      if(s.mode==='hcf'&&s.view==='cycle')s.view='matching';
+    }
     if(key==='1.4'||key==='2.3')s.tree=null;
     if(key==='3.1'&&field!=='quantity')s.parts=[];
     if(key==='3.3'&&field==='pattern')s.nextPlaced=null;
@@ -650,6 +713,16 @@
   }
   host.addEventListener('input',e=>{
     const target=e.target,field=target.dataset.parameter;
+    if(target.hasAttribute('data-candidate')){
+      const raw=target.value,start=target.selectionStart,end=target.selectionEnd;
+      const c=/^\d+$/.test(raw)?Number(raw):NaN;
+      if(!Object.is(c,s.candidate)){
+        edit(()=>s.candidate=c);
+        const replacement=host.querySelector('[data-candidate]');
+        replacement.value=raw;replacement.focus({preventScroll:true});replacement.setSelectionRange(start,end);
+      }
+      return;
+    }
     if(target.hasAttribute('data-ribbon-answer')){
       s.draft.answerInput=target.value;
       if(s.draft.answer!==null){

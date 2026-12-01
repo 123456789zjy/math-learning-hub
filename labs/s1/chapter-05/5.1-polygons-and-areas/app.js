@@ -1,6 +1,6 @@
 (() => {
   const M=PolygonMath, lab=document.querySelector('#lab');
-  const state={lang:ChapterFive.read(),tab:0,shape:'rectangle',error:'slant',example:'regular',n:5,angle:65,b:8,h:4,a:5,s:2,t:0,kind:'L',level:'foundation',zoom:1};
+  const state={lang:ChapterFive.read(),tab:0,shape:'rectangle',error:'slant',example:'regular',n:5,angle:65,b:8,h:4,a:5,s:2,t:0,cutEnd:null,kind:'L',level:'foundation',zoom:1};
   const presentation=Array.from({length:5},()=>({guides:false,result:false,labels:false,completion:false,guess:null}));
   const display=()=>presentation[state.tab];
   let points,selected=null,parts=null,addedRegions=new Set(),result='',drag=null,timer=null,q=M.question(state.level);
@@ -77,9 +77,26 @@
       if(display().guides)for(let i=1;i<height;i++)art+=line([0,i],[b,i],'#558782');
     }else{
       if(display().guides)art+=altitude(s,h,b);
-      if(shape==='parallelogram'&&canRearrange(model)&&t>0){
-        art=polygon(s===b?[[s,0],[s+b,h],[s,h]]:[[s,0],[b,0],[s+b,h],[s,h]])+
-          polygon([[0,0],[s,0],[s,h]].map(([x,y])=>[x+b*Math.max(0,Math.min(1,3*t-1)),y-(h+.2)*Math.min(1,3*t,3*(1-t))]),'#f5cc89')+(display().guides?altitude(s,h,b):'');
+      if(state.tab===1&&shape==='parallelogram'&&canRearrange(model)){
+        const attrs=end=>'data-piece="'+end+'" tabindex="0" role="button" style="cursor:grab;touch-action:none" aria-label="'+
+          (end==='left'?T('選擇或拖移左切片','Select or slide left piece'):T('選擇或拖移右切片','Select or slide right piece'))+'"';
+        if(!state.cutEnd){
+          for(const end of ['left','right']){
+            const piece=M.shearPartition(b,h,s,end);
+            art+=polygon(piece.original,'transparent',attrs(end)+' stroke-opacity="0"');
+          }
+        }else{
+          const piece=M.shearPartition(b,h,s,state.cutEnd,t);
+          art=polygon(piece.stationary)+line([piece.cut,0],[piece.cut,h],'#6851bc','stroke-dasharray=".16 .12"');
+          if(display().destination&&t<1)art+=polygon(piece.target,'none','stroke-dasharray=".18 .12"');
+          art+=polygon(piece.moving,'#f5cc89',attrs(state.cutEnd)+(t>0&&t<1?' fill-opacity=".45"':''));
+          const centre=piece.moving.reduce(([x,y],[a,b])=>[x+a/3,y+b/3],[0,0]);
+          art+='<g data-piece="'+state.cutEnd+'" aria-hidden="true" style="cursor:grab;touch-action:none">'+
+            '<circle cx="'+centre[0]+'" cy="'+centre[1]+'" r=".48" fill="transparent" data-piece="'+state.cutEnd+'"/>'+
+            '<circle cx="'+centre[0]+'" cy="'+centre[1]+'" r=".14" fill="#775223" stroke="white" stroke-width=".05" data-piece="'+state.cutEnd+'"/></g>';
+          if(display().guides)art+=altitude(piece.cut,h,b);
+          if(t===1&&display().guides)art+=text([piece.minX+b/2,h+.5],'b = '+b+' cm');
+        }
       }else if(motion&&t>0){
         const {center:[cx,cy],gap}=motion;
         const rotation=Math.PI*Math.min(1,t*2);
@@ -90,7 +107,7 @@
         ]),'#f5cc89');
       }
     }
-    return art+text([b/2,-.55],'b = '+b)+(shape==='trapezium'?text([s+a/2,h+.6],'a = '+a):'');
+    return art+text([shape==='parallelogram'&&state.tab===1&&state.cutEnd==='left'&&t===1?s+b/2:b/2,-.55],'b = '+b)+(shape==='trapezium'?text([s+a/2,h+.6],'a = '+a):'');
   }
   function canRearrange({shape,b,s}){
     return shape==='triangle'||shape==='trapezium'||(shape==='parallelogram'&&s>0&&s<=b);
@@ -134,6 +151,14 @@
         const model=formulaModel(),{shape,b,h,s,area,perimeter,slant}=model;
         response.innerHTML=shape==='compare'?'':disclose('guides','guides',[T('顯示輔助線','Show guides'),T('隱藏輔助線','Hide guides')]);
         art=formula(model);if(shape==='compare')box=[-2,-2,30,21];
+        if(state.tab===1&&shape==='parallelogram'){
+          const minX=Math.min(0,s)-1.25,maxX=Math.max(b,b+s)+1.25;
+          box=[minX,-1.3,maxX-minX,h+2.6];
+          if(canRearrange(model)){
+            response.innerHTML=button('leftCut',T('選左切片','Left piece'))+button('rightCut',T('選右切片','Right piece'))+
+              button('whole',T('還原整片','Restore whole'))+disclose('destination','destination',[T('顯示接收位置','Show destination'),T('隱藏接收位置','Hide destination')])+response.innerHTML;
+          }
+        }
         if(model.motion)box=fitRearrangement(box,model.motion);
         const formulaText={rectangle:'b × h',square:'b × b',parallelogram:'b × h',triangle:'½ × b × h',trapezium:'½ × (a + b) × h'};
         message=display().result&&shape!=='compare'?formulaText[shape]+' = '+f(area)+' cm²':T('先預測。改變一個參數，看看面積如何變化。','Predict first. Change one parameter and observe what happens to area.');
@@ -152,7 +177,14 @@
           lab.querySelector('[data-do=play]').disabled=!enabled;
           lab.querySelector('[data-key=t]').disabled=!enabled;
           if(!enabled&&timer){clearInterval(timer);timer=null;}
-          if(shape==='parallelogram'&&!enabled)message+=' · '+T('一次分割重組適用於水平偏移大於 0 且不超過底邊長。','The one-cut rearrangement is available when the offset is positive and at most the base length.');
+          if(shape==='parallelogram'){
+            const joined=canRearrange(model)&&state.cutEnd&&state.t===1;
+            if(s===0)message=T('水平偏移為零，原圖已是長方形。','With zero offset, the original shape is already a rectangle.')+(display().result?' · '+b+' × '+h+' = '+f(area)+' cm²':'');
+            else if(!enabled)message+=' · '+T('這種一次切移須滿足 0 < s ≤ b。','This one-cut construction requires 0 < s ≤ b.');
+            else if(joined)message=T('切片已貼合，兩塊正好組成長方形。','The edges meet and the two pieces form a rectangle.')+(display().result?' · '+b+' × '+h+' = '+f(area)+' cm²':'');
+            else message=T('選一角，沿底邊方向移到另一端。哪個位置能讓邊完全吻合？','Choose a corner and slide it to the other end. Where do the edges meet exactly?')+
+              (display().result?' · '+T('原平行四邊形面積','Original parallelogram area')+' · '+b+' × '+h+' = '+f(area)+' cm²':'');
+          }
         }
       }
       response.innerHTML+=disclose('result','reveal',[T('顯示計算','Show calculation'),T('隱藏計算','Hide calculation')]);
@@ -184,6 +216,7 @@
       }
 
     }
+    svg.style.touchAction=state.tab===0||(state.tab===1&&state.shape==='parallelogram'&&canRearrange(formulaModel()))?'none':'';
     const [x,y,w,h]=box;svg.setAttribute('viewBox',[x+w*(1-1/state.zoom)/2,y+h*(1-1/state.zoom)/2,w/state.zoom,h/state.zoom].join(' '));
     svg.innerHTML='<g transform="translate(0 '+(2*y+h)+') scale(1 -1)">'+art.replace(/<text x="([^"]+)" y="([^"]+)"([^>]*)>/g,(_,x,y,a)=>'<text x="'+x+'" y="'+(-Number(y))+'" transform="scale(1 -1)"'+a+'>')+'</g>';
     out.innerHTML=message+(result?'<br><b>'+result+'</b>':'');
@@ -195,6 +228,14 @@
     if(!key||!e.target.validity.valid||e.target.value==='')return;
     state[key]=e.target.type==='number'||e.target.type==='range'?+e.target.value:e.target.value;
     result='';
+    if(key==='shape'){
+      clearInterval(timer);timer=null;state.t=0;state.cutEnd=null;Object.assign(display(),{guides:false,result:false,destination:false});
+      lab.querySelector('[data-key=t]').value=0;
+    }
+    if(key==='t'&&state.shape==='parallelogram'&&!state.cutEnd)state.cutEnd='left';
+    if(state.tab===1&&state.shape==='parallelogram'&&['b','h','s'].includes(key)&&!canRearrange(formulaModel())){
+      setProgress(0);state.cutEnd=null;
+    }
     if(key==='error'){
       if(state.error==='add'){state.b=clamp(state.b,4,10);state.h=clamp(state.h,3,8);}
       Object.assign(display(),{guides:false,result:false});
@@ -225,6 +266,11 @@
     if(action==='yes'||action==='no'){grade((action==='yes')===q.answer);return;}
     if(action==='next'){q=M.question(state.level);parts=null;selected=null;result='';}
     if(action==='predictRegular'){result=T('把菱形角度改離 90°，比較四條邊與四個角。','Change the rhombus angle away from 90° and compare its sides and angles.');state.example='rhombus';rhombus();build();return;}
+    if(action==='leftCut'||action==='rightCut'||action==='whole'){
+      clearInterval(timer);timer=null;state.cutEnd=action==='whole'?null:action==='leftCut'?'left':'right';setProgress(0);
+      if(action==='whole')Object.assign(display(),{guides:false,result:false,destination:false});
+    }
+    if(action==='destination')display().destination=!display().destination;
     if(action==='labels')display().labels=!display().labels;
     if(action==='reveal')display().result=!display().result;
     if(action==='guides')display().guides=!display().guides;
@@ -234,9 +280,20 @@
     if(action==='zoomOut')state.zoom=Math.max(.6,state.zoom/1.2);
     if(action==='zoomIn')state.zoom=Math.min(2,state.zoom*1.2);
     if(action==='resetView')state.zoom=1;
-    if(action==='play'){if(timer){clearInterval(timer);timer=null;}else{state.t=0;timer=setInterval(()=>{state.t=Math.min(1,state.t+.035);lab.querySelector('[data-key=t]').value=state.t;draw();if(state.t===1){clearInterval(timer);timer=null;}},30);}}
+    if(action==='play'){
+      if(timer){clearInterval(timer);timer=null;}
+      else{
+        if(state.shape==='parallelogram'&&!state.cutEnd)state.cutEnd='left';
+        if(state.t===1)setProgress(0);
+        timer=setInterval(()=>{setProgress(Math.min(1,state.t+.02));draw();if(state.t===1){clearInterval(timer);timer=null;}},45);
+      }
+    }
     draw();
   });
+  function setProgress(t){
+    state.t=clamp(t,0,1);
+    lab.querySelector('[data-key=t]').value=state.t;
+  }
   function moveVertex(index,[x,y]){
     if(state.example==='rhombus'){
       const anchor=points[3-index];
@@ -252,9 +309,17 @@
   }
   // SVG shapes alone cannot reliably prevent a vertex drag from turning into a page scroll.
   lab.addEventListener('touchstart',e=>{
-    if(e.target.dataset.vertex!==undefined)e.preventDefault();
+    if(e.target.dataset.vertex!==undefined||e.target.dataset.piece)e.preventDefault();
   },{passive:false});
   lab.addEventListener('pointerdown',e=>{
+    if(e.target.dataset.piece&&!drag&&e.button===0){
+      e.preventDefault();clearInterval(timer);timer=null;
+      const startX=pointerInPolygon(e).x,oldEnd=state.cutEnd;
+      state.cutEnd=e.target.dataset.piece;
+      drag={type:'piece',id:e.pointerId,startX,t:state.t,oldEnd};
+      lab.querySelector('.work > svg').setPointerCapture(e.pointerId);
+      draw();return;
+    }
     if(e.target.dataset.vertex===undefined||drag)return;
     const index=+e.target.dataset.vertex,pointer=pointerInPolygon(e);
     drag={id:e.pointerId,index,x:points[index][0]-pointer.x,y:points[index][1]-pointer.y,
@@ -264,9 +329,20 @@
   lab.addEventListener('pointermove',e=>{
     if(drag?.id!==e.pointerId)return;
     const p=pointerInPolygon(e);
+    if(drag.type==='piece'){
+      const direction=state.cutEnd==='left'?1:-1,next=drag.t+direction*(p.x-drag.startX)/state.b;
+      setProgress(next>.985?1:next<.015?0:next);draw();return;
+    }
     moveVertex(drag.index,[p.x+drag.x,p.y+drag.y]);
   });
   lab.addEventListener('keydown',e=>{
+    if(e.target.dataset.piece&&['Enter',' ','ArrowLeft','ArrowRight','Home','End'].includes(e.key)){
+      e.preventDefault();clearInterval(timer);timer=null;state.cutEnd=e.target.dataset.piece;
+      const direction=state.cutEnd==='left'?1:-1;
+      if(e.key==='Home'||e.key==='End')setProgress(e.key==='End'?1:0);
+      if(e.key.startsWith('Arrow'))setProgress(state.t+(e.key==='ArrowRight'?1:-1)*direction*.05);
+      draw();lab.querySelector('[data-piece="'+state.cutEnd+'"]').focus({preventScroll:true});return;
+    }
     if(e.target.dataset.vertex===undefined)return;
     const delta={ArrowLeft:[-.25,0],ArrowRight:[.25,0],ArrowUp:[0,.25],ArrowDown:[0,-.25]}[e.key];
     if(!delta)return;
@@ -283,6 +359,7 @@
   lab.addEventListener('pointerup',e=>{if(drag?.id===e.pointerId)drag=null;});
   lab.addEventListener('pointercancel',e=>{
     if(drag?.id!==e.pointerId)return;
+    if(drag.type==='piece'){setProgress(drag.t);state.cutEnd=drag.oldEnd;drag=null;draw();return;}
     points=drag.points;
     state.angle=drag.angle;
     lab.querySelector('[data-key=angle]').value=state.angle;

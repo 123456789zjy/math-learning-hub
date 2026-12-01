@@ -2,7 +2,7 @@
   const normalize=value=>({bi:'bi',both:'bi',zh:'zh',en:'en'}[value]||'zh');
   function read(){try{return normalize(localStorage.getItem('mathLabLanguage'));}catch{return 'zh';}}
   function save(value){try{localStorage.setItem('mathLabLanguage',normalize(value));}catch{}}
-  const text=(lang,zh,en)=>lang==='en'?en:lang==='bi'?zh+' / '+en:zh;
+  const text=(lang,zh,en)=>lang==='en'?en:lang==='bi'&&zh!==en?zh+' / '+en:zh;
   function chapterNav({chapter,paths,titles},index,lang){
     const label=text(lang,'第 '+chapter+' 章導航','Chapter '+chapter+' navigation');
     const pages=titles.map(([zh,en],i)=>'<a href="../'+paths[i]+'/" '+(i===index?'aria-current="page"':'')+'>'+
@@ -32,7 +32,7 @@
     document.documentElement.lang=lang==='en'?'en':'zh-Hant';
     return '<header class="lab-header"><a class="lab-brand" href="../../../../index.html">Math Learning Hub</a>'+
       languageSwitch(lang,languageButton)+'</header><main class="lab-body">'+chapterNav(chapter,index,lang)+
-      '<h1 class="lab-title">S1 '+(index<chapter.paths.length-1?chapter.chapter+'.'+(index+1)+' · ':'')+
+      '<h1 class="lab-title">'+(chapter.form||'S1')+' '+(index<chapter.paths.length-1?chapter.chapter+'.'+(index+1)+' · ':'')+
       text(lang,...label)+'</h1>'+body+steps(chapter,index,lang)+'</main>';
   }
   const chapterSix={

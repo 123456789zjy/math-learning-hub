@@ -22,19 +22,23 @@ const CURRICULUM = {
   s2: {
     label: "S2", name: "中二數學", accent: "#3a86ff", intro: "深化代數運算與演繹幾何，並連接量度、統計及三角學。",
     chapters: [
-      ["Similar Triangles", "相似三角形", ["相似條件", "對應邊與比例", "面積比"]],
-      ["Angles Related to Triangles and Polygons", "與三角形及多邊形相關的角", ["多邊形內角和", "正多邊形", "外角和"]],
-      ["Identities", "恆等式", ["恆等式概念", "公式展開", "代數驗證"]],
-      ["Factorization of Polynomials", "多項式的因式分解", ["提取公因式", "平方差", "簡單二次三項式"]],
-      ["Algebraic Fractions and Formulas", "代數分式與公式", ["代數分式運算", "公式主項變換", "代入應用"]],
-      ["Errors in Measurement", "量度的誤差", ["上限與下限", "絕對誤差", "百分誤差"]],
-      ["Statistics (II)", "統計（二）", ["組織數據", "統計圖比較", "誤導性圖表"]],
-      ["Linear Inequalities in One Unknown", "一元一次不等式", ["不等式性質", "解不等式", "數線表示"], ["", "https://123456789zjy.github.io/math-learning-hub/labs/s2/chapter-08/8.2-solving-inequalities/", ""]],
-      ["Linear Equations in Two Unknowns", "二元一次方程", ["聯立方程", "代入法", "消元法與應用"]],
-      ["Pythagoras’ Theorem and Irrational Numbers", "畢氏定理與無理數", ["畢氏定理", "逆定理", "無理數與根式"]],
-      ["Geometric Proofs", "幾何證明", ["已知與求證", "演繹步驟", "理由書寫"]],
-      ["Introduction to Trigonometry", "三角學簡介", ["正弦、餘弦、正切", "求邊與角", "仰角及俯角入門"]],
-      ["Areas and Volumes (II)", "面積和體積（二）", ["圓與扇形", "弧長及面積", "圓柱體積與表面面積"]]
+      ["Similar Triangles", "相似三角形", ["相似三角形及其性質", "三角形相似的條件", "相似平面圖形"], ["labs/s2/chapter-01/1.1-similar-triangles/", "labs/s2/chapter-01/1.2-similarity-conditions/", "labs/s2/chapter-01/1.3-similar-figures/"], "labs/s2/chapter-01/review/"],
+      ["Angles Related to Triangles and Polygons", "與三角形及多邊形相關的角", ["三角形的外角", "等腰三角形與等邊三角形", "多邊形的角"], ["labs/s2/chapter-02/2.1-exterior-angles/", "labs/s2/chapter-02/2.2-isosceles-triangles/", "labs/s2/chapter-02/2.3-polygon-angles/"], "labs/s2/chapter-02/review/"],
+      ["Identities", "恆等式", ["恆等式的意義", "完全平方恆等式", "平方差恆等式"], ["labs/s2/chapter-03/3.1-meaning-of-identities/", "labs/s2/chapter-03/3.2-perfect-squares/", "labs/s2/chapter-03/3.3-difference-of-two-squares/"], "labs/s2/chapter-03/review/"],
+      ["Factorization of Polynomials", "多項式的因式分解", ["簡單因式分解", "利用平方差及完全平方式分解因式"], ["labs/s2/chapter-04/4.1-simple-factorization/", "labs/s2/chapter-04/4.2-factorization-by-identities/"], "labs/s2/chapter-04/review/"],
+      ["Algebraic Fractions and Formulas", "代數分式與公式", ["代數分式", "代數分式的四則運算", "公式及更換主項"], ["labs/s2/chapter-05/5.1-algebraic-fractions/", "labs/s2/chapter-05/5.2-operations/", "labs/s2/chapter-05/5.3-formulas/"], "labs/s2/chapter-05/review/"],
+      ["Errors in Measurement", "量度的誤差", ["量度與量度工具", "絕對誤差與最大絕對誤差", "相對誤差與百分誤差"], ["labs/s2/chapter-06/6.1-measuring-instruments/", "labs/s2/chapter-06/6.2-absolute-errors/", "labs/s2/chapter-06/6.3-relative-errors/"], "labs/s2/chapter-06/review/"],
+      ["Statistics (II)", "統計（二）", ["組織圖、頻數多邊形與頻數曲線", "累積頻數多邊形與累積頻數曲線"], ["labs/s2/chapter-07/7.1-frequency-distributions/", "labs/s2/chapter-07/7.2-cumulative-frequency/"], "labs/s2/chapter-07/review/"],
+      ["Linear Inequalities in One Unknown", "一元一次不等式", ["簡單不等式", "解一元一次不等式"], ["labs/s2/chapter-08/8.1-simple-inequalities/", "labs/s2/chapter-08/8.2-solving-inequalities/"], "labs/s2/chapter-08/review/"],
+      ["Linear Equations in Two Unknowns", "二元一次方程", ["二元一次方程", "圖解聯立方程", "代數法解聯立方程", "聯立方程的應用"], ["labs/s2/chapter-09/9.1-linear-equations/", "labs/s2/chapter-09/9.2-graphical-method/", "labs/s2/chapter-09/9.3-algebraic-methods/", "labs/s2/chapter-09/9.4-applications/"], "labs/s2/chapter-09/review/"],
+      ["Pythagoras’ Theorem and Irrational Numbers", "畢氏定理與無理數", ["平方根", "畢氏定理及其應用", "畢氏定理的逆定理及其應用", "有理數、無理數與根式", "根式運算", "n 次方根"], ["labs/s2/chapter-10/10.1-square-roots/", "labs/s2/chapter-10/10.2-pythagoras-theorem/", "labs/s2/chapter-10/10.3-converse/", "labs/s2/chapter-10/10.4-irrational-numbers/", "labs/s2/chapter-10/10.5-surds/", "labs/s2/chapter-10/10.6-nth-roots/"], "labs/s2/chapter-10/review/"],
+      ["Geometric Proofs", "幾何證明", ["與直線及三角形有關的證明", "與全等及等腰三角形有關的證明", "與相似三角形有關的證明", "公開試題研習"], ["labs/s2/chapter-11/11.1-lines-and-triangles/", "labs/s2/chapter-11/11.2-congruence/", "labs/s2/chapter-11/11.3-similarity/", "labs/s2/chapter-11/11.4-proof-transfer/"], "labs/s2/chapter-11/review/"],
+      ["Introduction to Trigonometry", "三角學簡介", ["直角三角形的邊", "三角比的定義", "利用三角比求未知邊", "利用三角比求未知銳角", "三角比的應用"], ["labs/s2/chapter-12/12.1-sides/", "labs/s2/chapter-12/12.2-ratios/", "labs/s2/chapter-12/12.3-unknown-sides/", "labs/s2/chapter-12/12.4-unknown-angles/", "labs/s2/chapter-12/12.5-applications/"], "labs/s2/chapter-12/review/"],
+      ["Areas and Volumes (II)", "面積和體積（二）", ["弧長", "扇形面積", "圓柱", "圓柱體積", "直圓柱總表面面積"], [
+        "labs/s2/chapter-13/13.1-arc-lengths/", "labs/s2/chapter-13/13.2-areas-of-sectors/",
+        "labs/s2/chapter-13/13.3-circular-cylinders/", "labs/s2/chapter-13/13.4-volumes-of-circular-cylinders/",
+        "labs/s2/chapter-13/13.5-total-surface-areas-of-right-circular-cylinders/"
+      ], "labs/s2/chapter-13/review/"]
     ]
   },
   s3: {

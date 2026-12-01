@@ -53,10 +53,10 @@
     'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16l-6 7v5l-4 2v-7z"/></svg>';
   const infoIcon='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" '+
     'stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>';
-  function attach(mock,chapter,lang,links=[]){
+  function attach(mock,chapter,lang,links=[],createMock){
     if(!mock)return;
-    const local=!publicRoot&&Bank.localHost(location.hostname);
-    const mockOnly=bankMode==='local-preview'&&!local;
+    const local=!createMock&&!publicRoot&&Bank.localHost(location.hostname);
+    const mockOnly=Boolean(createMock)||bankMode==='local-preview'&&!local;
     const state=session(chapter,mockOnly?'mock':'notes'),host=mock.previousElementSibling?.classList.contains('review-bank')?
       mock.previousElementSibling:document.createElement('section');
     if(!host.isConnected){host.className='review-bank';mock.before(host);}
@@ -405,7 +405,7 @@
       }
       else if(key==='mock-start'||key==='mock-past'){
         const historical=key==='mock-past';
-        state.mock={historical,items:historical?Bank.mockItems(all(),chapter):Mock.original(chapter,links.length),responses:[]};
+        state.mock={historical,items:historical?Bank.mockItems(all(),chapter):createMock?createMock():Mock.original(chapter,links.length),responses:[]};
         state.mockDraft='';
       }else if(key==='mock-reset'){state.mock=null;state.mockDraft='';}
       else if(key.startsWith('mock-option-')){

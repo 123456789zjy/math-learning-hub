@@ -4,7 +4,7 @@
 
 ## 教材及範圍
 
-指定 Notes，來源為 DOCX，修改日期2026-10-15；已讀完整文字並下載原檔，檢查 `word/document.xml` 的數式及對應媒體 image4–21。圖片聯絡表本地位於 `/Users/lstc/Downloads/PGDE/tmp/5.3-source-review/source-5.3-contact.png`。
+指定 Notes，來源為 DOCX，修改日期2026-10-15；已讀完整文字並下載原檔，檢查 `word/document.xml` 的數式及對應媒體 image4–21。圖片聯絡表本地位於 本機教師審閱區。
 
 5.3確認：單位立方體、cube/cuboid、B及h關係、三角／梯形／複合底稜柱、逆向求尺寸、巧克力／金屬倒模、水由立方容器移到長方容器。image18的三角底8、高5、柱長7解釋了原程式固定標籤來源，但不要求沿用數字。image10為階梯底，image4為屋形底；需在練習保留複合底結構。image8/9/14為逆向，image12為巧克力，image5為金屬倒模。排水非此指定版本5.3核心；移除舊無物理依據的小球動畫，保留在審計歷史中。
 

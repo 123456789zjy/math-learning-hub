@@ -79,7 +79,7 @@
         <span><strong>數學學習導航</strong><small>Math Learning Hub</small></span>
       </a>
       <nav aria-label="年級導覽">${navItems}</nav>
-      <div class="sidebar-footer"><span class="status-dot"></span><span>${form.chapters.reduce((sum, ch) => sum + resourceCount(ch), 0)} ${level === 's1' ? '個學習資源' : '個互動程式已上線'}</span></div>
+      <div class="sidebar-footer"><span class="status-dot"></span><span>${form.chapters.reduce((sum, ch) => sum + resourceCount(ch), 0)} ${level === 's1' || form.chapters.some(ch => ch[5] === 'preview') ? '個學習資源' : '個互動程式已上線'}</span></div>
     </aside>
 
     <div class="page-wrap">

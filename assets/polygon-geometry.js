@@ -61,6 +61,16 @@
     if(kind==='triangle')return [[0,0],[b,0],[s,h]];
     return [[0,0],[b,0],[s+(kind==='parallelogram'?b:a),h],[s,h]];
   }
+  function shearPartition(b,h,s,end='left',progress=0){
+    if(!(b>0&&h>0&&s>0&&s<=b))return null;
+    const left=end==='left',cut=left?s:b;
+    const original=left?[[0,0],[s,0],[s,h]]:[[b,0],[b+s,h],[b,h]];
+    const fixed=left?[[s,0],[b,0],[b+s,h],[s,h]]:[[0,0],[b,0],[b,h],[s,h]];
+    // At s=b the fixed polygon is a triangle, with two coincident candidate corners.
+    const stationary=fixed.filter((p,i)=>!i||distance(p,fixed[i-1])>1e-12);
+    const translate=t=>original.map(([x,y])=>[x+(left?b:-b)*t,y]);
+    return {cut,original,stationary,moving:translate(Math.max(0,Math.min(1,progress))),target:translate(1),minX:left?s:0};
+  }
   function composite(kind,w,h){
     const x=Math.floor(w/3),y=Math.floor(h/2);
     if(kind==='L')return {outline:[[0,0],[w,0],[w,y],[x,y],[x,h],[0,h]],fills:[rect(x,y,w-x,h-y)]};
@@ -78,5 +88,5 @@
     return {type,b,h,a,kind,shape,answer};
   }
   const perimeter=p=>p.reduce((sum,v,i)=>sum+distance(v,p[(i+1)%p.length]),0);
-  root.PolygonMath={signed,perimeter,area,distance,classify,split,rect,simple,composite,question};
+  root.PolygonMath={signed,perimeter,area,distance,classify,split,rect,simple,shearPartition,composite,question};
 })(typeof window==='undefined'?globalThis:window);

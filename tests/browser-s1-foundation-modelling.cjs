@@ -24,6 +24,14 @@ async function run() {
   try {
     for(const [width,height] of [[390,844],[768,1024],[1024,768],[1440,960]]){
       await w.size(width,height,width<1400);
+      await w.navigate('/labs/s1/chapter-01/1.3-hcf-lcm/');
+      await w.click('[data-foundation="lang:en"]');
+      await field('a',1);await click('reveal');assert.match(await content(),/1 has no prime factors/);
+      await field('count',2);await field('a',7);await field('b',11);
+      await field('view','matching');await w.input('[data-candidate]','154');await click('check-common');
+      assert.match(await content(),/Every input passes/);await click('keep-candidate');
+      await click('optimal');assert.match(await content(),/L.C.M. = 77/);
+      await field('mode','hcf');await click('optimal');assert.match(await content(),/H.C.F. = 1/);
       await w.navigate('/labs/s1/chapter-02/2.2-directed-add-subtract/');
       await w.click('[data-foundation="lang:en"]');
       for(const a of [2,-1,-2]){

@@ -1,22 +1,44 @@
 (function (root) {
   const L = root.LabShell, M = root.MathRenderer;
-  const host = document.querySelector('[data-s1-lab], [data-area-volume-lab]');
+  const host = document.querySelector('[data-s1-lab], [data-area-volume-lab], [data-form-lab]');
   if (!host) return;
 
   const areaForm = host.dataset.areaVolumeLab;
+  const form = host.dataset.formLab || areaForm;
   const compactGeometry = Boolean(areaForm) || host.hasAttribute('data-compact-geometry');
-  const chapter = areaForm ? root.AreaVolumeLabs[areaForm] : root.S1Labs[Number(host.dataset.chapter)];
+  const chapter = host.dataset.formLab ? root.FormLabs[form][Number(host.dataset.chapter)] : areaForm ? root.AreaVolumeLabs[areaForm] : root.S1Labs[Number(host.dataset.chapter)];
   const chapterNumber = Number(host.dataset.chapter);
   const section = chapter.sections.find(entry => entry.path === host.dataset.section);
   const index = section ? chapter.sections.indexOf(section) : chapter.sections.length;
   const navigation = {
     chapter: chapterNumber,
-    form: areaForm?.toUpperCase(),
+    form: form?.toUpperCase(),
     paths: [...chapter.sections.map(entry => entry.path), 'review'],
     titles: [...chapter.sections.map(entry => entry.title), ['全章複習', 'Chapter Review']]
   };
 
   let lang = L.read(), active = 0, level = 0, teacher = false, concealResults = false, figureZoom = 1;
+  if(section && location.hash.length>1){
+    const linked=section.modules.findIndex(module=>module.fragment===location.hash.slice(1));
+    if(linked>=0)active=linked;
+  }
+  let playbackFrame=0;
+  function stopPlayback(){cancelAnimationFrame(playbackFrame);playbackFrame=0;}
+  function togglePlayback(){
+    if(playbackFrame){stopPlayback();renderModel();return;}
+    const module=currentModule(),key=module.playbackKey;
+    if(!key)return;
+    const start=models[active][key]>=100?0:models[active][key];
+    previous.push(models[active]);next=[];
+    const began=performance.now();
+    function frame(now){
+      const value=Math.min(100,start+Math.floor((now-began)/55));
+      playbackFrame=value<100?requestAnimationFrame(frame):0;
+      if(value!==models[active][key] || !playbackFrame)change(module.act(models[active],key,value),false);
+    }
+    playbackFrame=requestAnimationFrame(frame);
+    renderModel();
+  }
   let practiceVisible = location.hash === '#practice', question, draft = '', submitted = null, hint = false, showSolution = false;
   let previous = [], next = [], gesture = null, rangeDrag = null;
   const models = section?.modules.map(module => module.initial()) || [];
@@ -44,6 +66,7 @@
       return '<button type="button" data-lab-action="' + esc(key) + '"' +
         (value === undefined ? '' : ' data-value="' + esc(value) + '"') + pressed(selected) + '>' + label(name) + '</button>';
     },
+    playback(){return ui.button('playback',playbackFrame?['暫停','Pause']:['播放重組','Play rearrangement']);},
     visible(key) { return reveals[active].has(key); },
     reveal(key, showLabel, hideLabel) {
       const visible = ui.visible(key);
@@ -207,7 +230,7 @@
       renderModel(false, null, positions);
       renderPractice();
     } else {
-      const createMock = areaForm ? () => chapter.sections.flatMap(entry => [1,2].map(difficulty => ({
+      const createMock = form ? () => chapter.sections.flatMap(entry => [1,2].map(difficulty => ({
         source:'upper', q:entry.generate(Math.random,difficulty)
       }))) : undefined;
       root.ChapterReview.attach(host.querySelector('#upper-review-original'), chapterNumber, lang,
@@ -230,6 +253,8 @@
     const node = event.target.closest('[data-lab-action]');
     if (!node) return;
     const {labAction: key, value} = node.dataset;
+    if(key==='playback'){togglePlayback();return;}
+    if(playbackFrame && !['language','teacher','reveal'].includes(key))stopPlayback();
     if (key === 'language') {
       lang = L.normalize(value);
       L.save(lang);
@@ -299,6 +324,7 @@
   });
 
   function useControl(node) {
+    if(playbackFrame)stopPlayback();
     if (node.type === 'number' && (node.value === '' || !node.validity.valid)) return;
     const value = ['number', 'range'].includes(node.type) ? Number(node.value) : node.value;
     change(applyAction(node.dataset.labControl, value), recordsAction(node.dataset.labControl));
@@ -307,6 +333,7 @@
     const node = event.target;
     if (node.hasAttribute('data-upper-answer')) draft = node.value;
     else if (node.dataset.labControl && node.type === 'range') {
+      if(playbackFrame)stopPlayback();
       // Replace the visual output, then keep the active native slider node alive.
       const changed = applyAction(node.dataset.labControl, Number(node.value));
       if (!changed || changed === models[active]) return;
