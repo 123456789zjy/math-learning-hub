@@ -6,6 +6,11 @@
     if(d<0n){n=-n;d=-d;}
     const g=gcd(n,d);return [n/g,d/g];
   }
+  function scaledRounded([n,d],places){
+    const scale=10n**BigInt(places);
+    const magnitude=n<0n?-n:n;
+    return (n<0n?-1n:1n)*((2n*magnitude*scale+d)/(2n*d));
+  }
   function calc(op,[a,b],[c,d]){
     switch(op){
       case '+':return frac(a*d+c*b,b*d);
@@ -26,6 +31,46 @@
     return frac(BigInt(parts.join('')),10n**BigInt(parts[1]?.length||0));
   }
   const same=(a,b)=>!!a&&!!b&&a[0]*b[1]===b[0]*a[1];
+  function matchesSignificantFigures(raw,expected,count){
+    const input=String(raw??'').normalize('NFKC').trim().replace('−','-');
+    const match=/^[+-]?(\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.exec(input);
+    if(!match||!Number.isFinite(expected)||!Number.isInteger(count)||count<1||count>100)return false;
+    const digits=match[1].replace('.','').replace(/^0+/,'');
+    return digits.length===count&&Number(input)===Number(expected.toPrecision(count));
+  }
+  function squaredSurd(raw){
+    let s=String(raw??'').normalize('NFKC').trim().replace(/sqrt/gi,'√').replace(/[×·]/g,'*').replace(/÷/g,'/').replace(/\s/g,'');
+    if(!s||s.length>64)return null;
+    // A monomial in positive square roots is determined exactly by its square.
+    const tokens=s.match(/\d+(?:\.\d+)?|√|[()*/]/g)||[];
+    if(tokens.join('')!==s)return null;
+    let i=0;
+    function atom(){
+      const token=tokens[i++];
+      if(token==='('){const q=product();if(tokens[i++]!==')')throw 0;return q;}
+      if(token==='√'){
+        let n;
+        if(tokens[i]==='('){
+          i++;const start=i;while(i<tokens.length&&tokens[i]!==')')i++;
+          n=parse(tokens.slice(start,i).join(''));if(tokens[i++]!==')')throw 0;
+        }else n=parse(tokens[i++]);
+        if(!n||n[0]<0n)throw 0;return n;
+      }
+      const n=parse(token);if(!n||n[0]<0n)throw 0;return calc('×',n,n);
+    }
+    function product(){
+      let q=atom();
+      while(i<tokens.length&&tokens[i]!==')'){
+        const op=tokens[i];if(op==='*'||op==='/')i++;else if(op!=='√'&&op!=='(')throw 0;
+        q=calc(op==='/'?'÷':'×',q,atom());
+      }return q;
+    }
+    try{const q=product();return i===tokens.length?q:null;}catch{return null;}
+  }
+  function matchesPositiveRoot(raw,squared){
+    const expected=Array.isArray(squared)?squared:parse(String(squared));
+    return !!expected && expected[0]>0n && same(squaredSurd(raw),expected);
+  }
   const factors=n=>Array.from({length:n},(_,i)=>i+1).filter(k=>n%k===0);
   function primes(n){
     const result=[];
@@ -103,7 +148,7 @@
     }catch{return null;}
   }
   const dotCount=(kind,n,a=2,b=3)=>({odd:()=>2*n-1,even:()=>2*n,square:()=>n*n,triangle:()=>n*(n+1)/2,linear:()=>a*n+b}[kind]());
-  const api={frac,calc,parse,same,factors,primes,hcf,lcm,missing,node,value,solve,transform,dotCount,readEquation};
+  const api={matchesSignificantFigures,frac,scaledRounded,calc,parse,same,squaredSurd,matchesPositiveRoot,factors,primes,hcf,lcm,missing,node,value,solve,transform,dotCount,readEquation};
   root.SchoolNumbers=api;
   if(typeof module!=='undefined')module.exports=api;
 })(globalThis);

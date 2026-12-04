@@ -1,0 +1,5 @@
+.stats-select { display: block; min-width: 0; max-width: 100%; overflow: hidden; padding: 2px; }
+.stats-select select { display: block; inline-size: 100%; min-width: 0; }
+.stats-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.stats-table :is(th,td) { padding: .45em .4em; border-bottom: 1px solid var(--line); text-align: center; }
+.stats-table th[scope=row] { text-align: start; }

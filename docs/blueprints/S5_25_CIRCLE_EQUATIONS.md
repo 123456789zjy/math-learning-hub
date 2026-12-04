@@ -1,0 +1,13 @@
+# S5 25 · Algebraic conditions and the geometry of a circle
+
+Designer handoff, 4 December 2026. HKEP × Canotta Maths Beyond 5B teacher Ch25, non-foundation scope, printed pp.1–25. Reuse 17.3’s circle representation and 24’s tangent constructions. Equal x/y coordinate scale and independent equation oracle.
+
+**25.1 Line-circle intersections, pp.1–12.** Begin with a movable circle and rotatable/translatable line. Show actual intersection points on demand and substitute the line in the circle equation after a prediction. Link discriminant sign to 2/1/0 real intersection points. Construct the foot from centre to line; moving the line through tangency changes the count continuously. For circle x²+y²=25 and vertical lines x=3,5,6 expect (3,±4), one point, and none. Support vertical lines without slope division, using a parametric line internally. Retain true tangent root multiplicity, prevent roundoff displaying two rounded identical roots, and distinguish close disjoint from contact. Practice derive range of a line parameter for intersection and reconstruct an unknown circle parameter from tangency.
+
+**25.2 Tangent equations, pp.13–22.** Two modes: at a given point on the circle, and through a separate external point. Move point and centre, pin candidate line, then expose normal radius, its dot product with the candidate direction and the true tangent. Implicit form handles a vertical tangent. For a circle centre (2,−1),r=3 and T=(5,−1), equation x=5. From an external point offer both lines; choosing only one misses a solution. Support zero/one/two tangents as P moves inside/on/outside. Practice accept algebraically equivalent equations, including scaled and reordered coefficients, and unordered pairs of tangents. Test incidence and perpendicularity independently of solver.
+
+**25.3 Power of a point, enrichment pp.23–25.** Drag P through the circle, reveal OP, signed power OP²−r², and secant or tangent construction as appropriate. Outside, squared tangent length equals power. Inside, show unsigned products as −power and signed factors only with an explicit directed-line convention. On circumference power is 0. Rotate a secant through fixed P and observe the invariant; retain opportunity to miss the circle from an exterior P. E.g. OP=3, r=5 gives −16; OP=13 gives 144. Practice classify a point by the sign of the standardised equation and find a tangent length outside. Do not interpret the signed value itself as a length.
+
+Review shared labels/controls, zero/two roots, near-tangent cases, and rational or exact representations where taught.
+
+Coordinator approved the two school-directory sections. Include power of a point as labelled enrichment within the tangent section.

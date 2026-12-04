@@ -1,0 +1,55 @@
+# S3 11.3–11.4 · Count without duplication and build multi-stage outcomes
+
+Instructional designer v1, 2 December 2026. ICY's school *S3 Ch11 Introduction to Probability*, 24 April 2026, all 35 rendered pages inspected. Pp.9–14 apply single-draw counting to repeated positions, frequency charts, cards with overlapping attributes, and an unknown number of objects. Pp.15–26 cover tree/table enumeration of choices, multiple fair coin/die trials, and two simultaneous selections without replacement; summary pp.34–35. The school scheme allocates four and six periods respectively. Prerequisites are the equal-likelihood condition and 11.2 sample-space construction. No factorials, combinations notation, conditional-probability formula or binomial distribution required.
+
+**Source issues.** P.9 item 12(b) has three matching positions among twelve, so its printed 1/2 should be 1/4. P.21 item 27(c) asks for *at least one* favourable result from three independent, equally likely binary choices; only one of eight paths is excluded, so the printed 1/8 should be 7/8. Its preceding wording can be read in multiple ways; specify “exactly one” or “at least one” in prompts. Use fresh original examples.
+
+## P313 · Paint overlapping events and check the sampling unit
+
+Route labs/s3/chapter-11/11.3-theoretical-probability/. The 11.2 object count now includes predicates, bar-chart frequencies and an inverse unknown. Keep the selected population explicit.
+
+| Field | Contract |
+|---|---|
+| Initial State | Twelve equally likely physical tiles, one of each combination of colours amber/teal/violet and numbers 1–4. “Choose amber or a 4.” Hide computed counts. A marked outline and number label supply non-colour differentiation. |
+| Student Observation | “If we count all amber tiles and then all 4s, which physical tile have we counted twice?” |
+| Direct Manipulation | Touch/select tile IDs by predicate (amber, number 4); combine events with AND or inclusive OR. Permit manual selection from the grid. Drag one tile into an overlap tray to test deduplication. A second chart view shows one record per pupil as a stack for an integer-valued category; edit the category of one pupil by moving the record between bars. In inverse mode add a stated kind of tile until its probability matches a requested fraction. |
+| Reveal State | Show individual selected IDs, intersection or union, favourable count and sample size, then probability. Chart view discloses bar counts before summing; unknown-population view can reveal the equation after trials. |
+| Mathematical Conclusion | An object that satisfies both conditions belongs once in the inclusive union. For a uniformly selected person, the number of people in a category supplies its outcome count. A target probability can determine an unknown integer population when the givens identify which count varies. |
+
+**Oracle.** P(amber)=4/12, P(4)=3/12, P(both)=1/12, P(either)=6/12=1/2. Marking 7/12 counts one outcome twice; 5/12 leaves out the overlap entirely (exclusive OR). A discrete chart of travel days 0,1,2,3 with frequencies 2,5,4,1 has P(at least 2)=5/12, not 2/4. Move one pupil from 1 to 3 → 6/12. A bag containing 4 marked and n plain equally likely tickets gives P(marked)=2/5 when n=6. A target 3/5 would require n=8/3 and is impossible with whole tickets. Distinguish fixed total vs changing denominator. Nonnegative integer counts, N>0; zero/one probability are possible when the event, sample and fixed givens allow them. A group of positions is countable as equally likely only if selection is uniform over positions.
+
+**Practice.** Foundation: two colours, numbers 1–5 once per colour. Select “blue and even” (2/10) then “blue or even” (7/10). Application: an anonymous chart counts 3,6,5,2 pupils for 0,1,2,3 clubs; uniformly choose one pupil. P(fewer than 2 clubs)=9/16. Challenge: six red and n white tickets; adding two white tickets makes P(red)=3/7. Find original n=6 and original P(red)=1/2. Credit construction or algebra showing the new denominator 6+n+2. Common errors: counting bar heights as values (identify the selected unit), adding overlapping groups (select shared tile), solving for the new total instead of the original unknown (restore original state). Ask learners to reapply reasoning to a fresh event before revealing clues.
+
+## P314a · Construct and match an ordered tree and outcome table
+
+Route labs/s3/chapter-11/11.4-multistage-outcomes/. Work from the actual choice mechanism. Distinguish counting possible menu combinations from probabilities that require a stated random mechanism and equal-likelihood assumptions.
+
+| Field | Contract |
+|---|---|
+| Initial State | Show two distinguishable fair, independent spinners, first numbered 1–3, second letters A,B. Reveal just the first stage of an editable tree and a blank table with stage headings. Ask “Does every first result still have both second outcomes?” |
+| Student Observation | A stage-one branch is incomplete without its descendants. Reordering a path changes its meaning when the objects or trials are labelled. |
+| Direct Manipulation | Complete the outgoing edges at individual nodes or build an equivalent row/column table, then tap a terminal leaf to light its one cell (and reverse). Swap display axes while retaining the actual trial order. Switch to three fair independent binary trials; manually expand one branch, then apply the same structure to the others. For two fair independently thrown dice, sweep/select the ordered cells satisfying a predicate about the first/second result, sum or absolute difference. |
+| Reveal State | Teacher reveals missing branches, one path's identity, the full number of leaves, favourable paths or probability independently. A separate simulation may highlight one path after prediction and must not fill the student's work. |
+| Mathematical Conclusion | Each elementary ordered tuple corresponds to exactly one leaf or cell. Counting gives a probability only when the elementary outcomes are equally likely. An event such as a sum may correspond to several cells; the sums themselves need not be equally likely. |
+
+**Cross-checks.** 3×2 gives 6 leaves; first result odd and second B gives (1,B),(3,B), P=1/3. Three fair binary spins produce 8 ordered paths: exactly two stars has probability 3/8, at least two 4/8. A pair of distinguishable fair dice has 36 elementary pairs, not 11 equiprobable sums. Sum 5 selects (1,4),(2,3),(3,2),(4,1), so 1/9. First result greater than second selects 15/36 by pairing off the 30 unequal tuples. For absolute difference 2 there are eight cells, 2/9; for signed first minus second =2 there are four. Preserve d₁ versus d₂ after swapping axes. Disallow duplicate leaves and partial paths in the denominator. A deterministically chosen meal option has possible combinations; without a probability model no numerical chance can be inferred.
+
+## P314b · Draw two physical objects at once
+
+Pp.25–26 explicitly include simultaneous selections. This small investigation must not accidentally reintroduce a drawn item or overcount ordered and unordered cases.
+
+| Field | Contract |
+|---|---|
+| Initial State | Four equal, individually labeled tiles A★,B★,C○,D△. Two are drawn together, uniformly among all pairs. Show an empty pair tray and ask “How many genuinely different pairs can you make?” |
+| Student Observation | AB and BA are the same simultaneous pair; AA is impossible. Contrast with two ordered draws from the same four, replacing after the first. |
+| Direct Manipulation | Select two distinct tiles to populate the tray; turn an ordered 4×4 table into physical pairs by striking the diagonal and folding mirrored cells together. Select a condition such as “at least one star.” Toggle a clearly labelled **separate** with-replacement experiment and watch diagonal outcomes reappear. |
+| Reveal State | Show item IDs, duplicate/collapse evidence, favourable pairs, total and ratio separately. Keep the discussion of ordering attached to the mechanism. |
+| Mathematical Conclusion | Six equally likely unordered pairs correspond to twelve equally likely ordered no-replacement paths, each unordered pair represented twice. Either sample space works when numerator and denominator follow the same convention. Replacement changes the experiment. |
+
+**Oracle.** Unordered pairs AB,AC,AD,BC,BD,CD. Exactly one star =4/6; two stars=1/6; at least one=5/6. In the ordered no-replacement view those counts double, giving 8/12,2/12,10/12. With replacement the two ordered draws allow 16 outcomes: P(two stars)=4/16, P(at least one)=12/16. One remaining item cannot support a two-item simultaneous draw. A repeated symbol still corresponds to identifiable physical tiles. Never divide number of favourable unordered pairs by 12 or 16. Reject self-pairs only in the mechanism that forbids them; changing mechanisms clears incompatible candidate paths and preserves the source collection.
+
+**11.4 independent practice.** Foundation: two distinct three-sector fair spinners numbered 1,2,3 are independent. Fill table and select matching numbers; 3/9=1/3. Application: three fair independent binary lights can show circle or star. Find probability of at most one circle: SSS and three one-circle arrangements →4/8. Challenge: five separately labeled tiles, three carrying a stripe and two a dot. Uniformly draw two at once. Probability of different patterns=6/10=3/5. Accept 12/20 via ordered enumeration with no replacement. Ask for one impossible self-pair and one permitted same-pattern pair to diagnose replacement vs matching symbols. Give feedback for treating “at least” as “exactly,” for forgetting the other order, and for treating categories as equally likely. Release hints as one representative row, one complementary outcome, then a counted explanation.
+
+**Engineering and independent QA.** Shared shell, classroom mode and math typography. Localize 樹形圖/tree diagram, 列表/outcome table, 放回/replacement, 同時抽取/simultaneous selection, 至少/at least, 至多/at most, 恰好/exactly. Supply full keyboard access to stage nodes and cells, row/column labels readable at 390/768/1024/1440 px and touch alternatives to sweep/fold. Language switches preserve selected branches, mechanism, marked pairs and current independent item. Mathematical QA enumerates from the visible tile IDs or the labelled Cartesian product separately from the answer generator. Check reciprocal symmetry, row swaps, impossible branches and ≥1000 generated cases for each family. Pedagogical QA records the first prediction, incorrect duplicate, corrected structure, plausible alternative route and an unseen transfer. G/H separately verify rapid undo, reset, repeated language switches, access to the final row and a fresh task without leaked solution.
+
+Coordinator accepted v1 on 2 December 2026. The two-stage and simultaneous experiments need physically identified outcomes, with the replacement rule visible. Enumerating four distinct tiles yields six unordered pairs or twelve ordered non-replacement paths.

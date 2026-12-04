@@ -15,7 +15,9 @@
   .upper-classroom-chart { max-width: 40rem; margin-inline: auto; }
   .upper-classroom-chart.chart-dual-axis { max-width: 35rem; }
 }
-[data-lab-point], [data-ch7-piece] { touch-action: none; }
+[data-lab-point], [data-ch7-piece], #lab-model button[data-object] { touch-action: none; }
+/* SVG groups cannot reserve a touch gesture consistently across engines. */
+#lab-model svg:has([data-object]) { touch-action: none; }
 [data-lab-point] { cursor: grab; }
 [data-lab-orbit] { cursor: grab; touch-action: none; }
 [data-lab-orbit]:active { cursor: grabbing; }
@@ -81,3 +83,22 @@
 .parallel-angle-target { cursor: pointer; }
 .parallel-angle-target path { pointer-events: fill; }
 .parallel-angle-target:focus-visible path { stroke: var(--lab-focus, #7255bd); stroke-dasharray: 5 3; }
+
+.binary-result-slots {
+  display: grid;
+  grid-template-columns: repeat(var(--bit-count), minmax(0, 3em)) auto;
+  align-items: end;
+  justify-content: start;
+  gap: 2px;
+  margin-block: .5rem;
+}
+.binary-result-slots .term-card { min-width: 0; min-height: 44px; width: 100%; padding: .25rem 0; }
+.binary-result-slots small { display: block; font-size: .78em; }
+
+.upper-range [data-number-feedback] { grid-column: 1 / -1; color: var(--lab-muted); }
+
+.practice-proof-cards { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,19rem),1fr)); gap: .35rem; margin: .5rem 0; }
+.practice-proof-cards button { text-align: start; white-space: normal; }
+.practice-field-choices { min-inline-size: 0; margin-block: .6rem; }
+.practice-field-choices label { display: flex; align-items: baseline; gap: .45rem; padding: .3rem 0; }
+#practice .practice-field-choices input { width: auto; flex: none; }

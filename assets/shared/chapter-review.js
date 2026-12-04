@@ -128,12 +128,15 @@
       ];
       const concept=Bank.topics(item).find(tag=>tag.section.startsWith(chapter+'.'));
       const link=concept?'<p class="review-info-link">'+escape(T('概念互動','Concept lab'))+' · '+sectionLink(concept.section,concept.section!==item.section)+'</p>':'';
+      return infoPanel(rows,link+related);
+    }
+    function infoPanel(rows,content){
       const iconLabel=escape(T('題目資料','Question information'));
       return '<button type="button" class="review-question-info" data-review-action="info-toggle" aria-controls="review-question-info" '+
         'aria-expanded="false" aria-label="'+iconLabel+'" title="'+iconLabel+'">'+infoIcon+'</button>'+
         '<div id="review-question-info" class="review-info-panel" hidden><dl>'+
         rows.filter(([,value])=>value!==null&&value!==undefined&&value!=='').map(([label,value])=>
-          '<div><dt>'+escape(label)+'</dt><dd>'+escape(value)+'</dd></div>').join('')+'</dl>'+link+related+'</div>';
+          '<div><dt>'+escape(label)+'</dt><dd>'+escape(value)+'</dd></div>').join('')+'</dl>'+content+'</div>';
     }
     function sourceHeader(item,actions='',related=''){
       const info=state.teacher?'':questionInfo(item,related);
@@ -271,14 +274,22 @@
         options:current.questionType==='MC'?['A','B','C','D'].map(key=>[key,key]):null,
         note:current.questionType==='Conventional'?T('在紙上寫下步驟。','Show your working on paper.'):''
       }:Mock.describe(current,lang);
+      const fields=current.q?.fields;
       const controls=descriptor.options?'<div class="review-actions">'+descriptor.options.map(([key,display],i)=>
         '<button type="button" data-review-action="mock-option-'+i+'" aria-pressed="'+(draft===key)+'">'+display+'</button>').join('')+'</div>':
+        fields?fields.map((name,i)=>'<label>'+escape(val(name))+'<input class="math-input" data-review-mock-input data-field="'+i+'" value="'+
+          escape(draft[i]??'')+'" autocomplete="off"></label>').join(''):
         run.historical&&current.answerType!=='exact-number'?'':'<label>'+T('答案','Answer')+
           '<input class="math-input" data-review-mock-input value="'+escape(draft)+'" autocomplete="off"></label>';
       const position='<span class="review-mock-position" aria-label="'+
         escape(T('題目進度','Question progress'))+'">'+(run.responses.length+1)+' / '+total+'</span>';
+      const info=current.info;
+      const originalInfo=info&&!state.teacher?infoPanel([
+        [T('小節','Section'),info.section],
+        [T('知識點','Knowledge point'),val(info.topic)]
+      ],'<p class="review-info-link">'+escape(T('概念互動','Concept lab'))+' · '+sectionLink(info.section)+'</p>'):'';
       const header=run.historical?sourceHeader(current,position):
-        '<div class="review-source-row"><p class="review-source">'+escape(T('原創模擬題','Original mock question'))+'</p>'+position+'</div>';
+        '<div class="review-source-row"><p class="review-source">'+escape(T('原創模擬題','Original mock question'))+'</p>'+originalInfo+position+'</div>';
       return '<div class="review-mock-question">'+header+
         (descriptor.prompt?'<h3>'+escape(descriptor.prompt)+'</h3>':'')+descriptor.figure+
         (descriptor.note?'<p>'+escape(descriptor.note)+'</p>':'')+controls+
@@ -340,7 +351,10 @@
         state.jumpQuery=target.value;
         host.querySelector('[data-review-jump-options]').innerHTML=jumpOptions(list());
       }
-      if(target.hasAttribute('data-review-mock-input'))state.mockDraft=target.value;
+      if(target.hasAttribute('data-review-mock-input')){
+        if(target.dataset.field===undefined)state.mockDraft=target.value;
+        else state.mockDraft=Array.from(host.querySelectorAll('[data-review-mock-input]'),input=>input.value);
+      }
       if(target.hasAttribute('data-review-response')){
         const item=currentItem(list());
         if(item)state.drafts.set(item.id,target.value);
@@ -414,8 +428,9 @@
       }else if(key==='mock-submit'){
         const run=state.mock,current=run.items[run.responses.length],draft=state.mockDraft;
         const needsResponse=!run.historical||current.questionType==='MC'||current.answerType==='exact-number';
-        if(needsResponse&&!String(draft).trim()){
+        if(needsResponse&&(!String(draft).trim()||Array.isArray(draft)&&draft.some(part=>!part.trim()))){
           host.querySelector('[data-review-message]').textContent=T('請先作答。','Enter or select an answer first.');
+          Array.from(host.querySelectorAll('[data-review-mock-input]')).find(input=>!input.value.trim())?.focus();
           return;
         }
         run.responses.push({good:run.historical?Bank.grade(current,draft):Mock.grade(current,draft)});

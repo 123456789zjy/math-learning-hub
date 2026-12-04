@@ -1,0 +1,12 @@
+.chance-pouch { border: 1px solid var(--line); border-radius: .6rem; padding: .65rem; margin: .5rem 0; min-width: 0; }
+.chance-tiles { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+.chance-tile { display: grid; justify-items: center; min-width: 2.85rem; min-height: 2.9rem; line-height: 1.1; }
+.chance-tile small { font-size: .72em; }
+.chance-tile.favourable { outline: 2px dashed var(--teal,#087e79); outline-offset: -4px; }
+.chance-tile[aria-pressed=true] { border-color: var(--teal,#087e79); box-shadow: inset 0 0 0 1px currentColor; }
+.prob-select { display: block; min-width: 0; max-width: 100%; overflow: hidden; padding: 2px; }
+.prob-select select { min-width: 0; max-width: 100%; width: 100%; display: block; }
+
+.chance-frequency summary { cursor: pointer; padding: .45rem 0; }
+.chance-frequency table { border-collapse: collapse; }
+.chance-frequency td, .chance-frequency th { padding: .2rem .8rem; text-align: right; border-bottom: 1px solid var(--line); }

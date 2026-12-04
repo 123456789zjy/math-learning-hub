@@ -14,13 +14,13 @@
             ${form.chapters.map((ch, chapterIndex) => `
               <details class="quick-chapter ${resourceCount(ch) ? 'has-resource' : ''}" data-search="${escapeHTML([form.label, ch[0], ch[1], ...ch[2]].join(' '))}">
                 <summary>
-                  <span class="quick-index">${String(chapterIndex + 1).padStart(2, '0')}</span>
+                  <span class="quick-index">${String(ch.number ?? chapterIndex + 1).padStart(2, '0')}</span>
                   <span><strong>${ch[1]}</strong><small>${ch[0]}</small></span>
                   <span class="chapter-expand" aria-hidden="true">⌄</span>
                 </summary>
                 <div class="section-menu">
                   ${ch[2].map((section, sectionIndex) => {
-                    const sectionCode = `${chapterIndex + 1}.${sectionIndex + 1}`;
+                    const sectionCode = `${ch.number ?? chapterIndex + 1}.${sectionIndex + 1}`;
                     const url = sectionUrl(ch, sectionIndex);
                     return url
                       ? `<a class="section-row section-live" href="${url}"><span>${sectionCode}</span><b>${section}</b><em>${ch[5] === 'preview' ? '本機審閱 ↗' : '互動程式 ↗'}</em></a>`
@@ -137,7 +137,7 @@
     const liveCount = resourceCount(ch);
     const searchable = [en, zh, ...points].join(' ');
     return `<article class="chapter-card ${liveCount ? 'is-live' : ''}" data-search="${escapeHTML(searchable)}">
-      <div class="chapter-index"><span>CH.</span><strong>${String(index + 1).padStart(2, '0')}</strong></div>
+      <div class="chapter-index"><span>CH.</span><strong>${String(ch.number ?? index + 1).padStart(2, '0')}</strong></div>
       <div class="chapter-content">
         <div class="chapter-heading">
           <div><p>${zh}</p><h2>${en}</h2></div>
@@ -145,7 +145,7 @@
         </div>
         <div class="knowledge-points">${points.map((p, sectionIndex) => {
           const url = sectionUrl(ch, sectionIndex);
-          const content = `<b>${index + 1}.${sectionIndex + 1}</b>${p}${url ? '<em>↗</em>' : ''}`;
+          const content = `<b>${ch.number ?? index + 1}.${sectionIndex + 1}</b>${p}${url ? '<em>↗</em>' : ''}`;
           return url ? `<a class="knowledge-link" href="${url}">${content}</a>` : `<span>${content}</span>`;
         }).join('')}${ch[4] ? `<a class="knowledge-link" href="${resourceUrl(ch[4])}">全章複習<em>↗</em></a>` : ''}</div>
         ${liveCount ? '<p class="coming-copy">點擊知識點進入互動程式</p>' : '<p class="coming-copy">互動內容將逐步加入</p>'}

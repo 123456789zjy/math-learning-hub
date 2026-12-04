@@ -5,6 +5,11 @@ Before designing or changing any teaching Section, read and follow
 mandatory. Notes establish curriculum scope; they are not a script to digitize.
 
 Read the relevant full school Notes and record source/version and missing figures.
+For S5 and S6 sections without student Notes, the teacher authorises the school's
+publisher textbook or its corresponding teaching materials as the content source.
+Match the book, chapter and section to the current school scheme. Record the edition
+or other verifiable version, pages inspected and whether the text or a companion
+resource was available. Create original teaching figures and practice.
 Preserve existing useful interactions and unrelated work. Do not equate deployment,
 syntax checks or a working animation with educational completion.
 

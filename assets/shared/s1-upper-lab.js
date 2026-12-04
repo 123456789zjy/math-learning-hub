@@ -10,12 +10,19 @@
   const chapterNumber = Number(host.dataset.chapter);
   const section = chapter.sections.find(entry => entry.path === host.dataset.section);
   const index = section ? chapter.sections.indexOf(section) : chapter.sections.length;
+  const hasReview = chapter.review !== false;
   const navigation = {
     chapter: chapterNumber,
     form: form?.toUpperCase(),
-    paths: [...chapter.sections.map(entry => entry.path), 'review'],
-    titles: [...chapter.sections.map(entry => entry.title), ['全章複習', 'Chapter Review']]
+    review: hasReview,
+    numbers: chapter.sections.map((entry, i) => entry.number ?? i + 1),
+    paths: chapter.sections.map(entry => entry.path),
+    titles: chapter.sections.map(entry => entry.title)
   };
+  if (hasReview) {
+    navigation.paths.push('review');
+    navigation.titles.push(['全章複習', 'Chapter Review']);
+  }
 
   let lang = L.read(), active = 0, level = 0, teacher = false, concealResults = false, figureZoom = 1;
   if(section && location.hash.length>1){
@@ -26,7 +33,7 @@
   function stopPlayback(){cancelAnimationFrame(playbackFrame);playbackFrame=0;}
   function togglePlayback(){
     if(playbackFrame){stopPlayback();renderModel();return;}
-    const module=currentModule(),key=module.playbackKey;
+    const module=currentModule(),key=module.playbackKey || module.animation?.key;
     if(!key)return;
     const start=models[active][key]>=100?0:models[active][key];
     previous.push(models[active]);next=[];
@@ -67,6 +74,7 @@
         (value === undefined ? '' : ' data-value="' + esc(value) + '"') + pressed(selected) + '>' + label(name) + '</button>';
     },
     playback(){return ui.button('playback',playbackFrame?['暫停','Pause']:['播放重組','Play rearrangement']);},
+    animate(){return ui.button('playback',playbackFrame?['暫停','Pause']:['播放展開','Play unfolding']);},
     visible(key) { return reveals[active].has(key); },
     reveal(key, showLabel, hideLabel) {
       const visible = ui.visible(key);
@@ -94,10 +102,14 @@
 
   function newQuestion() {
     question = (section.practice || section.generate)(Math.random, level);
-    draft = '';
+    draft = question.fields ? question.fields.map(() => '') : '';
     submitted = null;
     hint = false;
     showSolution = false;
+  }
+
+  function currentPracticeHint() {
+    return question.hintFor?.(draft) || question.hint || ['先找出題目問的量。', 'Locate the quantity being asked for.'];
   }
 
   function renderPractice() {
@@ -107,24 +119,46 @@
       target.innerHTML = ui.button('practice-open', ['開啟獨立練習', 'Open independent practice']);
       return;
     }
-    question ||= (section.practice || section.generate)(Math.random, level);
+    if (!question) newQuestion();
     const locked = submitted !== null;
+    const practiceText = section.practiceText ? value => section.practiceText(labelText(value)) : label;
     const options = question.options?.map((option, i) => ui.button('option', option, i, draft === String(i))
       .replace('<button', locked ? '<button disabled' : '<button')).join('');
+    const answerInputs = (question.fields || [['答案', 'Answer']]).map((name, i) => {
+      const field = question.fields ? ' data-field="' + i + '"' : ' id="upper-answer"';
+      const value = question.fields ? draft[i] : draft;
+      const choices = question.fieldChoices?.[i];
+      if (choices) {
+        return '<fieldset class="practice-field-choices"><legend>' + practiceText(name) + '</legend>' +
+          choices.map(([id, title]) => '<label><input type="radio" data-upper-answer' + field +
+            ' name="practice-field-' + i + '" value="' + esc(id) + '"' + (id === value ? ' checked' : '') +
+            (locked ? ' disabled' : '') + '> ' + label(title) + '</label>').join('') + '</fieldset>';
+      }
+      return '<label><span>' + practiceText(name) + '</span><input data-upper-answer' + field + ' value="' + esc(value) + '"' +
+        (locked ? ' readonly' : '') + '></label>';
+    }).join('');
+    const proofSteps = question.proofCards ? '<div class="practice-proof-cards">' +
+      question.proofCards.map(({code,title}) => {
+        const content=section.practiceCardText
+          ? section.practiceCardText(labelText(title))
+          : label(title);
+        return '<button type="button" data-lab-action="proof-step" data-value="'+esc(code)+'"'+(locked?' disabled':'')+'>'+
+          esc(code)+' · '+content+'</button>';
+      }).join('') +
+      (locked ? '' : ui.button('proof-back',['撤回上一步','Remove last step'])) + '</div>' : '';
     const feedback = submitted === null ? '' : '<p role="status" class="' + (submitted ? 'upper-correct' : 'upper-incorrect') + '"><b>' +
       label(submitted ? ['正確。', 'Correct.'] : ['請核對。', 'Check your answer.']) + '</b> ' +
-      label(submitted ? question.solution : question.feedback || question.hint || ['重新核對圖上標示和題目條件。', 'Check the diagram labels and the conditions in the question.']) + '</p>';
+      practiceText(submitted ? question.solution : question.diagnose?.(question.options ? question.options[Number(draft)] : draft) ||
+        question.feedback || question.hint || ['重新核對圖上標示和題目條件。', 'Check the diagram labels and the conditions in the question.']) + '</p>';
     target.innerHTML = '<h2>' + label(['獨立練習', 'Independent Practice']) + '</h2>' +
       L.difficulty(lang, level, (value, name, selected) => ui.button('level', name, value, selected)) +
-      '<p>' + label(question.prompt) + '</p>' + (typeof question.figure === 'function' ? question.figure(ui) : question.figure || '') +
-      (options ? '<div class="controls">' + options + '</div>' :
-        '<label>' + label(['答案', 'Answer']) + '<input id="upper-answer" data-upper-answer value="' + esc(draft) + '"' +
-        (locked ? ' readonly' : '') + '></label>') +
+      '<p>' + practiceText(question.prompt) + '</p>' + (typeof question.figure === 'function' ? question.figure(ui) : question.figure || '') +
+      proofSteps + (options ? '<div class="controls">' + options + '</div>' : answerInputs) +
       '<div class="controls">' + (locked ? (submitted ? '' : ui.button('solution', ['查看解法', 'Show solution'], undefined, showSolution)) :
         ui.button('submit', ['提交', 'Submit']) + ui.button('hint', ['提示', 'Hint'], undefined, hint)) +
       ui.button('new', ['下一題', 'New question']) + '</div>' +
-      (hint && !locked ? '<p class="lab-caption">' + label(question.hint || ['先找出題目問的量。', 'Locate the quantity being asked for.']) + '</p>' : '') +
-      feedback + (showSolution ? '<p>' + label(question.solution) + '</p>' : '') + '<p data-practice-message role="status"></p>';
+      (hint && !locked ? '<p class="lab-caption" data-practice-hint>' + practiceText(currentPracticeHint()) + '</p>' : '') +
+      feedback + (showSolution ? '<p>' + practiceText(question.solution) + '</p>' : '') + '<p data-practice-message role="status"></p>';
   }
 
   function replaceKeeping(oldParent, newParent, kept, placeholder) {
@@ -158,12 +192,19 @@
       ['labControl', 'labAction', 'labPoint', 'labOrbit'].find(key => focused.dataset?.[key] !== undefined) : null;
     const selection = selector && ['text', 'search'].includes(focused.type) ? [focused.selectionStart, focused.selectionEnd] : null;
     const markup = currentModule().render(models[active], ui);
+    // Keep the pause button under the pointer between animation frames.
+    if (!kept && playbackFrame) kept = model.querySelector('[data-lab-action="playback"]');
     if (kept) {
       const replacement = document.createElement('div');
       replacement.innerHTML = markup;
-      const placeholder = Array.from(replacement.querySelectorAll('input[type="range"]')).find(node =>
-        node.dataset.labControl === kept.dataset.labControl);
-      if (placeholder) replaceKeeping(model, replacement, kept, placeholder);
+      const playbackButton = kept.dataset.labAction === 'playback';
+      const placeholder = playbackButton ? replacement.querySelector('[data-lab-action="playback"]') :
+        Array.from(replacement.querySelectorAll('input[data-lab-control]')).find(node =>
+          node.type === kept.type && node.dataset.labControl === kept.dataset.labControl);
+      if (placeholder) {
+        if (playbackButton && kept.textContent !== placeholder.textContent) kept.textContent = placeholder.textContent;
+        replaceKeeping(model, replacement, kept, placeholder);
+      }
       else model.innerHTML = markup;
     } else model.innerHTML = markup;
     const diagrams = model.querySelectorAll('svg.upper-diagram, svg.lab-diagram');
@@ -230,9 +271,9 @@
       renderModel(false, null, positions);
       renderPractice();
     } else {
-      const createMock = form ? () => chapter.sections.flatMap(entry => [1,2].map(difficulty => ({
+      const createMock = chapter.chapterMock || (form ? () => chapter.sections.flatMap(entry => [1,2].map(difficulty => ({
         source:'upper', q:entry.generate(Math.random,difficulty)
-      }))) : undefined;
+      }))) : undefined);
       root.ChapterReview.attach(host.querySelector('#upper-review-original'), chapterNumber, lang,
         chapter.sections.map(entry => [entry.path, entry.title]), createMock);
     }
@@ -295,6 +336,13 @@
         to.push(current);
         change(currentModule().presentationActions ? {...saved, presentation: current.presentation} : saved, false);
       }
+    } else if ((key==='proof-step' || key==='proof-back') && question?.proofCards && submitted===null) {
+      const sequence=String(draft[0] || '').trim().split(/[\s,，]+/).filter(Boolean);
+      if (key==='proof-step' && question.proofCards.some(card=>card.code===value)) sequence.push(value);
+      if (key==='proof-back') sequence.pop();
+      draft=[sequence.join(' '), ...draft.slice(1)];
+      renderPractice();
+      host.querySelector('[data-lab-action="'+key+'"]'+(key==='proof-step'?'[data-value="'+value+'"]':''))?.focus({preventScroll:true});
     } else if (key === 'practice-open') {
       practiceVisible = true;
       renderPractice();
@@ -304,8 +352,10 @@
       newQuestion();
       renderPractice();
     } else if (key === 'option' || key === 'hint' || key === 'submit' || key === 'solution') {
-      if (key === 'submit' && !draft.trim()) {
-        host.querySelector('[data-practice-message]').textContent = t('請先作答。', 'Enter or select an answer.');
+      if (key === 'submit' && (Array.isArray(draft) ? draft.some(value => !value.trim()) : !draft.trim())) {
+        host.querySelector('[data-practice-message]').textContent = question.fields
+          ? t('請填寫每個答案。', 'Complete each answer field.') : t('請先作答。', 'Enter or select an answer.');
+        if (question.fields) host.querySelector('[data-field="' + draft.findIndex(value => !value.trim()) + '"]')?.focus();
         return;
       }
       if (key === 'option') draft = value;
@@ -323,27 +373,57 @@
     }
   });
 
+  function restoreInvalidNumber(node) {
+    if (node.type !== 'number' || !node.dataset.labControl || (node.value !== '' && node.validity.valid)) return false;
+    const group = node.closest('.upper-range');
+    const range = group?.querySelector('input[type="range"]');
+    const actual = range ? range.value : node.defaultValue;
+    node.value = actual;
+    if (group) {
+      let notice = group.querySelector('[data-number-feedback]');
+      if (!notice) {
+        notice = document.createElement('small');
+        notice.setAttribute('data-number-feedback','');
+        notice.setAttribute('role','status');
+        group.append(notice);
+      }
+      const increment = node.step && node.step !== 'any' ? node.step : '';
+      notice.textContent = t('目前採用 '+actual+'。請輸入 '+node.min+' 至 '+node.max+' 之間的數值'+(increment?'，每格 '+increment:'')+'。',
+        'Using '+actual+'. Enter a value from '+node.min+' to '+node.max+(increment?' in steps of '+increment:'')+'.');
+    }
+    return true;
+  }
   function useControl(node) {
     if(playbackFrame)stopPlayback();
-    if (node.type === 'number' && (node.value === '' || !node.validity.valid)) return;
+    if (restoreInvalidNumber(node)) return;
     const value = ['number', 'range'].includes(node.type) ? Number(node.value) : node.value;
     change(applyAction(node.dataset.labControl, value), recordsAction(node.dataset.labControl));
   }
   host.addEventListener('input', event => {
     const node = event.target;
-    if (node.hasAttribute('data-upper-answer')) draft = node.value;
-    else if (node.dataset.labControl && node.type === 'range') {
+    if (node.type === 'number') node.closest('.upper-range')?.querySelector('[data-number-feedback]')?.remove();
+    if (node.hasAttribute('data-upper-answer')) {
+      if (node.dataset.field !== undefined) draft[Number(node.dataset.field)] = node.value;
+      else draft = node.value;
+      const shownHint = question?.hintFor && host.querySelector('[data-practice-hint]');
+      if (shownHint) {
+        const copy = currentPracticeHint();
+        shownHint.innerHTML = section.practiceText ? section.practiceText(labelText(copy)) : label(copy);
+      }
+    }
+    else if (node.dataset.labControl && (node.type === 'range' || node.hasAttribute('data-lab-draft'))) {
       if(playbackFrame)stopPlayback();
-      // Replace the visual output, then keep the active native slider node alive.
-      const changed = applyAction(node.dataset.labControl, Number(node.value));
+      const typing = node.hasAttribute('data-lab-draft');
+      const changed = applyAction(node.dataset.labControl, typing ? node.value : Number(node.value));
       if (!changed || changed === models[active]) return;
       const record = recordsAction(node.dataset.labControl);
-      if (record && !rangeDrag?.changed) {
+      if (record && (typing ? !node.hasAttribute('data-edit-recorded') : !rangeDrag?.changed)) {
         previous.push(models[active]);
         if (previous.length > 100) previous.shift();
         next = [];
+        if (typing) node.setAttribute('data-edit-recorded','');
       }
-      if (rangeDrag) {
+      if (!typing && rangeDrag) {
         rangeDrag.changed = true;
         rangeDrag.record = record;
       }
@@ -353,12 +433,18 @@
   });
   host.addEventListener('change', event => {
     const node = event.target;
-    if (node.dataset.labControl && node.type !== 'range') useControl(node);
+    if (node.dataset.labControl && node.type !== 'range' && !node.hasAttribute('data-lab-draft')) useControl(node);
+  });
+  host.addEventListener('focusout', event => {
+    restoreInvalidNumber(event.target);
+    event.target.removeAttribute('data-edit-recorded');
   });
 
   host.addEventListener('keydown', event => {
     const node = event.target;
-    if (node.hasAttribute('data-upper-answer') && event.key === 'Enter') {
+    if (node.hasAttribute('data-upper-answer') && event.key === 'Enter' && !event.isComposing) {
+      event.preventDefault();
+      if (event.repeat) return;
       host.querySelector('[data-lab-action="submit"]')?.click();
     } else if (node instanceof SVGElement && node.dataset.labAction && ['Enter', ' '].includes(event.key)) {
       event.preventDefault();

@@ -1,0 +1,13 @@
+.s4-repetend { text-decoration: overline; text-decoration-thickness: .075em; }
+.s4-shifts { font: 21px var(--font-math, Georgia, serif); font-variant-numeric: tabular-nums; }
+.s4-shifts .shift-power { font-size: 15px; }
+.s4-shifts [data-lab-point] { cursor: ew-resize; touch-action: none; }
+.s4-digit-fields, .number-tray { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.s4-digit-fields label { min-width: 0; }
+.s4-digit-fields input { width: 5rem; display: block; }
+.number-region { padding: .55rem; margin-block: .4rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--surface,white); }
+.number-region[data-set=real] { border-left: .25rem solid var(--teal,#087e79); }
+.number-region[data-set=undefined] { border-style: dashed; }
+.number-tray { min-height: .3rem; margin-block: .25rem; }
+.s4-number-card { touch-action: none; min-width: 3rem; }
+.stage:has(.s4-repetend) { overflow-wrap: anywhere; }

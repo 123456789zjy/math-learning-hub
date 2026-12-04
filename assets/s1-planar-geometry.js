@@ -11,6 +11,16 @@
   const dot = ([x,y],[a,b]) => x*a+y*b;
   const cross = ([x,y],[a,b]) => x*b-y*a;
   const norm = p => Math.hypot(...p);
+  function projectOntoLine(point,a,b){
+    const direction=sub(b,a), lengthSquared=dot(direction,direction);
+    if(!lengthSquared)return null;
+    return add(a,mul(direction,dot(sub(point,a),direction)/lengthSquared));
+  }
+  function intersectLines(first,second){
+    const det=cross(first.v,second.v);
+    if(Math.abs(det)<1e-11)return null;
+    return add(first.a,mul(first.v,cross(sub(second.a,first.a),second.v)/det));
+  }
   const direction = angle => [Math.cos(radians(angle)), Math.sin(radians(angle))];
   const bearing = ([x,y]) => turn(degrees(Math.atan2(y,x)));
   const angle = (a,b) => degrees(Math.atan2(Math.abs(cross(a,b)),dot(a,b)));
@@ -48,6 +58,47 @@
   function label(view,p,value,color=colors.ink,size=20,shift=[0,0],anchor='middle'){
     const [x,y]=view.point(p);
     return `<text x="${x+shift[0]}" y="${y+shift[1]}" text-anchor="${anchor}" dominant-baseline="central" fill="${color}" style="${textStyle}" font-size="${size}" paint-order="stroke" stroke="${colors.paper}" stroke-width="3" stroke-linejoin="round" pointer-events="none">${root.MathRenderer.escape(value)}</text>`;
+  }
+  // Point names use screen-space clearances even when the geometry is fitted or rotated.
+  function vertexLabels(view,points,width,height,preferred={}) {
+    const entries=Object.entries(points).map(([name,world])=>({name,world,at:view.point(world)}));
+    const centre=mul(entries.reduce((sum,entry)=>add(sum,entry.at),[0,0]),1/entries.length);
+    const used=[];
+    return entries.map(({name,world,at})=>{
+      const offset=preferred[name]||sub(at,centre);
+      const angle=Math.atan2(offset[1],offset[0]);
+      const halfWidth=Math.max(8,5.5*name.length+3), halfHeight=12;
+      let best,lowest=Infinity;
+      for(const radius of [18,25,34,44]){
+        for(const turn of [0,-45,45,-90,90,-135,135,180]){
+          const theta=angle+radians(turn);
+          const x=at[0]+radius*Math.cos(theta),y=at[1]+radius*Math.sin(theta);
+          if(x<halfWidth+2||y<halfHeight+2||x>width-halfWidth-2||y>height-halfHeight-2)continue;
+          const overlaps=used.filter(b=>Math.abs(x-b.x)<halfWidth+b.halfWidth+3 && Math.abs(y-b.y)<halfHeight+b.halfHeight+3).length;
+          const covers=entries.filter(e=>Math.abs(e.at[0]-x)<halfWidth+4 && Math.abs(e.at[1]-y)<halfHeight+4).length;
+          const score=10000*overlaps+1000*covers+radius+Math.abs(turn)/36;
+          if(score<lowest){best={x,y,halfWidth,halfHeight};lowest=score;}
+        }
+      }
+      if(!best)best={x:clamp(at[0],halfWidth+2,width-halfWidth-2),y:clamp(at[1],halfHeight+2,height-halfHeight-2),halfWidth,halfHeight};
+      used.push(best);
+      const shift=[best.x-at[0],best.y-at[1]];
+      const leader=norm(shift)>26?line(view,world,view.world([best.x,best.y]),colors.thin,1):'';
+      return leader+label(view,world,name,colors.ink,18,shift);
+    }).join('');
+  }
+  function labelledFigure(u, label, points, outlines, segments, marks=[], overlay) {
+    const coords=Object.values(points), xs=coords.map(p=>p[0]),ys=coords.map(p=>p[1]);
+    const xmin=Math.min(...xs),xmax=Math.max(...xs),ymin=Math.min(...ys),ymax=Math.max(...ys);
+    const scale=Math.min(360/Math.max(xmax-xmin,1),155/Math.max(ymax-ymin,1));
+    const mid=[(xmin+xmax)/2,(ymin+ymax)/2],view=frame(215-mid[0]*scale,108+mid[1]*scale,scale);
+    let body=outlines.map(names=>poly(view,[...names].map(n=>points[n]),colors.ink,colors.teal,.07)).join('');
+    body+=segments.map(([a,b])=>line(view,points[a],points[b],colors.blue,2)).join('');
+    body+=marks.map(([a,b,count])=>tick(view,points[a],points[b],count)).join('');
+    if(overlay)body+=overlay(view);
+    for(const p of Object.values(points)) body+=point(view,p,colors.ink,3);
+    body+=vertexLabels(view,points,430,218);
+    return u.svg(body,label,430,218);
   }
   function mark(view,p,key,color=colors.teal,title=key,size=7){
     const [x,y]=screen(view,p);
@@ -123,8 +174,8 @@
     const frac=/^([+-]?\d+)\s*\/\s*(\d+)$/.exec(raw);
     return !!frac&&+frac[2]!==0&&near(+frac[1]/+frac[2],answer);
   }
-  const api={epsilon,radians,degrees,turn,clamp,integer,add,sub,mul,dot,cross,norm,direction,bearing,angle,rotate,lerp,midpoint,at,near,number,pair,round,angleText,colors,
-    frame,line,poly,label,mark,point,arrow,arc,wedge,right,tick,inner,validTriangle,grid,svg,workspace,actions,normalize,gradePair,gradeNumber};
+  const api={projectOntoLine,intersectLines,epsilon,radians,degrees,turn,clamp,integer,add,sub,mul,dot,cross,norm,direction,bearing,angle,rotate,lerp,midpoint,at,near,number,pair,round,angleText,colors,
+    frame,line,poly,label,vertexLabels,labelledFigure,mark,point,arrow,arc,wedge,right,tick,inner,validTriangle,grid,svg,workspace,actions,normalize,gradePair,gradeNumber};
   root.S1Planar=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(globalThis);

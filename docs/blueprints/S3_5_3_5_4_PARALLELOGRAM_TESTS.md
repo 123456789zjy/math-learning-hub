@@ -1,0 +1,39 @@
+# S3 5.3–5.4 · Which conditions force the shape?
+
+Instructional designer v1, 2 December 2026. Source: full ICY S3 *Chapter 05, Quadrilaterals*, 63 pages, revision 21 November 2025, [source inventory and prerequisites](S3_5_1_5_2_QUADRILATERALS.md). 2026–27 scheme: 5.3 non-foundation, four periods; 5.4 eight periods. Check all proofs for a simple convex quadrilateral named cyclically. A coincident vertex, flat quadrilateral or bow tie cannot witness any of these conclusions.
+
+## Q353 · Remove one condition to find a counterexample (5.3)
+
+Route `labs/s3/chapter-05/5.3-parallelogram-conditions/`. Pp.12–16 give the definition and four alternative sufficient conditions: both pairs of opposite sides equal; both pairs of opposite angles equal; both diagonals bisect each other; **one and the same** pair of opposite sides equal and parallel. Pp.16–21 apply these via angle sums, congruence and extended figures.
+
+| Field | Contract |
+|---|---|
+| Initial State | An original quadrilateral with diagonals crossing at O. Only AO=OC is fixed and visibly ticked. Leave BO, OD, parallel arrows and classification concealed. Ask whether the single midpoint condition forces a parallelogram. |
+| Student Observation | “Keep the given true. Can you move a point until your diagram disproves the conclusion?” Then ask which second fact removes that freedom. |
+| Direct Manipulation | Set A=O−u, C=O+u, B=O−v, D=O+kv for nonparallel u,v and k>0. Drag D on its ray; AO=OC throughout. Add/remove the independent BO=OD condition to constrain k=1. Other case cards supply the pairs of sides/angles or the equal-and-parallel pair. Have students select the *actual* opposite pairs and apply one criterion to the given marks. Include the different-pairs trap: one pair parallel and the other equal. |
+| Reveal State | Reveal one selected test, its measurements or the supported conclusion separately. With only one half-bisection, report “insufficient givens” even if the current picture happens to be a parallelogram. After both constraints are imposed, draw the derived parallels only on request. |
+| Mathematical Conclusion | A condition that holds for a parallelogram is sufficient only in its precise converse. The student must verify every part on the intended pair(s); moving a free point may disprove an incomplete converse. |
+
+With O=(0,0), u=(4,0), v=(1,2), k=2 gives AO=OC=4 and BO:OD=1:2. At k=1 both bisections hold for every legal direction. For the mixed-pair trap use A=(0,0), B=(8,0), C=(6,3), D=(2,3), with AB∥DC but AD=BC; AB≠DC. Contrast C=(10,3), D=(2,3): the *same* AB/DC pair now satisfies equality and parallelism. For the two other valid tests permit proof by a shared diagonal and SSS for opposite side pairs, or by both opposite angles and the 360° angle sum giving two supplementary adjacent pairs, hence both parallels. For bisection use vertically opposite angles and SAS twice; for one equal parallel pair use a diagonal, alternate angles and SAS. Proof checks must depend on supplied/previously derived givens, not a measured angle rounded equal.
+
+**Practice.** Foundation: choose which pair's equality is missing when only AO=OC is given. Application: decide whether both angle equalities in a cyclically named four-sided figure, angles 72°,108°,72°,108°, suffice and cite the test. Challenge: given AB∥CD and AD=BC, build a counterexample, then fix a sufficient set with exactly one additional appropriate relation. Accept AB=CD or AD∥BC, and equivalent facts if proved. Require construction/givens and reason, not a yes/no guess.
+
+## Q354 · Change one defining constraint and test the diagonals (5.4)
+
+Route `labs/s3/chapter-05/5.4-rhombuses-rectangles-squares/`. Pp.22–27 rhombus (perpendicular diagonals, angle bisection, area/length); pp.28–31 rectangle (equal bisecting diagonals); pp.32–36 square (both sets of properties, 45°); pp.37–41 apply earlier facts to trapezia. P.62 summarizes family inclusion. Begin from an already constructed parallelogram; do not silently extend diagonal tests to arbitrary quadrilaterals.
+
+| Field | Contract |
+|---|---|
+| Initial State | Show a skew parallelogram with two adjacent handles, its given parallel arrows and no diagonal marks. Two optional constraint controls represent equal adjacent side lengths and a right included angle. No family classification or formula is visible. |
+| Student Observation | “Do equal diagonals guarantee perpendicular diagonals here? How could we obtain both?” |
+| Direct Manipulation | Hold A fixed and drag two adjacent side endpoints; C follows the parallelogram constraint. Switch either equality or perpendicular-side lock independently. A locked equal length permits rotation; a right-angle lock permits different lengths. Both together admit scale/rotation while enforcing a square. Allow testing the four resulting families, including rotated non-square rectangles and non-square rhombi. |
+| Reveal State | Independently choose diagonal equality, diagonal perpendicularity, or angle bisection; show only the selected relation's diagram and measurements. Show family membership on a separate disclosure. Marks update when changing flags or reaching a special case. A forced property and an accidental equality in a particular construction must be distinguished. |
+| Mathematical Conclusion | Inside the parallelogram family, adjacent equal sides give a rhombus whose diagonals are perpendicular and bisect vertex angles. Perpendicular adjacent sides give a rectangle with equal diagonals. With both constraints the figure is a square and each side–diagonal angle is 45°. |
+
+Internal test model: A=0, B=u, D=v, C=u+v. Use u=(6,0), v=(0,4) for a rectangle with equal length √52 diagonals whose dot product (u+v)·(v−u)=−20 is nonzero. Use u=(5,0), v=(3,4) for a rhombus with perpendicular diagonals of lengths √80 and √20. Set v=(0,5) for a square with equal perpendicular diagonals 5√2. Keep coordinates/scalar products private; public justifications use congruent triangles, Pythagoras or isosceles base angles. For example, SSS on the two triangles separated by a rhombus diagonal proves vertex angle bisection; the equal sides, common half-diagonal and bisected other diagonal give congruent neighbouring triangles at the intersection, hence equal supplementary 90° angles. Equal rectangle diagonals follow by congruence or Pythagoras on the same adjacent side lengths. Keep a positive lower bound on area/length as adjacent sides approach collinearity.
+
+**Practice.** Foundation: in a rhombus with ∠A=104°, AC splits ∠A into 52° halves. Application: rhombus diagonals 18 cm and 24 cm → half-diagonals 9 and 12, side 15 cm, area 216 cm². Challenge: find the side and area of a square whose diagonal is 14 cm (7√2 cm and 98 cm²), accepting equivalent exact radicals. Add a transfer from the trapezium pages: in an isosceles trapezium ABCD with AB∥CD and AD=BC, ∠A=68° implies ∠B=68°, ∠C=∠D=112°. Require the additional equal-leg condition for the base-angle claim.
+
+**Shared QA.** Recheck each locked invariant on actual vertices with independent distances, line directions and dot products. Rotate, snap, unlock, edit a wrong pair, undo, repeat in another order and reset. Switching language/classroom mode preserves locks, selection, disclosures and independent drafts. Use bilingual labels 菱形 / rhombus, 對角線 / diagonal and 充分條件 / sufficient condition; mark segment equalities nonverbally and textually with distinct patterns. Test pointer and keyboard at 390/768/1024/1440 px. Teachers should ask a student to supply a valid example, then a near miss with one condition removed, before revealing the classification.
+
+Coordinator accepted v1, 2 December 2026. Confirmed both diagonal midpoint counterexamples, the distinction between given and accidental constraints, and the diagonal/area checks for the rectangle, rhombus and square.
