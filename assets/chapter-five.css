@@ -1,6 +1,4 @@
-@import url("shared/design-tokens.css");
-@import url("shared/chapter-nav.css");
-@import url("shared/math.css");
+@import url("shared/lab.css");
 :root{
   --chapter-base:#77c9be;
   --chapter-side:#b9d5ee;
@@ -9,8 +7,6 @@
   --chapter-added:#f5cc89;
   --chapter-error:#a82d48;
 }
-#app .chapter-nav,#app .chapter-steps{width:min(calc(100% - 32px),1272px);margin:auto}
-#app .chapter-steps{margin-top:-1rem}
 body[data-lab] #views:not(:has(> svg:not([hidden]) ~ svg:not([hidden]))){grid-template-columns:minmax(0,1fr)}
 .chapter-steps p{margin:0;flex-basis:100%;font-size:.9rem;color:#456171}
 @media(min-width:900px){#app .solid{max-height:380px}}
@@ -21,3 +17,11 @@ body[data-lab] #views:not(:has(> svg:not([hidden]) ~ svg:not([hidden]))){grid-te
 .assessment-views text{pointer-events:none;paint-order:stroke;stroke:#fff;stroke-width:3px}
 [hidden]{display:none!important}
 #response:has(.assessment-views),#answer-tools:has(.assessment-views){display:block}
+
+.chapter-bridge{font-size:var(--lab-caption);color:var(--lab-muted);margin:var(--lab-section-gap) 0 0}
+body[data-chapter-five="polygons"] .work>svg{display:block;width:100%;height:auto;max-height:470px;background:var(--lab-workspace);border-radius:var(--lab-control-radius)}
+.work svg [data-vertex]{cursor:grab;touch-action:none}
+.work svg [data-vertex]:focus-visible{stroke:var(--lab-focus);stroke-width:.12}
+.work svg text{pointer-events:none;font-weight:700;paint-order:stroke;stroke:white;stroke-width:.09}
+.work input[type=number]{width:5rem}
+.work output{display:block;line-height:var(--lab-body-leading);margin:.75rem 0}

@@ -29,8 +29,8 @@
   const offsetField=()=>field('s',T('水平偏移','Offset'),-4,10,.5);
   function build(){
     document.documentElement.lang=state.lang==='en'?'en':'zh-Hant';
-    lab.innerHTML='<div class="controls">'+['zh','en','bi'].map((l,i)=>button(l,['繁中','English','中英'][i])).join('')+'</div><nav class="controls">'+tabs().map((l,i)=>'<button data-do="tab'+i+'" aria-pressed="'+(state.tab===i)+'">'+l+'</button>').join('')+'</nav><section class="work"><div id="controls" class="controls"></div><svg viewBox="-3 -2 22 14" aria-label="'+tabs()[state.tab]+'"></svg><output aria-live="polite"></output><div id="response" class="controls"></div></section>';
-    ChapterFive.mount(lab,0,state.lang);
+    const body='<nav class="module-tabs" aria-label="'+T('學習活動','Learning activities')+'">'+tabs().map((l,i)=>'<button data-do="tab'+i+'" aria-pressed="'+(state.tab===i)+'">'+l+'</button>').join('')+'</nav><section class="work lab-panel"><div id="controls" class="controls"></div><svg viewBox="-3 -2 22 14" aria-label="'+tabs()[state.tab]+'"></svg><output aria-live="polite"></output><div id="response" class="controls"></div></section>';
+    lab.innerHTML=ChapterFive.render(0,state.lang,body,'data-do');
     const controls=lab.querySelector('#controls');
     if(state.tab===0)controls.innerHTML=select('example',Object.fromEntries(['regular','concave','rhombus','open','curve','crossed'].map((type,i)=>[type,T('圖形 ','Figure ')+String.fromCharCode(65+i)])))+field('n',T('頂點數','Vertices'),3,9)+field('angle',T('菱形角度','Rhombus angle'),30,150)+button('predictRegular',T('預測：等邊便一定正多邊形？','Predict: do equal sides guarantee regularity?'));
     if(state.tab===1)controls.innerHTML=select('shape',namesSubset(['rectangle','square','parallelogram','triangle','trapezium','compare']))+
@@ -126,6 +126,9 @@
     const focusedAction=response.contains(document.activeElement)?document.activeElement.dataset.do:null;
     let art='',message='',box=[-6,-9,42,26];response.innerHTML='';
     if(state.tab===0){
+      const rhombusSelected=state.example==='rhombus';
+      lab.querySelector('[data-key=angle]').closest('label').hidden=!rhombusSelected;
+      lab.querySelector('[data-key=n]').closest('label').hidden=rhombusSelected;
       const p=points,check=M.classify(p),special=['curve','open','crossed'].includes(state.example);
       box=[-.8,-.8,12,12];
       art=state.example==='open'?'<polyline points="'+p.map(v=>v.join(',')).join(' ')+'" fill="none" stroke="#173042" stroke-width=".075"/>':state.example==='curve'?'<path d="M '+p.map(v=>v.join(',')).join(' L ')+' Q 0,-1 '+p[0].join(',')+' Z" fill="#f5cc89" stroke="#173042" stroke-width=".075"/>':polygon(p);

@@ -33,18 +33,12 @@
   }
   const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const button=(key,label,attributes='')=>'<button type="button" data-review-action="'+key+'" '+attributes+'>'+escape(label)+'</button>';
-  function noteReference(item){
-    const value=String(item.exampleNumber??'').trim();
-    const example=/^(Examples?|E\.g\.)\s+(\d.*)$/i.exec(value);
-    if(example)return (example[1].toLowerCase()==='examples'?'Examples':'Example')+' '+example[2];
-    return /^(?:Classwork|Practice)\b.*\bQ\d/i.test(value)?value:'';
-  }
   function marksLabel(marks,lang){
     if(!Number.isFinite(marks))return '';
     return marks+(lang==='zh'?' 分':marks===1?' mark':' marks');
   }
   function sourceLine(item,lang){
-    if(item.sourceType==='notes')return ['Notes',item.section,noteReference(item)].filter(Boolean).join(' · ');
+    if(item.sourceType==='notes')return ['Notes',item.section,Bank.exampleReference(item)].filter(Boolean).join(' · ');
     const assessment=['UT','Exam'].includes(item.assessmentType)?item.assessmentType:'';
     const session=assessment&&Number.isInteger(item.term)&&item.term>0?assessment+item.term:assessment;
     return [item.academicYear,session,Bank.questionReference(item),marksLabel(item.marks,lang)].filter(Boolean).join(' · ');
@@ -215,7 +209,7 @@
       const matches=Bank.questionMatches(results,state.jumpQuery);
       return matches.length?'<ul>'+matches.map(({item,index})=>
         '<li><button type="button" data-review-action="jump-item" data-question-id="'+escape(item.id)+'" '+
-        (item.id===browse().id?'aria-current="true"':'')+'><span>'+(index+1)+'</span>'+escape(sourceLine(item,lang)+(item.sourceType==='notes'&&!noteReference(item)&&item.exampleNumber?' · '+item.exampleNumber:''))+'</button></li>').join('')+'</ul>':
+        (item.id===browse().id?'aria-current="true"':'')+'><span>'+(index+1)+'</span>'+escape(sourceLine(item,lang))+'</button></li>').join('')+'</ul>':
         empty(T('找不到相符的題目。','No matching question.'));
     }
     function questions(items,results,item){

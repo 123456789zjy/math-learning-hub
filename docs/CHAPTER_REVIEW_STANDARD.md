@@ -3,7 +3,7 @@
 The Review is a chapter-level destination. Section labs continue to provide
 concept exploration and their own short independent practice.
 
-- **Key Examples:** representative verified school Notes items by concept,
+- **Key Examples:** questions explicitly headed *Example* or *E.g.* in the original school Notes,
   original crops where applicable, reversible reveal and links to a section
   lab and matching papers when available.
 - **Frequently Tested Topics:** counts of verified paper occurrences, distinct
@@ -25,6 +25,8 @@ Use the shared Lab design tokens, typography and language preference. Preserve
 the active tab, filters, question, reveal and draft state through language
 changes. Store answer status and bookmarks on the device. Do not use
 cross-device or named student tracking.
+
+Verify the heading governs the selected question on the original page, including any continuation from the previous page. Classwork, checkpoints, summaries, practice and unlabelled activities are excluded. A numbered question alone does not establish eligibility. Retain the printed reference; a genuine unnumbered heading may stand alone. If the heading and question split across pages, align both crops to the original column on a single scale, with all diagrams and dimensions intact. Check the result at phone and desktop widths.
 
 ## Filtering and question navigation
 

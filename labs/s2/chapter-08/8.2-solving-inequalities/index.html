@@ -7,30 +7,17 @@
   <title>S2 8.2 不等式變換實驗室</title>
   <meta name="description" content="中二數學8.2：用數線、代數變換和驗算理解及解一元一次不等式。">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="../../../../assets/shared/lab.css">
 </head>
 <body>
-<div class="shell">
-  <header class="mast">
-    <div class="brand">
-      <div class="brandmark" aria-hidden="true">≷</div>
-      <div><small>S2 · CHAPTER 8 · SECTION 8.2</small><h1 data-i18n="title">不等式變換實驗室</h1></div>
-    </div>
-    <p class="mast-note" data-i18n="tagline">代數變換 × 數線 × 驗算</p>
-    <a class="home-link" href="https://123456789zjy.github.io/math-learning-hub/">
-      <span aria-hidden="true">←</span><span><b>Math Learning Hub</b><small data-i18n="home">返回課程導航</small></span>
-    </a>
-    <div class="language" role="group" aria-label="Language 語言">
-      <button type="button" data-lang="zh">中文</button><button type="button" data-lang="en">English</button><button type="button" data-lang="both" class="active">中英</button>
-    </div>
-  </header>
-
-  <nav class="tabs" aria-label="Learning modules">
-    <button class="active" data-module="meaning" type="button"><span>01</span><b data-i18n="tabMeaning">解是甚麼？</b></button>
-    <button data-module="property" type="button"><span>02</span><b data-i18n="tabProperty">為何要反轉？</b></button>
-    <button data-module="solver" type="button"><span>03</span><b data-i18n="tabSolver">一步步解題</b></button>
+<div id="inequality-shell"><div id="inequality-workspace">
+  <nav class="module-tabs" aria-label="Learning modules">
+    <button class="active" data-module="meaning" type="button"><b data-i18n="tabMeaning">解是甚麼？</b></button>
+    <button data-module="property" type="button"><b data-i18n="tabProperty">為何要反轉？</b></button>
+    <button data-module="solver" type="button"><b data-i18n="tabSolver">一步步解題</b></button>
   </nav>
 
-  <main>
+  <div class="inequality-modules">
     <section class="module active" id="meaningModule">
       <div class="module-head">
         <div><span class="eyebrow" data-i18n="bridge">概念橋樑</span><h2 data-i18n="meaningTitle">方程是一個位置；不等式是一段範圍</h2></div>
@@ -153,10 +140,11 @@
         </aside>
       </div>
     </section>
-  </main>
+  </div>
 
   <footer><span data-i18n="footer">根據學校 S2 Chapter 8《Inequalities》8.2 的教學次序設計。</span></footer>
-</div>
+</div></div>
+<script src="../../../../assets/shared/lab-shell.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

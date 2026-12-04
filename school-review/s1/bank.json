@@ -34,7 +34,8 @@
       "form": "S1",
       "release": "public-approved",
       "publicationScope": "public",
-      "studentReleaseApproved": true
+      "studentReleaseApproved": true,
+      "exampleHeadingVerified": true
     },
     {
       "id": "notes-s1-1-1-divisibility-nine",
@@ -69,7 +70,8 @@
       "form": "S1",
       "release": "public-approved",
       "publicationScope": "public",
-      "studentReleaseApproved": true
+      "studentReleaseApproved": true,
+      "exampleHeadingVerified": true
     },
     {
       "id": "notes-s1-1-1-repeated-digit",
@@ -104,42 +106,8 @@
       "form": "S1",
       "release": "public-approved",
       "publicationScope": "public",
-      "studentReleaseApproved": true
-    },
-    {
-      "id": "notes-s1-1-2-index-notation",
-      "chapter": 1,
-      "section": "1.2",
-      "topic": [
-        "指數表示",
-        "Index notation"
-      ],
-      "topicId": "index-notation",
-      "title": [
-        "用指數表示重複乘法",
-        "Use index notation for repeated multiplication"
-      ],
-      "question": [
-        "用指數表示二十個 3 的乘積。",
-        "Write the product of twenty 3s in index notation."
-      ],
-      "images": [
-        "media/notes-s1-1-2-index-notation-1.png"
-      ],
-      "solution": [
-        "3²⁰。底數 3 表示每個因數，指數 20 表示相乘的因數數目。",
-        "3²⁰. The base 3 is the repeated factor and the index 20 is the number of factors."
-      ],
-      "misconception": [
-        "3 × 20 表示二十個 3 的和。",
-        "3 × 20 represents the sum of twenty 3s."
-      ],
-      "source": "S1 Teaching Notes · 1.2 · Power activity",
-      "exampleNumber": "Power activity",
-      "form": "S1",
-      "release": "public-approved",
-      "publicationScope": "public",
-      "studentReleaseApproved": true
+      "studentReleaseApproved": true,
+      "exampleHeadingVerified": true
     },
     {
       "id": "notes-s1-1-2-prime-factors",
@@ -174,7 +142,8 @@
       "form": "S1",
       "release": "public-approved",
       "publicationScope": "public",
-      "studentReleaseApproved": true
+      "studentReleaseApproved": true,
+      "exampleHeadingVerified": true
     },
     {
       "id": "notes-s1-1-3-hcf-short-division",
@@ -209,7 +178,8 @@
       "form": "S1",
       "release": "public-approved",
       "publicationScope": "public",
-      "studentReleaseApproved": true
+      "studentReleaseApproved": true,
+      "exampleHeadingVerified": true
     },
     {
       "id": "notes-s1-1-3-lcm-prime-factors",
@@ -244,7 +214,8 @@
       "form": "S1",
       "release": "public-approved",
       "publicationScope": "public",
-      "studentReleaseApproved": true
+      "studentReleaseApproved": true,
+      "exampleHeadingVerified": true
     },
     {
       "id": "notes-s1-1-4-nested-calculation",
@@ -279,7 +250,8 @@
       "form": "S1",
       "release": "public-approved",
       "publicationScope": "public",
-      "studentReleaseApproved": true
+      "studentReleaseApproved": true,
+      "exampleHeadingVerified": true
     },
     {
       "id": "notes-s1-1-4-mixed-fractions",
@@ -314,7 +286,8 @@
       "form": "S1",
       "release": "public-approved",
       "publicationScope": "public",
-      "studentReleaseApproved": true
+      "studentReleaseApproved": true,
+      "exampleHeadingVerified": true
     },
     {
       "id": "notes-s1-2-1-profit-and-loss",
@@ -349,7 +322,8 @@
       "form": "S1",
       "release": "public-approved",
       "publicationScope": "public",
-      "studentReleaseApproved": true
+      "studentReleaseApproved": true,
+      "exampleHeadingVerified": true
     },
     {
       "id": "notes-s1-2-1-number-line",
@@ -384,7 +358,8 @@
       "form": "S1",
       "release": "public-approved",
       "publicationScope": "public",
-      "studentReleaseApproved": true
+      "studentReleaseApproved": true,
+      "exampleHeadingVerified": true
     },
     {
       "id": "notes-s1-2-2-signs-in-addition-subtraction",
@@ -419,7 +394,8 @@
       "form": "S1",
       "release": "public-approved",
       "publicationScope": "public",
-      "studentReleaseApproved": true
+      "studentReleaseApproved": true,
+      "exampleHeadingVerified": true
     },
     {
       "id": "notes-s1-2-2-subtract-signed-fractions",
@@ -454,7 +430,8 @@
       "form": "S1",
       "release": "public-approved",
       "publicationScope": "public",
-      "studentReleaseApproved": true
+      "studentReleaseApproved": true,
+      "exampleHeadingVerified": true
     },
     {
       "id": "notes-s1-2-3-squares-sign-parentheses",
@@ -489,7 +466,8 @@
       "form": "S1",
       "release": "public-approved",
       "publicationScope": "public",
-      "studentReleaseApproved": true
+      "studentReleaseApproved": true,
+      "exampleHeadingVerified": true
     },
     {
       "id": "notes-s1-2-3-mixed-directed",
@@ -524,7 +502,8 @@
       "form": "S1",
       "release": "public-approved",
       "publicationScope": "public",
-      "studentReleaseApproved": true
+      "studentReleaseApproved": true,
+      "exampleHeadingVerified": true
     },
     {
       "id": "notes-s1-3-1-translate-expression-with-powers",
@@ -559,79 +538,8 @@
       "form": "S1",
       "release": "public-approved",
       "publicationScope": "public",
-      "studentReleaseApproved": true
-    },
-    {
-      "id": "notes-s1-3-1-translate-quotient",
-      "chapter": 3,
-      "section": "3.1",
-      "topic": [
-        "文字轉代數式",
-        "Writing algebraic expressions"
-      ],
-      "topicId": "translate-expression",
-      "title": [
-        "將文字關係寫成分式",
-        "Translate a relationship into a fraction"
-      ],
-      "question": [
-        "用代數式表示 8 除以 (2m − 3)。",
-        "Write an algebraic expression for 8 divided by (2m − 3)."
-      ],
-      "images": [
-        "media/notes-s1-3-1-translate-quotient-1.png",
-        "media/notes-s1-3-1-translate-quotient-2.png"
-      ],
-      "solution": [
-        "8/(2m − 3)。整個 2m − 3 是除數。",
-        "8/(2m − 3). The whole expression 2m − 3 is the divisor."
-      ],
-      "misconception": [
-        "分數線下應包含完整的 2m − 3。",
-        "Keep all of 2m − 3 below the fraction bar."
-      ],
-      "source": "S1 Teaching Notes · 3.1 · Classwork 3.1B Q12",
-      "exampleNumber": "Classwork 3.1B Q12",
-      "form": "S1",
-      "release": "public-approved",
-      "publicationScope": "public",
-      "studentReleaseApproved": true
-    },
-    {
-      "id": "notes-s1-3-1-translate-bracket",
-      "chapter": 3,
-      "section": "3.1",
-      "topic": [
-        "文字轉代數式",
-        "Writing algebraic expressions"
-      ],
-      "topicId": "translate-expression",
-      "title": [
-        "將一個和乘以常數",
-        "Multiply a sum by a constant"
-      ],
-      "question": [
-        "用代數式表示 5 乘以 2w 和 9 的和。",
-        "Express five times the sum of 2w and 9 as an algebraic expression."
-      ],
-      "images": [
-        "media/notes-s1-3-1-translate-bracket-1.png",
-        "media/notes-s1-3-1-translate-bracket-2.png"
-      ],
-      "solution": [
-        "先寫和 2w ＋ 9，再把整個和乘以 5，得 5(2w ＋ 9)。",
-        "Write the sum 2w + 9 first, then multiply the entire sum by 5 to get 5(2w + 9)."
-      ],
-      "misconception": [
-        "括號界定 5 所乘的整個和。",
-        "Brackets show the entire sum multiplied by 5."
-      ],
-      "source": "S1 Teaching Notes · 3.1 · Classwork 3.1B Q13",
-      "exampleNumber": "Classwork 3.1B Q13",
-      "form": "S1",
-      "release": "public-approved",
-      "publicationScope": "public",
-      "studentReleaseApproved": true
+      "studentReleaseApproved": true,
+      "exampleHeadingVerified": true
     },
     {
       "id": "notes-s1-3-2-substitute-two-variables",
@@ -666,7 +574,8 @@
       "form": "S1",
       "release": "public-approved",
       "publicationScope": "public",
-      "studentReleaseApproved": true
+      "studentReleaseApproved": true,
+      "exampleHeadingVerified": true
     },
     {
       "id": "notes-s1-3-2-write-and-use-formula",
@@ -701,78 +610,8 @@
       "form": "S1",
       "release": "public-approved",
       "publicationScope": "public",
-      "studentReleaseApproved": true
-    },
-    {
-      "id": "notes-s1-3-3-use-general-term",
-      "chapter": 3,
-      "section": "3.3",
-      "topic": [
-        "數列通項",
-        "General term of a sequence"
-      ],
-      "topicId": "general-term",
-      "title": [
-        "由通項求首四項",
-        "Find the first four terms from the general term"
-      ],
-      "question": [
-        "通項為 2＋7n，求首四項。",
-        "Find the first four terms when the general term is 2 + 7n."
-      ],
-      "images": [
-        "media/notes-s1-3-3-use-general-term-1.png"
-      ],
-      "solution": [
-        "依次代入 n＝1、2、3、4，得到 9、16、23、30。",
-        "Substitute n = 1, 2, 3 and 4 in order to obtain 9, 16, 23 and 30."
-      ],
-      "misconception": [
-        "本題首項對應 n＝1。",
-        "The first term uses n = 1 in this question."
-      ],
-      "source": "S1 Teaching Notes · 3.3 · Classwork 3.3A Q10",
-      "exampleNumber": "Classwork 3.3A Q10",
-      "form": "S1",
-      "release": "public-approved",
-      "publicationScope": "public",
-      "studentReleaseApproved": true
-    },
-    {
-      "id": "notes-s1-3-3-triangular-number-terms",
-      "chapter": 3,
-      "section": "3.3",
-      "topic": [
-        "特殊數列",
-        "Special sequences"
-      ],
-      "topicId": "special-sequences",
-      "title": [
-        "由圖形規律找三角形數",
-        "Find triangular numbers from the diagram"
-      ],
-      "question": [
-        "列出三角形數列首三項，並求第 10 項與第 13 項的乘積。",
-        "List the first three triangular numbers, then multiply the tenth and thirteenth terms."
-      ],
-      "images": [
-        "media/notes-s1-3-3-triangular-number-terms-1.png",
-        "media/notes-s1-3-3-triangular-number-terms-2.png"
-      ],
-      "solution": [
-        "首三項為 1、3、6。第 n 項是 n(n＋1)÷2，所以第 10、13 項分別是 55、91，乘積是 5,005。",
-        "The first three terms are 1, 3 and 6. Term n is n(n + 1) ÷ 2, so terms 10 and 13 are 55 and 91, and their product is 5,005."
-      ],
-      "misconception": [
-        "題目要先找兩個項的值，再相乘。",
-        "Find the value of each term before multiplying."
-      ],
-      "source": "S1 Teaching Notes · 3.3 · Triangular number Quick Check",
-      "exampleNumber": "Triangular number Quick Check",
-      "form": "S1",
-      "release": "public-approved",
-      "publicationScope": "public",
-      "studentReleaseApproved": true
+      "studentReleaseApproved": true,
+      "exampleHeadingVerified": true
     },
     {
       "id": "notes-s1-3-3-extend-dot-pattern",
@@ -807,7 +646,8 @@
       "form": "S1",
       "release": "public-approved",
       "publicationScope": "public",
-      "studentReleaseApproved": true
+      "studentReleaseApproved": true,
+      "exampleHeadingVerified": true
     },
     {
       "id": "notes-s1-4-1-two-step-balance",
@@ -842,7 +682,8 @@
       "form": "S1",
       "release": "public-approved",
       "publicationScope": "public",
-      "studentReleaseApproved": true
+      "studentReleaseApproved": true,
+      "exampleHeadingVerified": true
     },
     {
       "id": "notes-s1-4-1-unknown-negative-fraction",
@@ -877,7 +718,8 @@
       "form": "S1",
       "release": "public-approved",
       "publicationScope": "public",
-      "studentReleaseApproved": true
+      "studentReleaseApproved": true,
+      "exampleHeadingVerified": true
     },
     {
       "id": "notes-s1-4-2-temperature-reverse-formula",
@@ -912,7 +754,8 @@
       "form": "S1",
       "release": "public-approved",
       "publicationScope": "public",
-      "studentReleaseApproved": true
+      "studentReleaseApproved": true,
+      "exampleHeadingVerified": true
     },
     {
       "id": "notes-s1-4-2-parallelogram-formula",
@@ -947,7 +790,8 @@
       "form": "S1",
       "release": "public-approved",
       "publicationScope": "public",
-      "studentReleaseApproved": true
+      "studentReleaseApproved": true,
+      "exampleHeadingVerified": true
     },
     {
       "id": "notes-s1-4-2-test-score-equation",
@@ -982,147 +826,8 @@
       "form": "S1",
       "release": "public-approved",
       "publicationScope": "public",
-      "studentReleaseApproved": true
-    },
-    {
-      "id": "notes-s1-5-1-cat-boundary",
-      "chapter": 5,
-      "section": "5.1",
-      "topic": [
-        "多邊形特徵",
-        "Properties of polygons"
-      ],
-      "topicId": "polygon-properties",
-      "title": [
-        "從十點圖找出多邊形的邊界",
-        "Identify a polygon boundary in the ten-dot activity"
-      ],
-      "question": [
-        "依次連接 1 至 10，再連回 1。描述貓的外框，指出頂點、邊和內角的數目。",
-        "Join 1 through 10 in order and join 10 back to 1. Describe the outline and count its vertices, sides and interior angles."
-      ],
-      "images": [
-        "media/notes-s1-5-1-cat-boundary-1.png"
-      ],
-      "solution": [
-        "外框由首尾相接的直線段圍成，有 10 個頂點、10 條邊和 10 個內角。",
-        "The outline is enclosed by straight segments joined endpoint to endpoint. There are 10 vertices, 10 sides and 10 interior angles."
-      ],
-      "misconception": [
-        "只沿封閉外框數，五官和鬍鬚不屬於外框。",
-        "Trace the closed outline when counting. The face details and whiskers do not form boundary edges."
-      ],
-      "source": "S1 Teaching Notes · 5.1 · Connect-the-dots activity",
-      "exampleNumber": "Connect-the-dots activity",
-      "form": "S1",
-      "release": "public-approved",
-      "publicationScope": "public",
-      "studentReleaseApproved": true
-    },
-    {
-      "id": "notes-s1-5-1-regular-polygon-check",
-      "chapter": 5,
-      "section": "5.1",
-      "topic": [
-        "正多邊形",
-        "Regular polygons"
-      ],
-      "topicId": "regular-polygons",
-      "title": [
-        "找出正多邊形的共同條件",
-        "Identify the two conditions for regular polygons"
-      ],
-      "question": [
-        "比較圖中的正方形、正三角形、正五邊形和正六邊形，指出共同的邊長及內角特徵。",
-        "Compare the square, regular triangle, regular pentagon and regular hexagon. What side-length and angle properties do they share?"
-      ],
-      "images": [
-        "media/notes-s1-5-1-regular-polygon-check-1.png"
-      ],
-      "solution": [
-        "每個圖形自身的各邊等長，各內角也相等。不同種類圖形的內角大小可以不同。",
-        "Within each figure, all sides have equal length and all interior angles are equal. The angle size can differ between types of polygons."
-      ],
-      "misconception": [
-        "邊長相等只滿足其中一項。菱形的內角未必全等。",
-        "Equal sides satisfy one condition. A rhombus need not have equal interior angles."
-      ],
-      "source": "S1 Teaching Notes · 5.1 · Regular polygon checkpoint",
-      "exampleNumber": "Regular polygon checkpoint",
-      "form": "S1",
-      "release": "public-approved",
-      "publicationScope": "public",
-      "studentReleaseApproved": true
-    },
-    {
-      "id": "notes-s1-5-1-rectangle-area",
-      "chapter": 5,
-      "section": "5.1",
-      "topic": [
-        "基本圖形面積",
-        "Area of simple polygons"
-      ],
-      "topicId": "simple-area",
-      "title": [
-        "由長和闊求長方形面積",
-        "Find a rectangle’s area from its length and width"
-      ],
-      "question": [
-        "圖中長方形的長和闊分別是 15 cm 和 5 cm。求其面積。",
-        "The rectangle has length 15 cm and width 5 cm. Find its area."
-      ],
-      "images": [
-        "media/notes-s1-5-1-rectangle-area-1.png"
-      ],
-      "solution": [
-        "面積＝長×闊＝15×5＝75 cm²。",
-        "Area = length × width = 15 × 5 = 75 cm²."
-      ],
-      "misconception": [
-        "面積用平方厘米表示。",
-        "Measure area in square centimetres."
-      ],
-      "source": "S1 Teaching Notes · 5.1 · Simple figure area, rectangle row",
-      "exampleNumber": "Simple figure area, rectangle row",
-      "form": "S1",
-      "release": "public-approved",
-      "publicationScope": "public",
-      "studentReleaseApproved": true
-    },
-    {
-      "id": "notes-s1-5-1-split-hexagon",
-      "chapter": 5,
-      "section": "5.1",
-      "topic": [
-        "組合圖形面積",
-        "Area of composite figures"
-      ],
-      "topicId": "composite-area",
-      "title": [
-        "分割六邊形為梯形和長方形",
-        "Split a hexagon into a trapezium and rectangle"
-      ],
-      "question": [
-        "求圖中六邊形 ABCDEF 的面積。",
-        "Find the area of hexagon ABCDEF."
-      ],
-      "images": [
-        "media/notes-s1-5-1-split-hexagon-1.png"
-      ],
-      "solution": [
-        "沿 BE 分割。長方形的上邊 BE＝CD＝5 cm。梯形面積＝½(3＋5)×1＝4 cm²；長方形面積＝5×2＝10 cm²。合共 14 cm²。",
-        "Split along BE. The rectangle gives BE = CD = 5 cm. The trapezium has area ½(3 + 5) × 1 = 4 cm²; the rectangle has area 5 × 2 = 10 cm². The total is 14 cm²."
-      ],
-      "misconception": [
-        "用梯形自身的垂直高 1 cm。",
-        "Use the trapezium’s own perpendicular height, 1 cm."
-      ],
-      "source": "S1 Teaching Notes · 5.1 · Practice Q3",
-      "exampleNumber": "Practice Q3",
-      "form": "S1",
-      "release": "public-approved",
-      "publicationScope": "public",
-      "studentReleaseApproved": true
+      "studentReleaseApproved": true,
+      "exampleHeadingVerified": true
     },
     {
       "id": "notes-s1-5-1-complete-and-subtract",
@@ -1157,7 +862,8 @@
       "form": "S1",
       "release": "public-approved",
       "publicationScope": "public",
-      "studentReleaseApproved": true
+      "studentReleaseApproved": true,
+      "exampleHeadingVerified": true
     },
     {
       "id": "notes-s1-5-1-reverse-height",
@@ -1192,7 +898,8 @@
       "form": "S1",
       "release": "public-approved",
       "publicationScope": "public",
-      "studentReleaseApproved": true
+      "studentReleaseApproved": true,
+      "exampleHeadingVerified": true
     },
     {
       "id": "notes-s1-5-1-area-overlap",
@@ -1212,8 +919,7 @@
         "Given that AC and DB meet at E, find the shaded area."
       ],
       "images": [
-        "media/notes-s1-5-1-area-overlap-1.png",
-        "media/notes-s1-5-1-area-overlap-2.png"
+        "media/notes-s1-5-1-area-overlap-1.png"
       ],
       "solution": [
         "三角形 ABC、DBC 及 EBC 共用 4 m 的底，垂直高分別為 2、1.5、1 m。陰影面積＝½×4×2＋½×4×1.5−½×4×1＝5 m²。",
@@ -1228,77 +934,8 @@
       "form": "S1",
       "release": "public-approved",
       "publicationScope": "public",
-      "studentReleaseApproved": true
-    },
-    {
-      "id": "notes-s1-5-2-face-edge-vertex",
-      "chapter": 5,
-      "section": "5.2",
-      "topic": [
-        "立體的面、稜、頂點",
-        "Faces, edges and vertices of solids"
-      ],
-      "topicId": "solid-structure",
-      "title": [
-        "在立體上找出面、稜和頂點",
-        "Identify a face, an edge and a vertex on a solid"
-      ],
-      "question": [
-        "參看不同箭頭所指的位置，說明正方體上的面、稜和頂點各是甚麼。",
-        "Use the arrows to distinguish a face, an edge and a vertex on the cube."
-      ],
-      "images": [
-        "media/notes-s1-5-2-face-edge-vertex-1.png"
-      ],
-      "solution": [
-        "面是正方體的一塊平面表面。稜是兩面相接的線段。頂點是稜相交的角點；在正方體每個頂點有三條稜相交。",
-        "A face is one flat surface of the cube. An edge is the line segment where two faces meet. A vertex is a corner where edges meet. On the cube, three edges meet at each vertex."
-      ],
-      "misconception": [
-        "一個面的邊界由稜組成，面本身包含邊界內的整塊區域。",
-        "Edges make up a face’s boundary. The face includes the region inside it."
-      ],
-      "source": "S1 Teaching Notes · 5.2 · Summary of basic terms of solids",
-      "exampleNumber": "Summary of basic terms of solids",
-      "form": "S1",
-      "release": "public-approved",
-      "publicationScope": "public",
-      "studentReleaseApproved": true
-    },
-    {
-      "id": "notes-s1-5-2-base-parallel-section",
-      "chapter": 5,
-      "section": "5.2",
-      "topic": [
-        "稜柱的平行橫切面",
-        "Base-parallel cross-sections of prisms"
-      ],
-      "topicId": "prism-cross-section",
-      "title": [
-        "把平行橫切面與底面比較",
-        "Compare a base-parallel cross-section with a base"
-      ],
-      "question": [
-        "圖中兩個稜柱各有一個平行於底面的截面。說明平移切面時，截面和底面的關係。",
-        "Each prism shows a section parallel to the bases. Explain how the section compares with a base as the plane moves."
-      ],
-      "images": [
-        "media/notes-s1-5-2-base-parallel-section-1.png"
-      ],
-      "solution": [
-        "只要切面一直平行於底面，截面與底面全等。切面位置改變時，截面的面積和形狀維持。",
-        "For every plane parallel to the bases, the section through the interior is congruent to the base. The section retains its area and shape as that plane moves."
-      ],
-      "misconception": [
-        "改用不同方向切割時，截面可以改變形狀。",
-        "A cut in a different orientation can produce a different shape."
-      ],
-      "source": "S1 Teaching Notes · 5.2 · What is a Prism?",
-      "exampleNumber": "What is a Prism?",
-      "form": "S1",
-      "release": "public-approved",
-      "publicationScope": "public",
-      "studentReleaseApproved": true
+      "studentReleaseApproved": true,
+      "exampleHeadingVerified": true
     },
     {
       "id": "notes-s1-5-2-naming-and-regularity",
@@ -1329,83 +966,13 @@
         "以正多邊形為底面的斜稜柱不符合本課正稜柱的定義。",
         "A prism with regular polygon bases must also be right to qualify as regular in these Notes."
       ],
-      "source": "S1 Teaching Notes · 5.2 · Naming and Regular Prism examples",
-      "exampleNumber": "Naming and Regular Prism examples",
+      "source": "S1 Teaching Notes · 5.2 · Example",
+      "exampleNumber": "Example",
       "form": "S1",
       "release": "public-approved",
       "publicationScope": "public",
-      "studentReleaseApproved": true
-    },
-    {
-      "id": "notes-s1-5-2-identify-base-height",
-      "chapter": 5,
-      "section": "5.2",
-      "topic": [
-        "稜柱底面和柱高",
-        "Prism bases and height"
-      ],
-      "topicId": "prism-base-height",
-      "title": [
-        "辨認梯形柱的底面和柱高",
-        "Locate the bases and height of a trapezium-based prism"
-      ],
-      "question": [
-        "在圖中標出梯形底面和柱高。",
-        "Identify a trapezium base and the prism height in the figure."
-      ],
-      "images": [
-        "media/notes-s1-5-2-identify-base-height-1.png",
-        "media/notes-s1-5-2-identify-base-height-2.png"
-      ],
-      "solution": [
-        "圖中的前方梯形及其後方對應的全等平行梯形是這組底面。柱高為這兩個平面間的垂直距離。在直稜柱中，可沿連接兩底面對應頂點的側稜標示。",
-        "The front trapezium and its matching parallel trapezium at the back are the bases. The height is the perpendicular distance between their planes. For a right prism, it can be marked along an edge joining corresponding base vertices."
-      ],
-      "misconception": [
-        "底面由幾何關係決定，旋轉圖形後仍是同一組面。",
-        "Bases are identified by their geometric relationship, which stays the same when the figure is rotated."
-      ],
-      "source": "S1 Teaching Notes · 5.2 · Classwork 5.2 trapezium-base figure",
-      "exampleNumber": "Classwork 5.2 trapezium-base figure",
-      "form": "S1",
-      "release": "public-approved",
-      "publicationScope": "public",
-      "studentReleaseApproved": true
-    },
-    {
-      "id": "notes-s1-5-3-unit-cube-layers",
-      "chapter": 5,
-      "section": "5.3",
-      "topic": [
-        "單位立方體與稜柱體積",
-        "Unit cubes and prism volume"
-      ],
-      "topicId": "prism-volume",
-      "title": [
-        "由單位立方體層數解釋體積",
-        "Use layers of unit cubes to explain volume"
-      ],
-      "question": [
-        "觀察首個模型，求每層的立方體數、層數和總體積，並連繫到底面積與柱高。",
-        "For the first model, determine the cubes per layer, the number of layers and the total volume. Relate these to base area and prism height."
-      ],
-      "images": [
-        "media/notes-s1-5-3-unit-cube-layers-1.png"
-      ],
-      "solution": [
-        "每層 2×2＝4 個單位立方體，共 2 層，所以有 8 個立方體，體積為 8 cm³。底面積是 4 cm²，柱高是 2 cm。",
-        "Each layer has 2 × 2 = 4 unit cubes. Two layers give 8 cubes with volume 8 cm³. The base area is 4 cm² and the prism height is 2 cm."
-      ],
-      "misconception": [
-        "被遮擋的立方體也屬於完整的一層。",
-        "Hidden cubes are still part of the complete layer."
-      ],
-      "source": "S1 Teaching Notes · 5.3 · Explore the volume of a prism, first row",
-      "exampleNumber": "Explore the volume of a prism, first row",
-      "form": "S1",
-      "release": "public-approved",
-      "publicationScope": "public",
-      "studentReleaseApproved": true
+      "studentReleaseApproved": true,
+      "exampleHeadingVerified": true
     },
     {
       "id": "notes-s1-5-3-triangle-base-volume",
@@ -1440,7 +1007,8 @@
       "form": "S1",
       "release": "public-approved",
       "publicationScope": "public",
-      "studentReleaseApproved": true
+      "studentReleaseApproved": true,
+      "exampleHeadingVerified": true
     },
     {
       "id": "notes-s1-5-3-trapezium-base-unknown",
@@ -1475,7 +1043,8 @@
       "form": "S1",
       "release": "public-approved",
       "publicationScope": "public",
-      "studentReleaseApproved": true
+      "studentReleaseApproved": true,
+      "exampleHeadingVerified": true
     },
     {
       "id": "notes-s1-5-3-chocolate-conservation",
@@ -1510,7 +1079,8 @@
       "form": "S1",
       "release": "public-approved",
       "publicationScope": "public",
-      "studentReleaseApproved": true
+      "studentReleaseApproved": true,
+      "exampleHeadingVerified": true
     },
     {
       "id": "notes-s1-5-4-trapezium-prism-surface",
@@ -1545,7 +1115,8 @@
       "form": "S1",
       "release": "public-approved",
       "publicationScope": "public",
-      "studentReleaseApproved": true
+      "studentReleaseApproved": true,
+      "exampleHeadingVerified": true
     },
     {
       "id": "notes-s1-5-4-inverse-surface",
@@ -1580,7 +1151,8 @@
       "form": "S1",
       "release": "public-approved",
       "publicationScope": "public",
-      "studentReleaseApproved": true
+      "studentReleaseApproved": true,
+      "exampleHeadingVerified": true
     },
     {
       "id": "notes-s1-5-4-cutaway-paint",
@@ -1615,42 +1187,8 @@
       "form": "S1",
       "release": "public-approved",
       "publicationScope": "public",
-      "studentReleaseApproved": true
-    },
-    {
-      "id": "notes-s1-6-1-monomial-coefficient",
-      "chapter": 6,
-      "section": "6.1",
-      "topic": [
-        "單項式的係數與次數",
-        "Monomial coefficient and degree"
-      ],
-      "topicId": "monomial-structure",
-      "title": [
-        "由各變數的指數找單項式次數",
-        "Find monomial degree from all variable indices"
-      ],
-      "question": [
-        "求 2x³y 的係數和次數。",
-        "Find the coefficient and degree of 2x³y."
-      ],
-      "images": [
-        "media/notes-s1-6-1-monomial-coefficient-1.png"
-      ],
-      "solution": [
-        "係數是 2。x 的指數為 3，y 的指數為 1，次數是 3＋1＝4。",
-        "The coefficient is 2. The indices of x and y are 3 and 1, so the degree is 3 + 1 = 4."
-      ],
-      "misconception": [
-        "省略的 y 指數是 1，要算入總次數。",
-        "The unwritten index on y is 1 and contributes to the total degree."
-      ],
-      "source": "S1 Teaching Notes · 6.1 · Coefficient and degree example",
-      "exampleNumber": "Coefficient and degree example",
-      "form": "S1",
-      "release": "public-approved",
-      "publicationScope": "public",
-      "studentReleaseApproved": true
+      "studentReleaseApproved": true,
+      "exampleHeadingVerified": true
     },
     {
       "id": "notes-s1-6-1-polynomial-terms",
@@ -1680,12 +1218,13 @@
         "每項須保留正負號；xy 的係數是 1、次數是 2。",
         "Preserve each term’s sign. The coefficient of xy is 1, while its degree is 2."
       ],
-      "source": "S1 Teaching Notes · 6.1 · E.g. polynomial anatomy",
-      "exampleNumber": "E.g. polynomial anatomy",
+      "source": "S1 Teaching Notes · 6.1 · E.g.",
+      "exampleNumber": "E.g.",
       "form": "S1",
       "release": "public-approved",
       "publicationScope": "public",
-      "studentReleaseApproved": true
+      "studentReleaseApproved": true,
+      "exampleHeadingVerified": true
     },
     {
       "id": "notes-s1-6-1-sort-by-x",
@@ -1720,7 +1259,8 @@
       "form": "S1",
       "release": "public-approved",
       "publicationScope": "public",
-      "studentReleaseApproved": true
+      "studentReleaseApproved": true,
+      "exampleHeadingVerified": true
     },
     {
       "id": "notes-s1-6-1-negative-substitution",
@@ -1755,7 +1295,8 @@
       "form": "S1",
       "release": "public-approved",
       "publicationScope": "public",
-      "studentReleaseApproved": true
+      "studentReleaseApproved": true,
+      "exampleHeadingVerified": true
     },
     {
       "id": "notes-s1-6-2-collect-like-terms",
@@ -1790,7 +1331,8 @@
       "form": "S1",
       "release": "public-approved",
       "publicationScope": "public",
-      "studentReleaseApproved": true
+      "studentReleaseApproved": true,
+      "exampleHeadingVerified": true
     },
     {
       "id": "notes-s1-6-2-subtract-all-terms",
@@ -1825,7 +1367,8 @@
       "form": "S1",
       "release": "public-approved",
       "publicationScope": "public",
-      "studentReleaseApproved": true
+      "studentReleaseApproved": true,
+      "exampleHeadingVerified": true
     },
     {
       "id": "notes-s1-6-2-match-after-subtracting",
@@ -1860,7 +1403,8 @@
       "form": "S1",
       "release": "public-approved",
       "publicationScope": "public",
-      "studentReleaseApproved": true
+      "studentReleaseApproved": true,
+      "exampleHeadingVerified": true
     },
     {
       "id": "notes-s1-6-3-multiply-indices",
@@ -1895,7 +1439,8 @@
       "form": "S1",
       "release": "public-approved",
       "publicationScope": "public",
-      "studentReleaseApproved": true
+      "studentReleaseApproved": true,
+      "exampleHeadingVerified": true
     },
     {
       "id": "notes-s1-6-3-distribute-negative-term",
@@ -1930,7 +1475,8 @@
       "form": "S1",
       "release": "public-approved",
       "publicationScope": "public",
-      "studentReleaseApproved": true
+      "studentReleaseApproved": true,
+      "exampleHeadingVerified": true
     },
     {
       "id": "notes-s1-6-3-expand-two-polynomials",
@@ -1965,7 +1511,8 @@
       "form": "S1",
       "release": "public-approved",
       "publicationScope": "public",
-      "studentReleaseApproved": true
+      "studentReleaseApproved": true,
+      "exampleHeadingVerified": true
     },
     {
       "id": "notes-s1-6-3-match-after-expanding",
@@ -2000,7 +1547,8 @@
       "form": "S1",
       "release": "public-approved",
       "publicationScope": "public",
-      "studentReleaseApproved": true
+      "studentReleaseApproved": true,
+      "exampleHeadingVerified": true
     }
   ],
   "past": [

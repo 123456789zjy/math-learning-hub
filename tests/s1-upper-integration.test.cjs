@@ -66,7 +66,7 @@ test('generated section and mock responses grade consistently in all language mo
 
 test('admit only real upper section keys while preserving old section limits',()=>{
   const record=(id,section)=>({id,chapter:Number(section.split('.')[0]),section,release:'local-review',
-    topic:'Topic',title:'Title',question:'Question'});
+    topic:'Topic',title:'Title',question:'Question',exampleHeadingVerified:true,exampleNumber:'Example 1'});
   const candidates=['8.5','9.5','10.4','11.3','12.3','13.2','14.4','7.3','06.1','10.5','14.5','5.5']
     .map((section,i)=>record('quiz-'+i,section));
   const load=TopicalBank.load(candidates,[],{teacher:true,hostname:'127.0.0.1'});

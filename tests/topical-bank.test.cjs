@@ -1,4 +1,6 @@
 const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
 const {test}=require('node:test');
 const Bank=require('../assets/shared/topical-bank');
 const Mock=require('../assets/shared/review-mock');
@@ -15,6 +17,39 @@ const past=(id,extra={})=>({
   paperId:'2024-25-s1-t1-ut',questionNumber:'Q1',marks:4,release:'local-review',frequencyVerified:true,...extra
 });
 const local={teacher:true,hostname:'127.0.0.1'};
+const verifiedExample={exampleNumber:'Example 2',exampleHeadingVerified:true};
+test('Key Examples require a verified original heading in both local and public banks',()=>{
+  for(const publicBank of [false,true]){
+    const release=publicBank?{release:'public-approved',publicationScope:'public',studentReleaseApproved:true}:{};
+    const source=(id,extra)=>({...past(id),...release,...extra});
+    const rows=Bank.load([
+      source('unverified',{exampleNumber:'Example 10'}),
+      source('classwork',{...verifiedExample,exampleNumber:'Classwork Q12'}),
+      source('activity',{...verifiedExample,exampleNumber:'Connect-the-dots activity'}),
+      source('wrong-type',{...verifiedExample,exampleType:'teaching-activity'}),
+      source('false-prefix',{...verifiedExample,exampleNumber:'Example 10 – Classwork Q11'}),
+      source('unnumbered',{...verifiedExample,exampleNumber:'Example'}),
+      source('printed-range',{...verifiedExample,exampleNumber:'Examples 4–5'}),
+      source('printed-parts',{...verifiedExample,exampleNumber:'E.g. 2(d)–(f)'}),
+      source('chapter-number',{...verifiedExample,exampleNumber:'E.g. 11.13'}),
+      source('chapter-range',{...verifiedExample,exampleNumber:'Examples 12.5–12.6'})
+    ],[],publicBank?{publicBank}:local);
+    assert.deepEqual(rows.map(r=>r.id),['unnumbered','printed-range','printed-parts','chapter-number','chapter-range']);
+  }
+});
+test('Every published Notes record is admitted with its original verified label',()=>{
+  const {notes}=require('../school-review/s1/bank.json');
+  const admitted=Bank.load(notes,[],{publicBank:true});
+  assert.deepEqual(admitted.map(item=>item.id),notes.map(item=>item.id));
+  const directory=path.resolve(__dirname,'../school-review/s1');
+  for(const [i,item] of admitted.entries()){
+    assert.equal(Bank.exampleReference(item),item.exampleNumber);
+    for(const field of ['images','solutionImages']){
+      assert.deepEqual(item[field],notes[i][field]??[],item.id+' '+field);
+      for(const image of item[field])assert.ok(fs.statSync(path.join(directory,image)).isFile(),image);
+    }
+  }
+});
 test('Private admission checks the origin, release, structure and image path',()=>{
   assert.deepEqual(Bank.load([],[past('one')],{teacher:true,hostname:'example.com'}),[]);
   assert.deepEqual(Bank.load([],[past('one')],{teacher:false,hostname:'localhost'}),[]);
@@ -25,7 +60,7 @@ test('Private admission checks the origin, release, structure and image path',()
 });
 test('Topic joins, de-duplication, covers, progress and mark attribution',()=>{
   const signedArea={section:'5.4',topic:['面積','Surface area'],topicId:'surface',marks:2};
-  const rows=Bank.load([{...past('note'),topic:['三角柱體積','Triangular prism volume']}],[
+  const rows=Bank.load([{...past('note'),...verifiedExample,topic:['三角柱體積','Triangular prism volume']}],[
     past('one',{primaryMarks:2,secondaryTopics:[signedArea]}),
     past('other-format',{secondaryTopics:[signedArea]}),
     past('second-paper',{paperId:'2025-26-s1-t1-exam',assessmentType:'Exam',academicYear:'2025–26',questionType:'MC',marks:1}),
@@ -133,7 +168,7 @@ test('Review source labels keep identifiers single and omit invented example or 
     questionNumber:'33',subquestion:'(a)',marks:3}),'en'),'2025–26 · Exam1 · Q33(a) · 3 marks');
   assert.equal(Bank.questionReference({questionNumber:'Q33(a)',subquestion:'a'}),'Q33(a)');
   assert.equal(Bank.questionReference({questionNumber:'11',subquestion:'1'}),'Q11(1)');
-  assert.equal(sourceLine({sourceType:'notes',section:'3.2',exampleNumber:'E.g. 4'},'bi'),'Notes · 3.2 · Example 4');
+  assert.equal(sourceLine({sourceType:'notes',section:'3.2',exampleHeadingVerified:true,exampleNumber:'E.g. 4'},'bi'),'Notes · 3.2 · E.g. 4');
   assert.equal(sourceLine({sourceType:'notes',section:'3.2',exampleNumber:'Power activity'},'bi'),'Notes · 3.2');
   assert.equal(Bank.questionMatches([past('part',{questionNumber:'33',subquestion:'a'})],'q33(a)').length,1);
 });
@@ -141,7 +176,7 @@ test('Review source labels keep identifiers single and omit invented example or 
 test('Public publication requires explicit approval and completed past assessments',()=>{
   const release={release:'public-approved',publicationScope:'public',studentReleaseApproved:true};
   const paper={...release,assessmentCompleted:true};
-  const notes=[{...past('note'),...release}];
+  const notes=[{...past('note'),...verifiedExample,...release}];
   const pastRows=[past('allowed',paper),past('pending',release),past('private'),past('school',{...paper,publicationScope:'school'})];
   assert.deepEqual(Bank.load(notes,pastRows,{publicBank:true}).map(q=>q.id),['note','allowed']);
   assert.deepEqual(Bank.load(notes,pastRows,local).map(q=>q.id),['private']);

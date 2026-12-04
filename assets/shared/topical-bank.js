@@ -8,6 +8,14 @@
     Array.isArray(value)&&value.length===2&&value.every(text=>typeof text==='string'&&text.trim());
   const media=value=>Array.isArray(value)?value.filter(path=>typeof path==='string'&&mediaPattern.test(path)):[];
   const localHost=hostname=>['127.0.0.1','localhost','[::1]'].includes(hostname);
+  // Admission uses the checked Notes heading, never keywords from a topic, title or exercise.
+  function exampleReference(record){
+    if(record.exampleHeadingVerified!==true||typeof record.exampleNumber!=='string')return '';
+    const reference=record.exampleNumber.trim();
+    if(record.exampleType!=null&&!/^example$/i.test(record.exampleType))return '';
+    const heading=/^(?:Examples?|E\.g\.)(?:\s+\d+(?:\.\d+)*(?:\([a-z0-9]+\))?(?:\s*[–−-]\s*(?:\d+(?:\.\d+)*(?:\([a-z0-9]+\))?|\([a-z0-9]+\)))?)?$/i;
+    return heading.test(reference)?reference:'';
+  }
   function load(notes,past,{teacher=false,hostname='',publicBank=false}={}){
     if(!publicBank&&(!teacher||!localHost(hostname)))return [];
     const release=publicBank?'public-approved':'local-review';
@@ -19,6 +27,7 @@
           ids.has(record.id)||!hasSection(record.section,record.chapter)||!hasText(record.topic)||!hasText(record.title))continue;
         if(publicBank&&(record.publicationScope!=='public'||record.studentReleaseApproved!==true||
           sourceType==='past'&&record.assessmentCompleted!==true))continue;
+        if(sourceType==='notes'&&!exampleReference(record))continue;
         const images=media(record.images),solutionImages=media(record.solutionImages);
         if(!images.length&&!hasText(record.question))continue;
         if(sourceType==='past'&&(!['UT','Exam'].includes(record.assessmentType)||
@@ -146,7 +155,7 @@
       return expected&&attempt[0]*expected[1]===expected[0]*attempt[1];
     }));
   }
-  const api={localHost,load,keyOf,topics,chapterItems,filter,difficultyOf,uniqueQuestions,position,questionReference,questionMatches,frequency,mockItems,grade};
+  const api={localHost,exampleReference,load,keyOf,topics,chapterItems,filter,difficultyOf,uniqueQuestions,position,questionReference,questionMatches,frequency,mockItems,grade};
   root.TopicalBank=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(globalThis);

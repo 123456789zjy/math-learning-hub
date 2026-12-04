@@ -263,6 +263,27 @@
     ['3', ['正三角形', 'Equilateral triangle']], ['4', ['正方形', 'Square']],
     ['5', ['正五邊形', 'Regular pentagon']], ['6', ['正六邊形', 'Regular hexagon']]
   ];
+  function pyramidEdgeReading(symbol, length) {
+    const rounded = Number(length.toFixed(3));
+    const sign = Math.abs(length - rounded) < 1e-10 ? '=' : '≈';
+    return symbol + ' ' + sign + ' ' + rounded + ' cm';
+  }
+
+  function pyramidEdgeComparison(u, mesh, sameEdges) {
+    // A fixed 11 cm scale covers the largest lateral edge across all four bases.
+    const rows = [
+      [u.t('底稜', 'Base edge'), 'b', mesh.side, C.teal],
+      [u.t('側稜', 'Slant edge'), 'e', mesh.slantEdge, C.purple]
+    ].map(([title, symbol, length, color]) => {
+      return '<div>' + u.escape(title) + ' <span class="math">' + pyramidEdgeReading(symbol, length) + '</span>' +
+        '<svg aria-hidden="true" viewBox="0 0 110 3" style="display:block;width:100%;height:auto">' +
+        '<path d="M0 1.5h110" stroke="currentColor" stroke-opacity=".12"/>' +
+        '<path d="M0 1.5h' + (10 * length) + '" stroke="' + color + '" stroke-width="1.6"/></svg></div>';
+    });
+    return '<div data-pyramid-edge-comparison>' + rows.join('') +
+      (sameEdges ? '' : prompt(u, '保持垂直高度不變。拉長底邊時，底面頂點離底面中心更遠，側稜也隨之變長。',
+        'Keep the perpendicular height fixed. A longer base edge moves the base vertex farther from the centre, lengthening the slant edge.')) + '</div>';
+  }
   const namingPyramid = model(['命名稜錐與辨認正四面體', 'Name pyramids and identify a regular tetrahedron'],
     {n: '3', b: 5, h: 6, mode: 'free'}, {n: ['3', '4', '5', '6'], b: [2, 7], h: [2, 8, .25], mode: ['free', 'equal']},
     (s, u) => {
@@ -277,24 +298,25 @@
       const picture = scene(u, s, [{mesh}], ['可旋轉的正多邊形底稜錐', 'Rotatable pyramid with a regular polygon as its base'], {
         scale: 21, sections: base ? [{points: mesh.section(0), color: C.teal, opacity: .45, dash: false}] : [],
         dimensions: measure ? [...dimension(mesh, 'width', label('b', s.b), C.teal, {dy: 19}),
-          ...dimension(mesh, 'slantEdge', label('e', mesh.slantEdge), C.purple, {dx: 33})] : []
+          ...dimension(mesh, 'slantEdge', pyramidEdgeReading('e', mesh.slantEdge), C.purple, {dx: 33})] : []
       });
       return P.workspace(picture, [
         u.select('n', ['底面形狀', 'Base shape'], s.n, bases),
         range(u, s, 'b', ['底邊長（cm）', 'Base edge length (cm)'], 2, 7),
+        measure ? pyramidEdgeComparison(u, mesh, sameEdges) : '',
         sameEdges ? prompt(u, '垂直高度隨底邊長更新，保持稜長相等。',
           'Perpendicular height follows the base edge length to keep all edges equal.') : range(u, s, 'h', height, 2, 8, .25),
         tetrahedron ? controls([u.button('mode', sameEdges ?
           ['自由改變垂直高度', 'Adjust perpendicular height freely'] :
-          ['令側稜與底稜相等', 'Make lateral and base edges equal'], sameEdges ? 'free' : 'equal', sameEdges)]) : '',
+          ['令側稜與底稜相等', 'Make slant and base edges equal'], sameEdges ? 'free' : 'equal', sameEdges)]) : '',
         controls([control(u, 'base', '顯示底面及名稱', 'Show the base and name'),
-          control(u, 'edges', '比較底稜與側稜', 'Compare base and lateral edges')]),
+          control(u, 'edges', '比較底稜與側稜', 'Compare base and slant edges')]),
         base ? prompt(u, '底面有 ' + sides + ' 條邊。' + name[0] + '。',
           'The base has ' + sides + ' sides. ' + name[1] + '.') : '',
         measure && tetrahedron ? prompt(u, sameEdges ? '六條稜全等，四個面都是等邊三角形，組成正四面體。' :
           '三角錐有四個三角形面。比較底稜與側稜，判斷這個四面體是否為正四面體。',
           sameEdges ? 'All six edges are equal. Four equilateral triangles form a regular tetrahedron.' :
-            'A tetrahedron has four triangular faces. Compare its base edges and lateral edges to decide whether it is regular.') : '',
+            'A tetrahedron has four triangular faces. Compare its base edges and slant edges to decide whether it is regular.') : '',
         prompt(u, '旋轉立體，辨認底面的邊數。垂直高度改變時，名稱會改變嗎？',
           'Rotate the solid and count the base edges. Does changing perpendicular height change its name?')
       ].join(''));

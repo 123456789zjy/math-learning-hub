@@ -1,5 +1,5 @@
 .chapter-nav,.chapter-steps{display:flex;gap:.4rem;flex-wrap:wrap;padding:.55rem 0;max-width:100%;align-items:center}
-.chapter-nav a,.chapter-steps a{display:inline-flex;align-items:center;min-height:42px;padding:.42rem .7rem;color:var(--lab-nav-ink);text-decoration:none;border:1px solid var(--lab-nav-border);border-radius:9px;background:#fff;font-size:.9rem;line-height:1.35}
+.chapter-nav a,.chapter-steps a{display:inline-flex;align-items:center;min-height:var(--lab-touch-target,44px);padding:.42rem .7rem;color:var(--lab-nav-ink);text-decoration:none;border:1px solid var(--lab-nav-border);border-radius:9px;background:#fff;font-size:.9rem;line-height:1.35}
 .chapter-nav a[aria-current=page]{background:var(--lab-nav-selected);color:#fff;border-color:var(--lab-nav-selected)}
 .chapter-steps{justify-content:space-between;padding:1rem 0}
 .chapter-nav a:focus-visible,.chapter-steps a:focus-visible{outline:3px solid #a7520e;outline-offset:2px}

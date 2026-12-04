@@ -35,3 +35,7 @@ Keep source details in one disclosure, closed initially. Secondary metadata,
 headings and transcriptions belong in that disclosure when the original crop
 contains the question. In teacher mode, keep the source, original question,
 question navigation and direct reveal controls available during projection.
+
+### Shared chapter layout
+
+Teaching pages use the shared Lab Shell in this order: home link and three language options, chapter navigation, one localised section title, activity navigation and the current workspace. Use the same width, gutters, type scale and focus treatment across grades. Use teal for the current chapter link and navy for the selected activity and language. Expose the current choice with aria-current or aria-pressed. Chapter Review keeps its compact question-first toolbar. Geometry, algebra and statistics retain layouts appropriate to the object being manipulated. Check navigation and language location across chapters at desktop, landscape tablet and phone widths, including bilingual labels.

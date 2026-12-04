@@ -100,9 +100,8 @@
   }
   function controls(){
     document.documentElement.lang=state.lang==='en'?'en':'zh-Hant';
-    const top='<header><h1>S1 '+(surface?'5.4 · '+T('直稜柱總表面面積','Total surface areas of right prisms'):'5.2 · '+T('稜柱','Prisms'))+'</h1><a href="../../../../index.html">Math Learning Hub</a></header>';
-    lab.innerHTML=top+'<div class="controls">'+button('zh','繁中')+button('en','English')+button('bi','中英')+'</div><nav>'+buttons().map((label,i)=>'<button data-action="tab'+i+'" aria-pressed="'+(state.tab===i)+'">'+label+'</button>').join('')+'</nav><section><div class="controls" id="params"></div><div class="views" id="views"></div><div class="controls">'+button('iso',T('等軸測','Isometric'))+button('front',T('正面','Front'))+button('side',T('側面','Side'))+button('top',T('頂面','Top'))+button('out','−')+button('in','＋')+button('reset',T('重設','Reset'))+'</div><div class="faces" id="face-tools"></div><output></output><div id="answer-tools" class="controls"></div></section>';
-    ChapterFive.mount(lab,surface?3:1,state.lang);
+    const body='<nav class="module-tabs" aria-label="'+T('學習活動','Learning activities')+'">'+buttons().map((label,i)=>'<button data-action="tab'+i+'" aria-pressed="'+(state.tab===i)+'">'+label+'</button>').join('')+'</nav><section class="lab-panel"><div class="controls" id="params"></div><div class="views" id="views"></div><div class="controls">'+button('iso',T('等軸測','Isometric'))+button('front',T('正面','Front'))+button('side',T('側面','Side'))+button('top',T('頂面','Top'))+button('out','−')+button('in','＋')+button('reset',T('重設','Reset'))+'</div><div class="faces" id="face-tools"></div><output></output><div id="answer-tools" class="controls"></div></section>';
+    lab.innerHTML=ChapterFive.render(surface?3:1,state.lang,body,'data-action');
     const panel=lab.querySelector('#params');
     if(state.tab===5)panel.innerHTML=select('level',{foundation:T('基礎','Foundation'),application:T('應用','Application'),challenge:T('挑戰','Challenge')})+button('next',T('換題','New task'));
     else panel.innerHTML=select('kind',names())+field('w',T('底面闊／直徑','Base width / diameter'),2,10,.5)+field('d',T('底面深','Base depth'),2,8,.5)+field('h',T('柱高','Prism height'),1,12,.5);

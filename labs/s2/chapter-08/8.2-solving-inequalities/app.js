@@ -11,7 +11,25 @@
     workedExamples:pair('例題示範','Worked examples'),solverTitle:pair('每一步都對兩邊做相同運算','Apply the same operation to both sides at every step'),solverLead:pair('選擇筆記中的代表題型，再逐步播放。','Choose a representative notes example and play it step by step.'),previous:pair('上一步','Previous'),next:pair('下一步','Next'),playAll:pair('自動播放','Play all'),teachingFocus:pair('本步重點','Teaching focus'),askStudents:pair('可問學生','Ask students'),showMistake:pair('顯示常見錯誤','Show common mistake'),
     independentPractice:pair('獨立練習','Independent practice'),challengeTitle:pair('隨機挑戰：每次題目都不同','Random challenge: a new question every time'),score:pair('得分','Score'),streak:pair('連勝','Streak'),easy:pair('基礎','Basic'),medium:pair('標準','Standard'),hard:pair('挑戰','Challenge'),newQuestion:pair('換一題','New question'),check:pair('檢查答案','Check answer'),diagnosis:pair('錯誤診斷','Error diagnosis'),chooseAnswer:pair('選擇答案後按「檢查答案」。','Choose an answer, then press “Check answer”.'),diag1:pair('↔ 不等號方向','↔ Inequality direction'),diag2:pair('○／● 邊界','○/● Endpoint'),diag3:pair('→ 數線方向','→ Ray direction'),diag4:pair('ℤ 整數限制','ℤ Integer restriction'),footer:pair('根據學校 S2 Chapter 8《Inequalities》8.2 的教學次序設計。','Designed around the school S2 Chapter 8 “Inequalities” Section 8.2 sequence.')
   };
-  let lang=localStorage.getItem('mathLabLanguage')||'both'; if(lang==='bi')lang='both';
+  const shell = window.LabShell;
+  const chapter = {
+    form: 'S2', chapter: 8,
+    paths: ['8.1-simple-inequalities', '8.2-solving-inequalities', 'review'],
+    titles: [['簡單不等式','Simple Inequalities'], ['解一元一次不等式','Solving Linear Inequalities'], ['全章複習','Chapter Review']]
+  };
+  let lang = shell.read();
+  function renderShell() {
+    const workspace = $('#inequality-workspace');
+    const host = $('#inequality-shell');
+    const restoreFocus = document.activeElement?.hasAttribute('data-lang');
+    host.innerHTML = shell.shell({
+      chapter, index: 1, lang, body: '<div data-workspace-slot></div>',
+      languageButton: (key, name, selected) =>
+        '<button type="button" data-lang="' + key + '" aria-pressed="' + selected + '">' + name + '</button>'
+    });
+    $('[data-workspace-slot]').replaceWith(workspace);
+    if (restoreFocus) host.querySelector('[data-lang="' + lang + '"]').focus({preventScroll:true});
+  }
   const text=o=>lang==='zh'?o.zh:lang==='en'?o.en:`${o.zh}<span class="dual-en">${o.en}</span>`;
   const plain=o=>lang==='en'?o.en:o.zh;
   function mathHTML(value){
@@ -30,14 +48,27 @@
   let module='meaning', meaningReveal=false, opMode='multiply', propertyPosition=0, kAnimation=null, solverTimer=null;
 
   function renderLanguage(){
-    document.documentElement.lang=lang==='en'?'en':'zh-Hant';
+    renderShell();
     Object.entries(I).forEach(([key,value])=>$$(`[data-i18n="${key}"]`).forEach(e=>put(e,value)));
-    $$('.language button').forEach(b=>b.classList.toggle('active',b.dataset.lang===lang));
+    const showMistake = !$('#commonMistake').hidden;
     renderMeaning();renderProperty();renderExamples();renderSolver();renderChallenge(true);
+    if (showMistake) {
+      $('#commonMistake').hidden = false;
+      put('#commonMistake', currentExample().mistake);
+    }
+    if (solverTimer) put('#playSteps', pair('暫停','Pause'));
+    $$('#challengeOptions .option').forEach(button => button.classList.toggle('selected', button.dataset.answer === practice.selected));
+    if (practice.answered) displayChallengeResult();
   }
-  function switchModule(next){module=next;$$('.module').forEach(s=>s.classList.toggle('active',s.id===next+'Module'));$$('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.module===next));}
-  $$('.tabs button').forEach(b=>b.onclick=()=>switchModule(b.dataset.module));
-  $$('.language button').forEach(b=>b.onclick=()=>{lang=b.dataset.lang;localStorage.setItem('mathLabLanguage',lang==='both'?'bi':lang);renderLanguage()});
+  function switchModule(next){module=next;$$('.module').forEach(s=>s.classList.toggle('active',s.id===next+'Module'));$$('[data-module]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.module===next));}
+  $$('[data-module]').forEach(b=>b.onclick=()=>switchModule(b.dataset.module));
+  $('#inequality-shell').addEventListener('click', event => {
+    const button = event.target.closest('button[data-lang]');
+    if (!button || button.dataset.lang === lang) return;
+    lang = button.dataset.lang;
+    shell.save(lang);
+    renderLanguage();
+  });
 
   function scaleX(v,min=-12,max=12){return 70+(v-min)/(max-min)*760}
   function baseLine(y,min=-12,max=12){const span=max-min,labelStep=span<=24?2:span<=50?5:10;let s=`<line x1="70" y1="${y}" x2="830" y2="${y}" stroke="#55667f" stroke-width="5"/><path d="M830 ${y}l-15 -9v18z" fill="#55667f"/>`;for(let i=min;i<=max;i++){const x=scaleX(i,min,max),major=i%labelStep===0;s+=`<line x1="${x}" y1="${y-(major?10:6)}" x2="${x}" y2="${y+(major?10:6)}" stroke="#75849a" stroke-width="${major?2.5:1.5}"/>`;if(major)s+=`<text x="${x}" y="${y+38}" text-anchor="middle" fill="#4f6078" font-size="19" font-weight="700">${i}</text>`}return s}
@@ -159,13 +190,38 @@
     }else if(practice.level==='medium'){
       if(Math.random()<.55){const c=-rnd(2,6),target=rnd(-6,6),r=pick(['<','≤','>','≥']),after=inverseRel(r);q={prompt:`${sign(c)}x ${r} ${sign(c*target)}`,answer:relText(after,target),kind:pair('負數係數','Negative coefficient'),explain:pair(`兩邊同除以 ${sign(c)}，所以不等號反轉。`,`Divide by ${sign(c)}, so reverse the inequality sign.`)}}else{let a=rnd(1,5),c=a+rnd(1,4),target=rnd(-5,6),b=rnd(-5,7),d=(a-c)*target+b,r=pick(['<','≤','>','≥']),after=inverseRel(r);q={prompt:`${a}x ${b>=0?'+ '+b:'− '+Math.abs(b)} ${r} ${c}x ${d>=0?'+ '+d:'− '+Math.abs(d)}`,answer:relText(after,target),kind:pair('未知數在兩邊','x on both sides'),explain:pair('收集 x 項後得到負係數，最後一步要反轉。','Collecting x terms gives a negative coefficient, so the final step reverses the sign.')}}
     }else{
-      const type=rnd(0,2),target=rnd(-5,6),r=pick(['<','≤','>','≥']);if(type===0){const m=rnd(2,5),p=rnd(1,4),constant=m*(target-p);q={prompt:`−${m}(${p} − x) ${r} ${constant}`,answer:relText(r,target),kind:pair('展開括號','Expand brackets'),explain:pair('先把負數乘入括號每一項，再解所得不等式。','Distribute the negative factor to every term before solving.')}}else if(type===1){const d=rnd(2,5),m=rnd(2,5),c=rnd(-4,5),b=-d*c-m*target,after=inverseRel(r);q={prompt:`(${m}x ${b>=0?'+ '+b:'− '+Math.abs(b)})/(−${d}) ${r} ${c}`,answer:relText(after,target),kind:pair('負分母','Negative denominator'),explain:pair(`乘以 −${d} 消去分母時，不等號要反轉。`,`Multiplying by −${d} to clear the denominator reverses the sign.`)}}else{const rel=pick(['>','≥','<','≤']),bound=rnd(-4,7);q={prompt:plain(pair(`解集為 ${relText(rel,bound)}。哪一個是${rel==='>'||rel==='≥'?'最小':'最大'}整數解？`,`The solution set is ${relText(rel,bound)}. Find the ${rel==='>'||rel==='≥'?'least':'greatest'} integer solution.`)),answer:String(rel==='>'?bound+1:rel==='≥'?bound:rel==='<'?bound-1:bound),kind:pair('整數限制','Integer restriction'),explain:pair('先看邊界是否包括，再沿數線方向找第一個整數。','Check whether the endpoint is included, then take the first integer along the ray.'),integer:true,rel,bound}}
+      const type=rnd(0,2),target=rnd(-5,6),r=pick(['<','≤','>','≥']);if(type===0){const m=rnd(2,5),p=rnd(1,4),constant=m*(target-p);q={prompt:`−${m}(${p} − x) ${r} ${constant}`,answer:relText(r,target),kind:pair('展開括號','Expand brackets'),explain:pair('先把負數乘入括號每一項，再解所得不等式。','Distribute the negative factor to every term before solving.')}}else if(type===1){const d=rnd(2,5),m=rnd(2,5),c=rnd(-4,5),b=-d*c-m*target,after=inverseRel(r);q={prompt:`(${m}x ${b>=0?'+ '+b:'− '+Math.abs(b)})/(−${d}) ${r} ${c}`,answer:relText(after,target),kind:pair('負分母','Negative denominator'),explain:pair(`乘以 −${d} 消去分母時，不等號要反轉。`,`Multiplying by −${d} to clear the denominator reverses the sign.`)}}else{const rel=pick(['>','≥','<','≤']),bound=rnd(-4,7);q={prompt:pair(`解集為 ${relText(rel,bound)}。哪一個是${rel==='>'||rel==='≥'?'最小':'最大'}整數解？`,`The solution set is ${relText(rel,bound)}. Find the ${rel==='>'||rel==='≥'?'least':'greatest'} integer solution.`),answer:String(rel==='>'?bound+1:rel==='≥'?bound:rel==='<'?bound-1:bound),kind:pair('整數限制','Integer restriction'),explain:pair('先看邊界是否包括，再沿數線方向找第一個整數。','Check whether the endpoint is included, then take the first integer along the ray.'),integer:true,rel,bound}}
     }
     if(q.integer){q.choices=uniqueChoices(q.answer,[String(Number(q.answer)+1),String(Number(q.answer)-1),String(q.bound)]);return q}
     const m=q.answer.match(/^x ([<>≤≥]) (.+)$/),rr=m[1],n=m[2],boundarySwap=({'<':'≤','≤':'<','>':'≥','≥':'>'})[rr];q.rel=rr;q.bound=Number(n);q.choices=uniqueChoices(q.answer,[`x ${inverseRel(rr)} ${n}`,`x ${boundarySwap} ${n}`,`x ${inverseRel(rr)} ${fmt(-Number(n))}`,`x ${rr} ${fmt(Number(n)+1)}`]);return q
   }
-  function renderChallenge(keep=false){if(!keep||!practice.current){practice.current=generateQuestion();practice.selected=null;practice.answered=false}const q=practice.current;put('#difficultyTag',I[practice.level]);put('#questionKind',q.kind);$('#challengeQuestion').innerHTML=mathHTML(q.prompt);$('#challengeOptions').innerHTML=q.choices.map((c,i)=>`<button class="option" type="button" data-answer="${c}"><span>${String.fromCharCode(65+i)}.</span> ${mathHTML(c)}</button>`).join('');$$('#challengeOptions .option').forEach(b=>b.onclick=()=>{if(practice.answered)return;practice.selected=b.dataset.answer;$$('#challengeOptions .option').forEach(x=>x.classList.toggle('selected',x===b))});$('#challengeFeedback').className='feedback neutral';put('#challengeFeedback',I.chooseAnswer);$('#challengeFigure').innerHTML=q.rel?baseLine(115,-12,12)+ray(q.bound,q.rel,115,-12,12,'#c5cfdd')+`<rect x="68" y="52" width="764" height="126" fill="#f8fafc" fill-opacity=".78"/> <text x="450" y="122" text-anchor="middle" fill="#65758b" font-size="18" font-weight="800">${plain(pair('作答後揭示正確數線','Correct number line appears after checking'))}</text>`:baseLine(115,-12,12);$('#score').textContent=practice.score;$('#streak').textContent=practice.streak}
-  function checkChallenge(){if(!practice.selected||practice.answered)return;practice.answered=true;const q=practice.current,ok=practice.selected===q.answer;$$('#challengeOptions .option').forEach(b=>{if(b.dataset.answer===q.answer)b.classList.add('correct');else if(b.dataset.answer===practice.selected)b.classList.add('wrong')});if(ok){practice.score+=practice.level==='easy'?10:practice.level==='medium'?20:30;practice.streak++;$('#challengeFeedback').className='feedback good';put('#challengeFeedback',pair(`正確。${q.explain.zh}`,`Correct. ${q.explain.en}`))}else{practice.streak=0;$('#challengeFeedback').className='feedback bad';put('#challengeFeedback',pair(`答案是 ${q.answer}。${q.explain.zh}`,`The answer is ${q.answer}. ${q.explain.en}`))}if(q.rel)$('#challengeFigure').innerHTML=baseLine(115,-12,12)+ray(q.bound,q.rel,115,-12,12);$('#score').textContent=practice.score;$('#streak').textContent=practice.streak}
+  function renderChallenge(keep=false){if(!keep||!practice.current){practice.current=generateQuestion();practice.selected=null;practice.answered=false}const q=practice.current;put('#difficultyTag',I[practice.level]);put('#questionKind',q.kind);$('#challengeQuestion').innerHTML=mathHTML(typeof q.prompt === 'string' ? q.prompt : text(q.prompt));$('#challengeOptions').innerHTML=q.choices.map((c,i)=>`<button class="option" type="button" data-answer="${c}"><span>${String.fromCharCode(65+i)}.</span> ${mathHTML(c)}</button>`).join('');$$('#challengeOptions .option').forEach(b=>b.onclick=()=>{if(practice.answered)return;practice.selected=b.dataset.answer;$$('#challengeOptions .option').forEach(x=>x.classList.toggle('selected',x===b))});$('#challengeFeedback').className='feedback neutral';put('#challengeFeedback',I.chooseAnswer);$('#challengeFigure').innerHTML=q.rel?baseLine(115,-12,12)+ray(q.bound,q.rel,115,-12,12,'#c5cfdd')+`<rect x="68" y="52" width="764" height="126" fill="#f8fafc" fill-opacity=".78"/> <text x="450" y="122" text-anchor="middle" fill="#65758b" font-size="18" font-weight="800">${plain(pair('作答後揭示正確數線','Correct number line appears after checking'))}</text>`:baseLine(115,-12,12);$('#score').textContent=practice.score;$('#streak').textContent=practice.streak}
+  function displayChallengeResult() {
+    const q = practice.current;
+    const ok = practice.selected === q.answer;
+    $$('#challengeOptions .option').forEach(button => {
+      button.classList.toggle('correct', button.dataset.answer === q.answer);
+      button.classList.toggle('wrong', !ok && button.dataset.answer === practice.selected);
+    });
+    $('#challengeFeedback').className = 'feedback ' + (ok ? 'good' : 'bad');
+    put('#challengeFeedback', ok
+      ? pair('正確。' + q.explain.zh, 'Correct. ' + q.explain.en)
+      : pair('答案是 ' + q.answer + '。' + q.explain.zh, 'The answer is ' + q.answer + '. ' + q.explain.en));
+    if (q.rel) $('#challengeFigure').innerHTML = baseLine(115,-12,12) + ray(q.bound,q.rel,115,-12,12);
+  }
+  function checkChallenge() {
+    if (!practice.selected || practice.answered) return;
+    practice.answered = true;
+    if (practice.selected === practice.current.answer) {
+      practice.score += {easy:10,medium:20,hard:30}[practice.level];
+      practice.streak++;
+    } else {
+      practice.streak = 0;
+    }
+    displayChallengeResult();
+    $('#score').textContent = practice.score;
+    $('#streak').textContent = practice.streak;
+  }
   $$('.level-tabs button').forEach(b=>b.onclick=()=>{practice.level=b.dataset.level;$$('.level-tabs button').forEach(x=>x.classList.toggle('active',x===b));renderChallenge()});$('#newQuestion').onclick=()=>renderChallenge();$('#checkAnswer').onclick=checkChallenge;
 
   renderLanguage();switchModule('meaning');
