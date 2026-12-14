@@ -1,0 +1,69 @@
+/* Keep a signed term and its numerator together, including on a phone. */
+#practice .eq71-question {
+  text-align: center;
+  padding-block: 1rem;
+}
+.eq71-question .eq71-line { font-size: var(--lab-math-primary); }
+.eq71-line > span { white-space: nowrap; }
+.eq71-line { color: var(--lab-ink); overflow-wrap: normal; }
+.eq71-option {
+  display: grid;
+  grid-template-columns: 2em minmax(0, 1fr);
+  gap: var(--lab-gap);
+  align-items: center;
+  padding: .35rem .55rem;
+  border-inline-start: 3px solid var(--lab-control-border);
+}
+.eq71-option + .eq71-option { margin-block-start: .4rem; }
+.eq71-option b { text-align: center; }
+#practice [data-equation-compare] { margin-bottom: .45rem; }
+#practice :is([data-equation-compare], .eq71-solution, .eq71-substitution) summary {
+  min-height: var(--lab-touch-target);
+  cursor: pointer;
+  padding-block: .5rem;
+  font-weight: var(--lab-label-weight);
+  color: var(--lab-nav-selected);
+}
+#practice summary:focus-visible {
+  outline: 3px solid var(--lab-focus);
+  outline-offset: 1px;
+}
+.eq71-solution > p { font-weight: var(--lab-label-weight); }
+.eq71-solution ol { padding-inline-start: 1.75rem; margin-block: .5rem; }
+.eq71-solution li::marker { color: var(--lab-muted); font-variant-numeric: tabular-nums; }
+.eq71-solution li > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: center;
+  padding: .28rem .1rem;
+  border-bottom: 1px solid var(--lab-border);
+}
+.eq71-solution .eq71-why { color: var(--lab-muted); }
+.eq71-solution .eq71-why .math { color: var(--lab-ink); }
+.eq71-solution li:last-child .eq71-line { color: var(--lab-nav-selected); }
+.eq71-check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .2rem 1.3rem;
+  background: var(--lab-workspace);
+  padding: .45rem .65rem;
+  border-radius: var(--lab-control-radius);
+  margin-block: .4rem;
+  border-inline-start: 3px solid var(--lab-accent);
+}
+.eq71-check > div { min-width: 0; max-width: 100%; overflow-x: auto; }
+.eq71-values { display: flex; align-items: center; text-align: center; gap: .45rem; }
+.eq71-values > span { min-width: max-content; }
+.eq71-substitution > div { overflow-x: auto; padding-block: .5rem; }
+.eq71-substitution .math { white-space: nowrap; }
+.eq71-substitution { color: var(--lab-ink); }
+.upper-incorrect .eq71-check { border-color: currentColor; }
+@media (max-width: 760px) {
+  .eq71-solution li > div { grid-template-columns: 1fr; gap: 0; }
+  .eq71-why { font-size: .94rem; }
+  .eq71-option { padding-inline: .25rem; grid-template-columns: 1.15em minmax(0, 1fr); }
+  .eq71-values { gap: 1rem; margin-inline: auto; }
+  .eq71-values .math { display: block; }
+}

@@ -1,6 +1,7 @@
 @import url("design-tokens.css");
 @import url("math.css");
 @import url("chapter-nav.css");
+@import url("classroom.css");
 :root{color-scheme:light;font:400 var(--lab-body)/var(--lab-body-leading) var(--font-ui);color:var(--lab-ink);background:var(--lab-background);letter-spacing:var(--lab-tracking)}
 *{box-sizing:border-box}
 body{margin:0}
@@ -55,3 +56,42 @@ output.wrong,output.bad,.feedback.bad{background:var(--lab-error-bg)}
 }
 
 .levels{margin:10px 0 14px}
+.lab-header .lab-brand{gap:9px;font-size:18px;letter-spacing:-.035em}
+.lab-brand::before{content:"";width:32px;height:32px;background:url("../math-mark.svg") center/contain no-repeat}
+.lab-header .grade-back{display:flex;align-items:center;gap:5px;margin-right:auto;min-height:44px;color:var(--lab-muted);text-decoration:none;font-size:14px;font-weight:600}
+.grade-back::before{content:"";height:20px;width:1px;background:var(--lab-border);margin-inline:10px 12px}
+.grade-back:hover,.lab-brand:hover{color:var(--lab-accent)}
+.lab-actions{display:flex;align-items:center;gap:14px}
+.lab-header .languages{padding:0;border:none;background:transparent}
+.lab-header .languages button[aria-pressed=true]{background:#e1f3ef;color:var(--lab-nav-selected)}
+.lab-actions [data-board=present]{display:flex;gap:8px;align-items:center;justify-content:center;background:var(--lab-primary);color:white;font-size:15px;line-height:1.2;border:none;padding:8px 16px}
+.lab-actions [data-board=present]::before{content:"";display:block;width:19px;height:19px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M2 4h20M4 4v12h16V4M12 16v5M8 21h8'/%3E%3C/svg%3E")}
+.lab-actions [data-board=present]:hover{background:var(--lab-nav-selected)}
+.lab-actions [data-board=present][hidden]{display:none}
+.lab-body>.lab-title{font-size:clamp(22px,2.2vw,29px);letter-spacing:-.022em;margin:16px 0}
+.lab-body>.module-tabs,.lab-body>.upper-lab-toolbar>.module-tabs{max-width:100%;width:max-content;flex:none;flex-wrap:nowrap;overflow:auto;scrollbar-width:thin;gap:3px;padding:3px;margin:0 0 10px}
+.lab-body>.upper-lab-toolbar{margin:0}
+.lab-body>.module-tabs button,.lab-body>.upper-lab-toolbar>.module-tabs button{flex:none;max-width:none;white-space:nowrap;font-size:.94rem;padding:8px 15px}
+.module-tabs>button:focus-visible{outline-offset:-3px}
+@media(min-width:900px){
+  body:not(.board-presenting) .lab-body:has(> .module-tabs > [data-foundation="explore"])>.lab-title{float:left;max-width:calc(100% - 370px)}
+  body:not(.board-presenting) .lab-body>.module-tabs:has(> [data-foundation="explore"]){margin:8px 0 8px auto}
+  #foundation-lessons,#foundation-practice{clear:both}
+}
+body.board-presenting .lab-body>.module-tabs:has(> [data-foundation="explore"]){display:none}
+@media(max-width:900px){
+  .lab-header .lab-brand span{display:none}
+  .lab-body>.lab-title{margin:11px 0}
+}
+@media(max-width:590px){
+  .lab-header{padding:5px 10px;gap:4px}
+  .grade-back::before,.lab-header .grade-back span{display:none}
+  .lab-header .grade-back{justify-content:center;min-width:32px}
+  .lab-header .lab-brand{min-width:34px}
+  .lab-actions{gap:4px}
+  .lab-header .languages button{padding:4px;font-size:14px}
+  .lab-actions [data-board=present]{padding:6px 9px;font-size:14px;max-width:105px}
+  .lab-actions [data-board=present]::before{display:none}
+  .lab-body>.module-tabs button,.lab-body>.upper-lab-toolbar>.module-tabs button{font-size:.9rem;padding-inline:11px}
+}
+@media(max-width:360px){.lab-header .grade-back{display:none}}

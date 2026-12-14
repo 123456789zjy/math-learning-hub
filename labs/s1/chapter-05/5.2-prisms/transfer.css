@@ -1,0 +1,44 @@
+/* Independent tasks keep their own camera and wait for one submission. */
+.pt-practice{min-width:0}
+.pt-practice .pt-menu{margin-top:0}
+.pt-menu [data-pt-score]{font-variant-numeric:tabular-nums;color:var(--lab-muted);margin-left:auto}
+.pt-work{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(300px,1fr);gap:var(--lab-section-gap);align-items:center}
+.pt-work>*{min-width:0}
+.pt-trio{grid-template-columns:minmax(0,1fr)}
+.pt-trio .pt-stage{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pt-trio .pt-task{display:flex;gap:var(--lab-gap);flex-wrap:wrap;justify-content:center}
+.pt-stage{display:grid;gap:var(--lab-gap);background:var(--lab-workspace);border:1px solid var(--lab-border);border-radius:12px}
+.pt-practice svg[data-pt-solid]{display:block;width:100%;height:auto;max-height:clamp(270px,45vh,430px);cursor:grab;touch-action:none;border-radius:12px;user-select:none}
+.pt-practice svg[data-pt-solid]:active{cursor:grabbing}
+.pt-practice svg[data-pt-solid]:focus-visible{outline:3px solid var(--lab-focus);outline-offset:-4px}
+.pt-practice svg.pt-chosen{background:#e6f5ef;outline:3px solid var(--lab-accent);outline-offset:-4px}
+.pt-practice svg text{font:700 21px var(--font-ui);pointer-events:none;paint-order:stroke;stroke:white;stroke-width:2px}
+.pt-practice [data-segment],.pt-practice .pt-stage:has(text) [data-face]{cursor:pointer}
+.pt-practice button{min-width:var(--lab-touch-target)}
+.pt-practice .pt-rotate{justify-content:center;margin-bottom:0}
+.pt-task .pt-response button:disabled{opacity:1}
+.pt-task .pt-response button[aria-pressed=true]{outline:2px solid var(--lab-accent);outline-offset:1px}
+.pt-task .pt-response label{flex-direction:row;align-items:center}
+.pt-task [data-assess-answer]{width:6rem}
+.pt-task .pt-submit{margin-top:18px}
+.pt-trio .pt-submit{margin-top:var(--lab-gap)}
+.pt-facts{line-height:1.65;margin-bottom:1rem}
+.pt-comparison{display:flex;align-items:center;justify-content:center;gap:var(--lab-section-gap);margin:.5rem auto;text-align:center}
+.pt-comparison svg{display:block;width:100%;max-width:126px;height:auto}
+@media (max-width:760px){
+  .pt-work{grid-template-columns:minmax(0,1fr);gap:.7rem}
+  .pt-stage{gap:3px}
+  .pt-menu [data-pt-score]{margin-left:0}
+  .pt-trio .pt-stage{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pt-trio [data-pt-solid]:last-child{grid-column:1/-1;justify-self:center;width:50%}
+  .pt-practice svg[data-pt-solid]{max-height:300px}
+  .pt-practice .pt-rotate,.pt-practice .pt-menu{gap:5px}
+  .pt-practice button,.pt-practice select{padding:7px 9px}
+  .pt-trio svg text{font-size:27px}
+  .pt-task .pt-submit{margin-top:var(--lab-gap)}
+  .pt-task .pt-facts{margin-bottom:.5rem}
+}
+.pt-evidence{display:flex;align-items:center;gap:var(--lab-gap)}
+.pt-evidence .pt-plan{width:32%;max-width:118px;flex:none;height:auto}
+
+.pt-practice select {height:44px}

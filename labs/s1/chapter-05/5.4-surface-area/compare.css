@@ -1,0 +1,56 @@
+.pack54 {container-type:inline-size}
+.pack54 .pack-question {font-size:clamp(18px,1.65vw,22px);font-weight:700;line-height:1.36;margin:0 0 10px;text-wrap:pretty}
+.pack54 .pack-layout {display:grid;grid-template-columns:minmax(0,1fr) clamp(312px,34vw,412px);gap:10px 18px;align-items:start}
+.pack54 .pack-stage,.pack54 .pack-tools,.pack54 .pack-tools>* {min-width:0}
+.pack54 .pack-tools {display:grid;gap:10px}
+.pack54 button {padding:6px 10px;overflow-wrap:anywhere}
+.pack54 button[aria-pressed=true] {background:var(--lab-nav-selected);border-color:var(--lab-nav-selected)}
+.pack54 .pack-hint,.pack54 .pack-legend {font-size:.94rem;color:var(--lab-muted);line-height:1.45}
+.pack54 .pack-error {color:var(--lab-error)}
+.pack54 .pack-row,.pack54 .pack-reveal,.pack54 .pack-cameras {display:flex;flex-wrap:wrap;gap:6px}
+.pack54 .pack-input {display:grid;grid-template-columns:auto minmax(52px,1fr) 4rem;gap:8px;align-items:center}
+.pack54 .pack-input input {width:100%;margin:0}
+.pack54 .pack-input input[type=number] {padding-inline:7px;font-variant-numeric:tabular-nums}
+.pack54 .pack-input label {max-width:11rem}
+.pack54 .pack-solids {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pack54 .pack-solids {border:1px solid #dae6ee;border-radius:14px;background:radial-gradient(circle at center,#d6e3ee .85px,transparent 1px) center/22px 22px,var(--lab-workspace);padding:6px 0}
+.pack54 .pack-solids>div+div {border-left:1px solid #dae6ee}
+.pack54 .pack-title {display:flex;gap:6px;justify-content:space-between;align-items:center;padding:0 9px}
+.pack54 .pack-title strong {padding-left:5px;font-size:1.1rem}
+.pack54 .pack-size {font:400 18px/1.4 var(--font-math);text-align:center;background:var(--lab-workspace);padding:3px}
+.pack54 svg {display:block;width:100%;user-select:none;-webkit-user-select:none}
+.pack54 svg:focus-visible {outline:3px solid var(--lab-focus);outline-offset:-3px}
+.pack54 [data-solid] {height:clamp(220px,min(35vh,32cqw),350px);cursor:grab;touch-action:none}
+.pack54:has(.pack-strips:not([hidden])) [data-solid] {height:clamp(170px,min(26vh,24cqw),250px)}
+.pack54 [data-solid]:active {cursor:grabbing}
+.pack54 [data-face]:not([data-face="0"],[data-face="1"]),.pack54 [data-panel-index] {cursor:pointer}
+.pack54 .pack-strips {margin-top:5px}
+.pack54 .pack-strips .pack-legend {text-align:center}
+.pack54 .pack-results {display:block;line-height:1.45;overflow-wrap:anywhere}
+.pack54 .pack-totals {display:grid;gap:5px}
+.pack54 .pack-totals>div {border-radius:10px;background:var(--lab-workspace);padding:5px 8px}
+.pack54 .pack-totals .math {display:inline;font-size:clamp(18px,2cqw,23px);margin-left:6px;line-height:1.4}
+.pack54 .pack-quantities {display:flex;flex-wrap:wrap;gap:1px 10px;font:400 17px/1.5 var(--font-math);color:#354c64}
+.pack54 .pack-size span,.pack54 .pack-quantities span {white-space:nowrap}
+.pack54 .pack-rule {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.pack54 .pack-rule .math {font-size:20px}
+.pack54 .pack-difference {display:flex;gap:6px 16px;align-items:center;flex-wrap:wrap;font-size:16px;margin-top:5px}
+.pack54 .pack-difference b {white-space:nowrap}
+@container (max-width:800px) {
+  .pack54 .pack-layout {grid-template-columns:minmax(0,1fr)}
+  .pack54 .pack-tools {grid-template-columns:repeat(2,minmax(0,1fr));align-items:center}
+  .pack54 .pack-row,.pack54 .pack-cameras,.pack54 .pack-error,.pack54 .pack-results {grid-column:1/-1}
+  .pack54 .pack-totals {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pack54 .pack-input label {max-width:8rem}
+}
+@container (max-width:580px) {
+  .pack54 .pack-tools,.pack54 .pack-totals {grid-template-columns:minmax(0,1fr)}
+  .pack54 .pack-title {padding:0 3px;gap:4px}
+  .pack54 .pack-title strong {font-size:1rem;line-height:1.25}
+  .pack54 .pack-title button {padding:4px 6px;font-size:.95rem}
+  .pack54 [data-solid] {height:clamp(160px,53cqw,220px)}
+  .pack54 .pack-size {font-size:16px}
+  .pack54 .pack-input label {max-width:40cqw}
+  .pack54 .pack-input input {max-width:100%}
+  .pack54 .pack-difference {gap:4px 10px}
+}

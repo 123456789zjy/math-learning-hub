@@ -18,3 +18,24 @@ test('every transferred card changes the score by its actual value and direction
     }
   }
 });
+
+const {trial,negativePower}=require('../labs/s1/chapter-02/2.3-directed-multiply-divide/app.js');
+test('trial products hit the target without rounding, independently of uniqueness',()=>{
+  for(let a=-6;a<=6;a++)for(let n=-36;n<=36;n++)for(let b=1;b<=6;b++){
+    const predicted=(a*n)/b;
+    for(const d of [-36,-5,0,5,36,Math.trunc(predicted)]){
+      if(Math.abs(d)>36)continue;
+      const result=trial(a,n,b,d);
+      assert.equal(result.unique,a!==0);
+      assert.equal(result.hit,d===predicted);
+      assert.equal(result.n/result.den,predicted);
+    }
+  }
+});
+test('a sign belongs either to every factor or to the power as a whole',()=>{
+  for(let a=1;a<=6;a++)for(let e=1;e<=5;e++)for(const inside of [true,false]){
+    let acc=inside?1:-1;
+    for(let j=0;j<e;j++)acc*=inside?-a:a;
+    assert.equal(negativePower(a,e,inside),acc);
+  }
+});

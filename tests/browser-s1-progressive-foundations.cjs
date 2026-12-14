@@ -15,31 +15,34 @@ async function run(){
     for(const [width,height,mobile] of [[390,844,true],[768,1024,true],[1024,768,true],[1440,1000,false]]){
       await w.size(width,height,mobile);
       await nav(1,'1.1-divisibility'); await english();
-      await lacks('.foundation-model','Digit sum');
-      await F('reveal'); await has('.foundation-model','Last three digits');
-      await lacks('.foundation-model','Not divisible');
-      await F('reveal');
-      await q("!!document.querySelector('.foundation-model .info:nth-last-of-type(2)')");
-      await F('conceal'); await lacks('.foundation-model','Digit sum');
-      await F('digit:3'); await F('slot:0');
+      await lacks('.proof','100 =');
+      await F('reveal'); await has('.proof','100 = 12 × 8 + 4');
+      await lacks('.proof','3216 =');
+      await F('verdict'); await has('.proof','3216 = 402 × 8');
+      await F('conceal'); await lacks('.proof','3216 =');
+      await F('digit:1'); await F('slot:1');
       await F('reveal'); await F('undo');
-      await has('.foundation-model','Last three digits');
-      await F('redo'); await has('.foundation-model','3248');
-      await F('reset'); await lacks('.foundation-model','Digit sum');
+      await has('.proof','3200 = 400 × 8');
+      await F('redo'); await has('.proof','3100 = 387 × 8 + 4');
+      await F('reset'); await lacks('.proof','100 =');
 
       await nav(1,'1.2-prime-factorization');
+      await F('powers'); await F('more');
       await lacks('#power','81');
       await w.click('#power-reveal'); await lacks('#power','81');
       await w.click('#power-reveal'); await has('#power','81');
-      await lacks('#factors','Factors');
-      await w.click('#factor-reveal'); await has('#factors','Factors');
+      await F('factors');
       await lacks('.foundation-model','Composite');
-      await q("!document.querySelector('.foundation-model [data-model^=split]') && !document.querySelector('#splits button')");
-      await w.click('#tree button'); await q("!!document.querySelector('#splits button')");
-      await F('leaf:0'); await q("!!document.querySelector('.foundation-model [data-model^=split]')");
-      await F('split:2'); await q("!document.querySelector('.foundation-model [data-model^=split]')");
-      await F('reveal'); await has('.foundation-model','Composite');
-      await F('reveal'); await has('.foundation-model','Leaves still to split');
+      await q("!document.querySelector('#factors, [data-model^=split]')");
+      await F('leaf:0');
+      await w.click('#factor-reveal'); await has('#factors','Factors of 36');
+      await has('#factors','Composite');
+      await q("!!document.querySelector('.foundation-model [data-model^=split]')");
+      await F('split:2');
+      await q("!document.querySelector('#result')");
+      await F('result'); await has('#result','Leaves still to split');
+      await has('#result','18');
+      await F('reveal'); await q("!document.querySelector('#factors')");
 
       await nav(1,'1.3-hcf-lcm');
       await lacks('.foundation-model','L.C.M. = 72');
@@ -89,8 +92,12 @@ async function run(){
       await w.click('#show-ruler-total'); await has('#total','3(x + 5)');
       await w.input('#count','4'); await has('#total','4(x + 5)');
       await w.click('#show-ruler-total'); await q("!document.querySelector('#total').textContent");
-      await lacks('.foundation-model','⇒');
-      await F('reveal'); await has('.foundation-model','⇒');
+      await F('price');
+      await lacks('.foundation-model','2 × x = 2x');
+      await lacks('.foundation-model','2 × 3 = 6');
+      await F('reveal'); await has('.foundation-model','2 × x = 2x');
+      await has('.foundation-model','2 × 3 = 6');
+      await F('reveal'); await lacks('.foundation-model','2 × 3 = 6');
 
       await nav(3,'3.2-formulas');
       await q("!document.querySelector('.foundation-model .info')");
@@ -102,13 +109,12 @@ async function run(){
       await nav(3,'3.3-sequences');
       await q("!document.querySelector('.foundation-model .fresh')");
       await lacks('.foundation-model','Term value');
-      await lacks('#rule','aₙ');
-      await w.click('#reveal'); await q("!!document.querySelector('#dots .added')");
-      await lacks('#rule','aₙ');
-      await w.click('#reveal'); await has('#rule','aₙ');
-      await F('reveal'); await q("document.querySelectorAll('.foundation-model .fresh').length===4");
+      await q("!document.querySelector('#rule sub')");
+      await F('reveal'); await q("document.querySelectorAll('#dots .fresh').length===4");
       await lacks('.foundation-model','Term value');
+      await q("!document.querySelector('#rule sub')");
       await F('reveal'); await has('.foundation-model','Term value');
+      await q("!!document.querySelector('#rule sub')");
       await w.click('[data-foundation="lang:bi"]');
       await has('.foundation-model','Term value');
       await F('reset'); await q("!document.querySelector('.foundation-model .fresh')");
@@ -127,9 +133,13 @@ async function run(){
       await q("document.querySelector('.foundation-model select[data-parameter=qty]').selectedOptions[0].textContent==='$19'");
       await w.input('.foundation-model [data-parameter=qty]','9');
       await q("document.querySelector('.foundation-model select[data-parameter=qty]').selectedOptions[0].textContent==='$23'");
-      await q("!document.querySelector('.foundation-model [data-model=equation-zone]')");
+      await q("document.querySelectorAll('.foundation-model [data-model^=\"eqslot:\"]').length===4");
+      await lacks('.foundation-model','23 − 5 = 2x');
       await F('reveal'); await q("document.querySelectorAll('.foundation-model ol > li').length===2");
+      await has('.foundation-model ol','23 − 5 = 2x');
+      await lacks('.foundation-model ol','2 × 9');
       await F('reveal'); await q("document.querySelectorAll('.foundation-model ol > li').length===4");
+      await has('.foundation-model ol','2 × 9');
       await F('conceal'); await q("!document.querySelector('.foundation-model ol')");
 
       await nav(6,'6.1-polynomials');
@@ -176,6 +186,8 @@ async function run(){
 
       await nav(7,'7.1-solving-more-complicated-linear-equations');
       await lacks('#lab-model','⇒');
+      await has('.upper-equation','7');
+      await w.input('[data-lab-control=form]','3');
       await reveal('equation-solution'); await has('#lab-model','⇒');
       await w.action('language','bi'); await has('#lab-model','⇒');
       await w.action('fresh'); await lacks('#lab-model','⇒');

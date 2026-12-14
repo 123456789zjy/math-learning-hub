@@ -12,21 +12,35 @@
   const atom = (n, variable = false, den = 1) => ({coefficient: frac(n, den), variable});
   const group = (n, terms, den = 1) => ({coefficient: frac(n, den), terms});
   const v = M.variable('x');
-  function termMarkup(term, index = 0) {
+  // The same tree is used by the cards, history, verification and practice.
+  function formatTerm(term, index, variable, substituting) {
     const [n, d] = term.coefficient;
+    if (!n) return index ? '+0' : '0';
     const magnitude = n < 0n ? -n : n;
     const sign = n < 0n ? '−' : index ? '+' : '';
+    const prefix = magnitude === 1n ? '' : String(magnitude);
+    let top;
     if (term.terms) {
-      const inside = sideMarkup(term.terms);
-      return sign + (d === 1n ? (magnitude === 1n ? '' : String(magnitude)) + '(' + inside + ')' :
-        M.fraction((magnitude === 1n ? '' : magnitude + '(') + inside + (magnitude === 1n ? '' : ')'), String(d)));
+      const inside = formatSide(term.terms, variable, substituting);
+      const [left, right] = term.terms.some(t => t.terms) ? ['[', ']'] : ['(', ')'];
+      top = !prefix && d !== 1n ? inside : prefix + left + inside + right;
+    } else if (term.variable) {
+      top = prefix + (prefix && substituting ? ' × ' : '') + variable;
+    } else {
+      top = String(magnitude);
     }
-    if (!term.variable) return sign + number([magnitude, d]);
-    if (d === 1n) return sign + (magnitude === 1n ? '' : String(magnitude)) + v;
-    return sign + M.fraction((magnitude === 1n ? '' : String(magnitude)) + v, String(d));
+    return sign + (d === 1n ? top : M.fraction(top, String(d)));
   }
-  const sideMarkup = terms => terms.length ? terms.map(termMarkup).join(' ') : '0';
-  const equation = sides => sideMarkup(sides[0]) + ' = ' + sideMarkup(sides[1]);
+  function formatSide(terms, variable, substituting) {
+    return terms.map((term, i) => formatTerm(term, i, variable, substituting)).join(' ') || '0';
+  }
+  const termMarkup = (term, index = 0, letter = 'x') => formatTerm(term, index, M.variable(letter), false);
+  const sideMarkup = (terms, letter = 'x') => formatSide(terms, M.variable(letter), false);
+  const equation = (sides, letter = 'x') => sides.map(terms => sideMarkup(terms, letter)).join(' = ');
+  function substitution(terms, value) {
+    const literal = value[0] < 0n || value[1] !== 1n ? '(' + number(value) + ')' : number(value);
+    return formatSide(terms, literal, true);
+  }
   const multiply = (term, multiplier) => ({...term, coefficient: calc('×', term.coefficient, multiplier)});
   function affine(terms) {
     const parts = [frac(0), frac(0)];
@@ -68,116 +82,244 @@
     [[atom(7, true), atom(-2, true), atom(3)], [atom(3, true), atom(11)]],
     [[group(-2, [atom(1, true), atom(-4)]), atom(3, true)], [atom(15)]],
     [[group(1, [atom(1, true), atom(3)], 2), atom(1)], [atom(2, true, 3), atom(4)]],
-    [[group(-1, [atom(1, true), atom(-3)], 2), atom(2)], [group(1, [atom(1, true), atom(1)], 3), atom(1)]]
+    [[group(-1, [atom(1, true), atom(-3)], 2), atom(2)], [group(1, [atom(1, true), atom(1)], 3), atom(1)]],
+    [[group(3, [atom(1, true), group(-2, [atom(1, true), atom(-3)])])], [atom(-6)]],
+    [[atom(7, true), atom(-7, true)], [atom(3, true), atom(12)]],
+    [[atom(5, true), atom(1)], [atom(3, true), atom(2)]],
+    [[group(-1, [atom(1, true), atom(-4)]), atom(3, true)], [atom(15)]],
+    [[group(2, [atom(1, true), atom(1)])], [group(-1, [atom(1, true), atom(-8)])]],
+    [[group(3, [atom(1, true), group(-2, [atom(1, true), atom(3)])])], [atom(-6)]],
+    [[group(1, [atom(1, true), atom(1)], 4), group(-1, [atom(2, true), atom(-3)], 3)],
+      [group(1, [atom(1, true), atom(-1)], 6)]],
+    [[group(1, [atom(2, true), atom(-3)], 5)], [atom(1, true)]],
+    [[group(1, [atom(1, true), atom(1)], 4), group(-1, [atom(2, true), atom(-3)], 4)],
+      [group(1, [atom(1, true), atom(-1)], 2)]]
   ];
-  examples.push([[group(3, [atom(1,true), group(-2,[atom(1,true),atom(-3)])])], [atom(-6)]]);
   const notation = [
-    ['同類項', 'Like terms'], ['括號', 'Brackets'], ['分數', 'Fractions'], ['混合', 'Mixed'], ['雙重括號', 'Nested brackets']
+    ['同類項', 'Like terms'], ['括號', 'Brackets'], ['分數', 'Fractions'], ['混合', 'Mixed'], ['雙重括號', 'Nested brackets'],
+    ['相反項', 'Opposite terms'], ['兩邊都有 p', 'p on both sides'], ['括號前的負號', 'Minus before brackets'],
+    ['兩邊都有括號', 'Brackets on both sides'], ['內層改加號', 'Plus inside'],
+    ['三個分母', 'Three denominators'], ['一個分母', 'One denominator'], ['減去一組', 'Subtract a group']
   ];
-  function start(which = 3, sides = examples[which]) {
-    return {which, sides, history: [], selected: '', multiplier: 6, operation: null};
-  }
-  function update(state, sides, operation) {
-    return {...state, sides, operation, selected: '',
-      history: [...state.history, {sides: state.sides, operation}]};
-  }
-  const actionNotes = {
-    move: ['等式兩邊同時減去該項。', 'Subtract this term from both sides.'],
-    combine: ['同類項的係數相加。', 'Add the coefficients of like terms.'],
-    distribute: ['括號外的係數乘到每一項。', 'Multiply every term inside the brackets by the outer coefficient.'],
-    multiply: ['等式兩邊的每一項都乘以同一個非零數。', 'Multiply every term on both sides by the same nonzero number.'],
-    divide: ['等式兩邊的每一項都除以同一個非零數。', 'Divide every term on both sides by the same nonzero number.']
-  };
-  function transfer(state, from, to) {
-    if (!from || !to || from === to) return state;
-    const [side, position, part] = from.split(':').map(Number);
-    const [other, destination, innerIndex] = to.split(':').map(Number);
-    const term = state.sides[side]?.[position];
-    if (!term || ![0, 1].includes(other)) return state;
-    const sides = state.sides.map(side => [...side]);
-    if (Number.isInteger(part)) {
-      if (!term.terms || other !== side || destination !== position) return state;
-      if (Number.isInteger(innerIndex)) {
-        if (!term.terms[innerIndex] || term.terms.length < 2) return state;
-        const moved = multiply(term.terms[innerIndex], term.coefficient);
-        const remaining = term.terms.filter((_, index) => index !== innerIndex);
-        sides[side].splice(position, 1, moved, {...term, terms: remaining});
-      } else {
-        sides[side].splice(position, 1, ...nonzero(term.terms.map(inner => multiply(inner, term.coefficient))));
-      }
-      return update(state, sides, 'distribute');
+  // Keep the structural contrast in a new example. The coefficients of x on
+  // the two sides differ by construction, including the cancellation case.
+  function newSides(which, random = Math.random) {
+    const a = integer(random, 2, 6), b = integer(random, 1, 6);
+    const c = integer(random, 1, 8), d = integer(random, 2, 4);
+    const pair = (factor, coeff, constant, den) => group(factor, [atom(coeff, true), atom(constant)], den);
+    switch (which) {
+      case 0: return [[atom(a + 3, true), atom(-2, true), atom(b)], [atom(a - 1, true), atom(c + 2)]];
+      case 1: return [[pair(-a, 1, -b), atom(a + 1, true)], [atom(2 * c + 1)]];
+      case 2: return [[pair(1, 1, b, d), atom(a)], [atom(d, true, d + 1), atom(c)]];
+      case 3: return [[pair(-1, 1, -a, d), atom(b)], [pair(1, 1, c, d + 1), atom(d)]];
+      case 4:
+      case 9: return [[group(a, [atom(1, true), pair(-d, 1, which === 4 ? -b : b)])], [atom(-c)]];
+      case 5: return [[atom(a, true), atom(-a, true)], [atom(d, true), atom(c)]];
+      case 6: return [[atom(a + 2, true), atom(b)], [atom(a, true), atom(b + d * 2 - 1)]];
+      case 7: return [[pair(-1, 1, -b), atom(a, true)], [atom(c)]];
+      case 8: return [[pair(a, 1, b)], [pair(-d, 1, -c)]];
+      case 10: return [[pair(1, 1, b, 4), pair(-1, a, -c, 3)], [pair(1, 1, -d, 6)]];
+      case 11: return [[pair(1, a, -b, a + 1)], [atom(c, true)]];
+      case 12: return [[pair(1, 1, b, 2 * d), pair(-1, a, -c, 2 * d)], [pair(1, 1, -b, d)]];
     }
-    if (side !== other) {
-      sides[side].splice(position, 1);
-      sides[other].push(multiply(term, frac(-1)));
-      return update(state, sides, 'move');
-    }
-    const target = sides[side][destination];
-    if (!target || term.terms || target.terms || term.variable !== target.variable) return state;
-    sides[side][destination] = {...target, coefficient: calc('+', target.coefficient, term.coefficient)};
-    sides[side].splice(position, 1);
-    sides[side] = nonzero(sides[side]);
-    return update(state, sides, 'combine');
   }
 
+  function start(which = 3, sides = examples[which]) {
+    return {which, original: sides, sides, letter: which === 6 ? 'p' : 'x', history: [],
+      selected: '', multiplier: '', trial: '', operation: null, detail: null, error: null, errorInfo: null};
+  }
+  const sameTerms = (a, b) => a.length === b.length && a.every((term, i) =>
+    same(term.coefficient, b[i].coefficient) && term.variable === b[i].variable &&
+    (!term.terms || (b[i].terms && sameTerms(term.terms, b[i].terms))));
+  const reset = s => start(s.which, s.original);
+  const errors = {
+    unlike: ['常數和含未知數的項不可合併。試代入兩個不同的數，比較結果。', 'A constant and a variable term are unlike. Compare them at two different values.'],
+    level: ['這個因數只可直接乘它所管的那一層。把內括號連同它的因數當作一項。', 'Use the factor on its own level. Treat the inner bracket and its factor as one term.'],
+    inner: ['括號內的一項仍受外面的因數影響。先分配，或移動整組。', 'The outer factor still applies to that term. Distribute first or move the whole group.'],
+    scope: ['先拆括號，或把整組連同符號移到另一邊。', 'Expand the bracket or move the entire group with its sign to the other side.'],
+    side: ['在同一邊可把一項拖到它的同類項上。', 'On the same side, drop a term onto a like term.'],
+    zeroMultiply: ['兩邊同乘 0 會得到 0 = 0，任何數都符合，原來的限制就消失了。', 'Multiplying by zero gives 0 = 0. Every value would satisfy it.'],
+    zeroDivide: ['除以 0 沒有定義。', 'Division by zero is undefined.'],
+    integer: ['請填一個整數，例如 2 或 −3。', 'Enter an integer such as 2 or −3.'],
+    unit: ['乘或除以 1，兩邊的式子不變。', 'Multiplying or dividing by 1 leaves both sides unchanged.'],
+    clear: ['目前各項已沒有分母需要消去。', 'There are no denominators left to clear.'],
+    denominator: ['分母可填 1 至 12 的整數，括號內的項請用整數。', 'Use a denominator from 1 to 12 and integers inside brackets.'],
+    range: ['係數請用 −9 至 9 的整數，常數請用 −24 至 24 的整數。', 'Choose integer coefficients from −9 to 9 and integer constants from −24 to 24.'],
+    unique: ['這樣改會令兩邊的未知項互相抵消。請保留一個唯一解。', 'The variable terms would cancel across the two sides. Keep a unique solution.'],
+    large: ['數值過大，請用較小的整數或先約分。', 'These numbers are too large. Try a smaller integer or simplify first.']
+  };
+  const clean = s => ({...s, selected: '', error: null, errorInfo: null});
+  const reject = (s, error, errorInfo = null) => ({...clean(s), error, errorInfo});
+  function update(s, sides, operation, detail) {
+    // Stop a sequence of very large multipliers from growing the display
+    // without limit. Calculations and substitution always remain exact.
+    if (sides.flat().some(t => t.coefficient.some(n => String(n < 0n ? -n : n).length > 12))) return reject(s, 'large');
+    return {...clean(s), sides, operation, detail,
+      history: [...s.history, {sides: s.sides, operation, detail}]};
+  }
+
+  // A whole group, its factor and its first element have distinct keys.
+  // 0:2 denotes the third left term, 0:2:0 its factor and 0:2:i0 its first child.
+  function address(key) {
+    if (typeof key !== 'string' || !/^[01]:(?:0|[1-9]\d*)(?::i(?:0|[1-9]\d*))*(?::0)?$/.test(key)) return null;
+    const [side, index, ...parts] = key.split(':');
+    const factor = parts.at(-1) === '0';
+    if (factor) parts.pop();
+    const path = [Number(index), ...parts.map(part => Number(part.slice(1)))];
+    return {side: Number(side), path, factor, index: path.at(-1), parent: path.slice(0, -1)};
+  }
+  function child(terms, path) {
+    return path.reduce((list, index) => list?.[index]?.terms, terms);
+  }
+  function at(sides, key) {
+    const p = address(key);
+    if (!p) return null;
+    const term = child(sides[p.side], p.parent)?.[p.index];
+    return p.factor && !term?.terms ? null : term || null;
+  }
+  function replace(terms, path, mutate) {
+    const next = terms.slice();
+    if (path.length) {
+      const [index, ...tail] = path;
+      const group = next[index], inside = replace(group.terms, tail, mutate);
+      if (inside.length) next[index] = {...group, terms: inside};
+      else next.splice(index, 1);
+    } else {
+      mutate(next);
+    }
+    return nonzero(next);
+  }
+
+  function transfer(s, from, to) {
+    if (!from || !to || from === to) return s;
+    const src = address(from), dest = address(to), term = at(s.sides, from);
+    const other = dest?.side ?? (/^[01]:side$/.test(to) ? Number(to[0]) : -1);
+    const target = at(s.sides, to);
+    if (!term || other === -1 || (dest && !target)) return s;
+    const {side, parent, index} = src;
+    const detail = {from, to, side, index, term, other, target};
+    const fail = code => reject(s, code, detail);
+    const sides = s.sides.slice();
+
+    if (src.factor) {
+      const whole = from.slice(0, -2);
+      if (to !== whole && (!dest || dest.factor || side !== other || String(src.path) !== String(dest.parent))) return fail('level');
+      const part = to === whole || term.terms.length === 1 ? null : dest.index;
+      const result = part === null ? term.terms.map(t => multiply(t, term.coefficient)) :
+        [multiply(term.terms[part], term.coefficient)];
+      const remaining = part === null ? [] : term.terms.filter((_, i) => i !== part);
+      if (remaining.length) result.push({...term, terms: remaining});
+      sides[side] = replace(sides[side], parent, list => list.splice(index, 1, ...result));
+      return update(s, sides, 'distribute', {...detail, result, part});
+    }
+
+    if (parent.length && (other !== side || !dest || String(parent) !== String(dest.parent))) return fail('inner');
+    if (other !== side) {
+      if (dest?.factor || dest?.parent.length) return fail('level');
+      const result = multiply(term, frac(-1));
+      sides[side] = sides[side].filter((_, i) => i !== index);
+      sides[other] = [...sides[other], result];
+      return update(s, sides, 'move', {...detail, result});
+    }
+    if (!dest) return fail('side');
+    if (dest.factor || String(parent) !== String(dest.parent)) return fail('level');
+    if (term.terms || target.terms) return fail('scope');
+    if (term.variable !== target.variable) return fail('unlike');
+    const result = {...target, coefficient: calc('+', target.coefficient, term.coefficient)};
+    sides[side] = replace(sides[side], parent, list => {
+      list[dest.index] = result;
+      list.splice(index, 1);
+    });
+    return update(s, sides, 'combine', {...detail, result, part: dest.index});
+  }
+  const canDrop = (s, from, to) => transfer(s, from, to).sides !== s.sides;
+
+  function lcm(sides) {
+    // Every fractional multiplier lives at the top level. Editable inner
+    // coefficients stay integral so clearing cannot count a numerator twice.
+    return sides.flat().reduce((multiple, term) => {
+      const d = term.coefficient[1];
+      return frac(multiple, d)[0] * d;
+    }, 1n);
+  }
+  function omitted(s) {
+    const k = lcm(s.sides);
+    if (k === 1n || !s.sides.flat().some(t => t.coefficient[1] === 1n)) return null;
+    return s.sides.map(terms => terms.map(t => t.coefficient[1] === 1n ? t : multiply(t, frac(k))));
+  }
+  function check(s, raw = s.trial) {
+    const value = Array.isArray(raw) ? raw : N.parse(raw);
+    if (!value) return null;
+    const both = sides => sides.map(terms => evaluate(terms, value));
+    return {value, original: both(s.original), current: both(s.sides)};
+  }
+  const integerInput = raw => {
+    const text = String(raw).trim().replace(/^−/, '-');
+    return text.length <= 14 && /^[+-]?\d+$/.test(text) ? BigInt(text) : null;
+  };
+  function scale(s, key) {
+    const operand = key === 'clear' ? lcm(s.sides) : integerInput(s.multiplier);
+    if (operand === null) return reject(s, 'integer');
+    if (!operand) return reject(s, key === 'divide' ? 'zeroDivide' : 'zeroMultiply');
+    if (operand === 1n) return reject(s, key === 'clear' ? 'clear' : 'unit');
+    const factor = key === 'divide' ? frac(1, operand) : frac(operand);
+    const sides = s.sides.map(terms => {
+      const scaled = terms.map(term => multiply(term, factor));
+      // A common outside multiplier has cancelled. Leave the terms inside
+      // available for the teacher to move individually on the next line.
+      if (key === 'divide' && scaled.length === 1 && scaled[0].terms && same(scaled[0].coefficient, frac(1))) {
+        return scaled[0].terms;
+      }
+      return scaled;
+    });
+    return update(s, sides, key === 'divide' ? 'divide' : 'multiply', {factor, operand, all: lcm(sides) === 1n});
+  }
+  function edit(s, value) {
+    const [key, numerator, denominator = '1'] = String(value).split('|');
+    const term = at(s.original, key);
+    if (!term) return s;
+    const {side, parent, index} = address(key);
+    const n = integerInput(numerator), d = integerInput(denominator);
+    const limit = term.variable || term.terms ? 9n : 24n;
+    if (n === null || n < -limit || n > limit) return reject(s, 'range');
+    if (!d || d < 1n || d > 12n || (parent.length && d !== 1n)) return reject(s, 'denominator');
+    const coefficient = frac(n, d);
+    if (same(coefficient, term.coefficient)) return s.error ? clean(s) : s;
+    const sides = s.original.slice();
+    sides[side] = replace(sides[side], parent, list => {
+      list[index] = {...term, coefficient};
+    });
+    if (same(affine(sides[0])[0], affine(sides[1])[0])) return reject(s, 'unique');
+    return start(s.which, sides);
+  }
   function equationAction(s, key, value) {
     switch (key) {
-      case 'form': return start(Number(value));
-      case 'fresh': return start(s.which, makeEquation(Math.random, s.which).sides);
-      case 'picked': return s.selected ? transfer({...s, selected: ''}, s.selected, value) : {...s, selected: value};
+      case 'form': return examples[Number(value)] ? start(Number(value)) : s;
+      case 'fresh': {
+        const sides = newSides(s.which);
+        // Avoid silently resetting the work to the same question. The two
+        // fixed draws always differ for every family, even in seeded tests.
+        const repeated = pair => pair.every((terms, i) => sameTerms(terms, s.original[i]));
+        if (!repeated(sides)) return start(s.which, sides);
+        const alternate = newSides(s.which, () => 0);
+        return start(s.which, repeated(alternate) ? newSides(s.which, () => .9) : alternate);
+      }
+      case 'reset': return reset(s);
+      case 'edit': return edit(s, value);
+      case 'cancel': return clean(s);
+      case 'picked':
+        if (s.selected === value) return clean(s);
+        if (s.selected) return transfer(s, s.selected, value);
+        return at(s.sides, value) ? {...clean(s), selected: value} : s;
       case 'send': return transfer(s, s.selected, value);
-      case 'drop': return transfer(s, ...value.split('|'));
-      case 'multiplier': return {...s, multiplier: Number(value)};
+      case 'drop': return transfer(s, ...String(value).split('|'));
+      case 'trial': return {...s, trial: String(value)};
+      case 'multiplier': return {...clean(s), multiplier: String(value)};
       case 'multiply':
       case 'divide':
-      case 'clear': {
-        if (key !== 'clear' && (!Number.isInteger(s.multiplier) || !s.multiplier || s.multiplier === 1)) return s;
-        const operand = key === 'clear' ? s.sides.flat().reduce((multiple, term) => {
-          const den = term.coefficient[1];
-          return frac(multiple, den)[0] * den;
-        }, 1n) : BigInt(s.multiplier);
-        if (operand === 1n) return s;
-        const factor = key === 'divide' ? frac(1, operand) : frac(operand);
-        return update(s, s.sides.map(terms => terms.map(term => multiply(term, factor))), key === 'divide' ? 'divide' : 'multiply');
-      }
+      case 'clear': return scale(s, key);
       default: return s;
     }
-  }
-
-  function workspace(s, u) {
-    const button = (key, title, val, attr) => '<button type="button" data-lab-action="' + key + '" data-value="' + val + '" ' + attr + '>' + title + '</button>';
-    function side(terms, i) {
-      const pieces = terms.map((term, j) => {
-        const key = i + ':' + j;
-        const outer = term.terms ? button('picked', number(term.coefficient), key + ':0',
-          'data-object="' + key + ':0" aria-label="' + u.escape(u.t('括號外的係數', 'Outer coefficient')) + '" aria-pressed="' + (s.selected === key + ':0') + '"') : '';
-        const card = button('picked', term.terms ? '(' + sideMarkup(term.terms) + ')' : termMarkup(term, j), key,
-          'data-object="' + key + '" data-receiver="' + key + '" aria-pressed="' + (s.selected === key) + '"');
-        return term.terms ? '<span class="upper-bracket-piece">' +
-          (j && term.coefficient[0] > 0n ? '<span aria-hidden="true">+</span>' : '') + outer + card + '</span>' : card;
-      });
-      return '<div data-receiver="' + i + ':side">' + (pieces.join('') || '0') + '</div>';
-    }
-    return '<p>' + u.t('把同類項拖到一起，或把括號外的係數拖到括號。移項時，留意等式兩邊做了甚麼。', 'Drag like terms together, or drag an outer coefficient onto its bracket. When moving a term, notice what happens on both sides.') + '</p>' +
-      '<div class="controls">' + u.select('form', ['方程類型', 'Equation type'], s.which, notation.map((name, i) => [i, name])) +
-      u.button('fresh', ['新方程', 'New equation']) + '</div>' +
-      '<div class="stage math upper-equation">' + side(s.sides[0], 0) + '<span>=</span>' + side(s.sides[1], 1) + '</div>' +
-      (s.selected ? '<div class="controls">' + u.button('send', ['移到左邊', 'Move left'], '0:side') +
-        u.button('send', ['移到右邊', 'Move right'], '1:side') +
-        (s.selected.endsWith(':0') && s.selected.split(':').length === 3 ?
-          u.button('send', ['分配至括號內各項', 'Distribute to all terms'], s.selected.split(':').slice(0, 2).join(':')) +
-          u.button('send', ['先分配至第一項', 'Distribute to the first term'], s.selected.split(':').slice(0, 2).join(':') + ':0') : '') + '</div>' : '') +
-      '<div class="controls">' + u.select('multiplier', ['同乘或同除的非零數', 'Nonzero factor for both sides'], s.multiplier,
-        [-6,-5,-4,-3,-2,-1,2,3,4,5,6,7,8,9,10,11,12].map(n => [n, String(n)])) +
-      u.button('multiply', ['兩邊同乘', 'Multiply both sides']) + u.button('divide', ['兩邊同除', 'Divide both sides']) +
-      u.button('clear', ['乘分母的最小公倍數', 'Multiply by LCM of denominators']) + '</div>' +
-      '<p data-lab-invalid-drop role="status"></p>' +
-      (s.operation ? '<p role="status">' + u.text(actionNotes[s.operation]) + '</p>' : '') +
-      (s.history.length ? '<details class="upper-history" open><summary>' + u.t('等價變換記錄', 'Equivalent equations') + '</summary><ol>' +
-        [...s.history.map(step => step.sides), s.sides].map(sides => '<li class="math">' + equation(sides) + '</li>').join('') + '</ol></details>' : '') +
-      u.reveal('equation-solution', ['驗證解', 'Verify solution'], ['隱藏解', 'Hide solution']) +
-      (u.visible('equation-solution') ? u.math(v + ' = ' + number(powerSolution(s.sides)) + '　⇒　' +
-        s.sides.map(terms => number(evaluate(terms, powerSolution(s.sides)))).join(' = ')) : '');
   }
 
   const numeric = (answer, input) => same(N.parse(answer), N.parse(input));
@@ -337,10 +479,10 @@
   }
   const chapter = {sections: [
     {path: '7.1-solving-more-complicated-linear-equations', title: ['解較複雜的一元一次方程','Solving More Complicated Linear Equations in One Unknown'],
-      modules: [{title: ['等價變換','Equivalent transformations'], initial: start, render: workspace, act: equationAction,
-        resetPresentationOn: ['fresh','form'],
-        canDrop: (s, from, to) => transfer(s, from, to) !== s,
-        invalidDrop: ['在同一邊只能合併同類項。把括號外的係數拖到它所乘的括號。', 'On the same side, combine only like terms. Drag an outer coefficient onto the bracket it multiplies.']}], generate: equationQuestion},
+      modules: [{title: ['等價變換','Equivalent transformations'], initial: () => start(0),
+        render: (s, u) => root.S1EquationView.render(s, u), act: equationAction,
+        reset, resetPresentationOn: ['fresh', 'form', 'edit'],
+        presentationActions: ['trial', 'multiplier', 'cancel'], canDrop}], generate: equationQuestion},
     {path: '7.2-applications-of-linear-equations', title: ['較複雜的一元一次方程的應用','Applications of More Complicated Linear Equations in One Unknown'],
       modules: [
         {title: ['連續數','Consecutive numbers'], initial: () => ({series:'all', anchor:0, small:4}), render: consecutiveView,
@@ -354,7 +496,12 @@
   ]};
   root.S1Labs ||= {};
   root.S1Labs[7] = chapter;
+  root.S1EquationBoard = {
+    makeEquation, start, reset, transfer, canDrop, equationAction, equation, evaluate, affine, powerSolution,
+    examples, notation, newSides, errors, atom, group, number, termMarkup, sideMarkup, substitution,
+    multiply, minus, at, lcm, omitted, check
+  };
   if (typeof module !== 'undefined' && module.exports) module.exports = {
-    chapter, makeEquation, start, transfer, equationAction, equation, evaluate, affine, powerSolution, consecutive, quantity
+    ...root.S1EquationBoard, chapter, consecutive, quantity
   };
 })(globalThis);

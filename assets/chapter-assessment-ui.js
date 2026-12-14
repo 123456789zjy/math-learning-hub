@@ -49,12 +49,30 @@
       const [x,y]=pr(a),[u,v]=pr(b),len=Math.hypot(u-x,v-y)||1;
       art+=label([(x+u)/2-20*(v-y)/len,(y+v)/2+20*(u-x)/len+5],text);
     }
-    if(m.edges)p.forEach((v,i)=>edge(v,p[(i+1)%p.length],fmt(m.edges[i])+' cm'));
+    if(m.edges)p.forEach((v,i)=>{
+      // Dimension the two short cuts on the extension of the full rectangle.
+      // Offsetting both labels into the notch puts them on top of one another.
+      if(type==='composite'&&(i===2||i===3)){
+        const [x,y]=pr([m.b,m.d]);
+        const a=i===2?[x-m.cutW*scale/2,y]:[x,y+m.cutH*scale/2];
+        const b=i===2?[a[0],y-24]:[x+38,a[1]];
+        art+=line(a,b,'stroke-dasharray="3 3"','#5f7586')+label([b[0],b[1]+5],fmt(m.edges[i])+' cm');
+      }else edge(v,p[(i+1)%p.length],fmt(m.edges[i])+' cm');
+    });
     else if(m.b)edge([0,0],[m.b,0],m.b+' cm');
     if(m.a)edge([1+m.a,m.d],[1,m.d],m.a+' cm');
     if(type==='shaded'||type==='regular'||type==='cubes'||type==='transfer'){
       const d=q.internalGeometry.measurements.d;
-      edge([m.b,d],[0,d],type==='regular'?'':m.b+' cm');
+      // For a cutout the upper segment is shorter. The full width is already
+      // printed on the unbroken bottom edge.
+      if(type!=='regular'&&type!=='shaded')edge([m.b,d],[0,d],m.b+' cm');
+      if(type==='regular'){
+        const inset=11/scale;
+        for(const [x,y] of p){
+          const dx=x?-inset:inset,dy=y?-inset:inset;
+          art+='<polyline data-corner-mark points="'+[[x+dx,y],[x+dx,y+dy],[x,y+dy]].map(pr).map(v=>v.join(',')).join(' ')+'" fill="none" stroke="#6851bc" stroke-width="2"/>';
+        }
+      }
       edge([0,d],[0,0],d+' cm');
       if(type==='shaded'){
         edge([m.b,m.d],[m.b-m.cutW,m.d],m.cutW+' cm');
@@ -112,11 +130,12 @@
     if(type==='cost')facts=T('盒子數量','Number of boxes')+' = '+m.copies+' · $'+m.rate+' / cm² · '+T('橙色虛線為開口','Dashed outline marks the opening');
     if(type==='open')facts=T('橙色虛線為開口','Dashed outline marks the opening');
     if(type==='compare')facts='A: '+m.b+' × '+m.d+' × '+m.h+' cm · B: '+2*m.b+' × '+m.d+' × '+m.h/2+' cm';
-    if(type==='composite')facts='ABCD: '+m.b+' × '+m.d+' cm · '+T('缺角','Cutout')+' '+m.cutW+' × '+m.cutH+' cm';
-    if(type==='regular')facts='AB = CD = '+m.b+' cm · BC = DA = '+m.d+' cm · 90°';
+    if(type==='composite')facts=T('原長方形','Original rectangle')+' '+m.b+' × '+m.d+' cm · '+T('缺角','Cutout')+' '+m.cutW+' × '+m.cutH+' cm';
+    if(type==='regular')facts=T('四個內角都是直角。','All four interior angles are right angles.');
     return {images,facts};
   }
   function mount(host,section,lang){
+    if(section===2&&window.PrismTransfer)return window.PrismTransfer.mount(host,lang);
     const T=(z,e)=>C.text(lang,z,e);
     if(!sessions.has(section))sessions.set(section,{level:'foundation',q:null,index:0,score:0,answer:'',checked:false,camera:{...R.isometric},faces:new Set()});
     const state=sessions.get(section);

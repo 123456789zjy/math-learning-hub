@@ -14,9 +14,6 @@
   const [paths,titles]=chapters[number-1];
   const review=!section,index=review?paths.length:section-1;
   const chapter={chapter:number,paths:[...paths,'review'],titles:[...titles,['全章練習 · 第 '+number+' 章','Chapter '+number+' Review']]};
-  const oldHeader=document.querySelector('header');
-  const oldLanguage=oldHeader?.querySelector('select');
-  const originals=[...document.querySelectorAll('body > section')];
   let pickedOrder=null;
   let lang=L.read(),mode=review?'practice':'explore',level=0,topic=section||1,question=Q.build(number+'.'+topic,0),response=initial(),checked=false;
   const T=(zh,en)=>L.text(lang,zh,en);
@@ -26,19 +23,11 @@
   document.body.insertAdjacentHTML('afterbegin','<div id="foundation-shell"></div>');
   const shell=document.querySelector('#foundation-shell');
   function navModules(){return '<nav class="module-tabs" aria-label="'+T('模式','Mode')+'">'+
-    btn('explore',T('課堂探索','Classroom'),mode==='explore')+btn('practice',T('獨立練習','Independent practice'),mode==='practice')+'</nav>';}
+    btn('explore',T('課堂示範','Demonstration'),mode==='explore')+btn('practice',T('獨立練習','Practice'),mode==='practice')+'</nav>';}
   function boot(){
     shell.innerHTML=L.shell({chapter,index,lang,
       body:(review?'':navModules())+'<div id="foundation-lessons"></div><div id="foundation-practice"></div>',
       languageButton:(k,label,on)=>btn('lang:'+k,label,on)});
-    const lesson=shell.querySelector('#foundation-lessons');
-    originals.forEach((panel,i)=>{
-      panel.classList.add('lab-panel',i===originals.length-1?'legacy-practice':'lab-workspace');
-      if(i===originals.length-1)panel.hidden=true;
-      lesson.append(panel);
-    });
-    if(oldHeader)oldHeader.hidden=true;
-    if(oldLanguage)oldLanguage.selectedIndex=['zh','en','bi'].indexOf(lang);
     paint();
   }
   function next(){question=Q.build(number+'.'+topic,level);response=initial();checked=false;pickedOrder=null;}
@@ -49,7 +38,8 @@
     paint();
   }
   function choice(){
-    const keys={yes:[[true,T('可整除','Divisible')],[false,T('不可整除','Not divisible')]],
+    const keys={yes:question.section==='1.1'?[[true,T('可整除','Divisible')],[false,T('不可整除','Not divisible')]]:
+      [[true,T('是','Yes')],[false,T('否','No')]],
       prime:[['prime',T('質數','Prime')],['composite',T('合成數','Composite')],['neither',T('兩者皆非','Neither')]],
       compare:[['lt','&lt;'],['eq','='],['gt','&gt;']],
       choice:(question.options||[]).map((label,i)=>[i,'<span class="math">'+label+'</span>'])};
@@ -69,6 +59,8 @@
   function paint(){
     const lessons=shell.querySelector('#foundation-lessons'),practice=shell.querySelector('#foundation-practice');
     lessons.hidden=mode==='practice';practice.hidden=mode==='explore';
+    const project=shell.querySelector('[data-board="present"]');
+    if(project)project.hidden=lessons.hidden;
     const modeNav=shell.querySelector('.module-tabs');
     if(modeNav)modeNav.outerHTML=navModules();
     const difficulty=L.difficulty(lang,level,(key,label,on)=>btn('level:'+key,label,on));
@@ -80,18 +72,20 @@
       '<div class="controls"><button class="primary" type="button" data-foundation="check">'+T('提交','Submit')+'</button>'+btn('next',T('下一題','Next question'))+'</div>'+
       '<output id="foundation-message" role="status"></output>'+
       (checked?'<div id="foundation-feedback"><output class="'+(Q.grade(question,response)?'good':'wrong')+'" aria-live="polite">'+
-        (Q.grade(question,response)?T('正確。','Correct.'):T('再核對以下步驟。','Check the working below.'))+'</output>'+R.equation(copy(question.steps))+'</div>':''),true);
+        (Q.grade(question,response)?T('正確。','Correct.'):(question.diagnose?copy(question.diagnose(response)):T('再核對以下步驟。','Check the working below.')))+'</output>'+R.equation(copy(question.steps))+'</div>':''),true);
     const input=practice.querySelector('input');
     if(input)input.value=response;
     if(review)window.ChapterReview?.attach(practice,number,lang,paths.map((path,i)=>[path,titles[i]]));
   }
   function language(){
     document.documentElement.lang=lang==='en'?'en':'zh-Hant';
-    if(oldLanguage){oldLanguage.selectedIndex=['zh','en','bi'].indexOf(lang);oldLanguage.dispatchEvent(new Event('change'));}
     shell.querySelector('.lab-title').textContent='S1 '+(review?'':number+'.'+section+' · ')+copy(chapter.titles[index]);
     shell.querySelector('.chapter-nav').outerHTML=L.chapterNav(chapter,index,lang);
     shell.querySelector('.chapter-steps').outerHTML=L.steps(chapter,index,lang);
     shell.querySelector('.languages').outerHTML=L.languageSwitch(lang,(k,label,on)=>btn('lang:'+k,label,on));
+    shell.querySelector('.grade-back span').textContent=T('課堂目錄','Lessons');
+    const project=shell.querySelector('[data-board="present"]');
+    if(project&&!document.body.classList.contains('board-presenting'))project.textContent=T('教師展示','Present');
     document.dispatchEvent(new Event("foundation-language"));
   }
   boot();

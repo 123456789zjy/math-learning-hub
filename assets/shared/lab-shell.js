@@ -27,11 +27,18 @@
     return segmented(text(lang,'難度','Difficulty'),items,current,button,'controls levels');
   }
   const card=(html,practice=false)=>'<section class="lab-panel panel '+(practice?'lab-practice':'lab-workspace')+'">'+html+'</section>';
-  function shell({chapter,index,lang,body,languageButton}){
+  function shell({chapter,index,lang,body,languageButton,teacher}){
     const label=chapter.titles[index];
     document.documentElement.lang=lang==='en'?'en':'zh-Hant';
-    return '<header class="lab-header"><a class="lab-brand" href="../../../../index.html">Math Learning Hub</a>'+
-      languageSwitch(lang,languageButton)+'</header><main class="lab-body">'+chapterNav(chapter,index,lang)+
+    const form=chapter.form||'S1';
+    const lesson=chapter.review===false||index<chapter.paths.length-1;
+    const present=lesson?'<button type="button" data-board="present" '+
+      (teacher===undefined?'':'data-lab-action="teacher" ')+
+      'aria-pressed="'+Boolean(teacher)+'">'+text(lang,'教師展示','Present')+'</button>':'';
+    const directory='../../../../forms/'+form.toLowerCase()+'.html#ch-'+chapter.chapter;
+    return '<header class="lab-header"><a class="lab-brand" href="../../../../index.html" aria-label="Math Learning Hub"><span>Math Learning Hub</span></a>'+
+      '<a class="grade-back" href="'+directory+'">'+form+' <span>'+text(lang,'課堂目錄','Lessons')+'</span></a>'+
+      '<div class="lab-actions">'+languageSwitch(lang,languageButton)+present+'</div></header><main class="lab-body">'+chapterNav(chapter,index,lang)+
       '<h1 class="lab-title">'+(chapter.form||'S1')+' '+(chapter.review===false||index<chapter.paths.length-1?chapter.chapter+'.'+(chapter.numbers?.[index] ?? index+1)+' · ':'')+
       text(lang,...label)+'</h1>'+body+steps(chapter,index,lang)+'</main>';
   }
@@ -42,5 +49,26 @@
   };
   const api={normalize,read,save,text,chapterNav,steps,languageSwitch,difficulty,card,shell,chapterSix};
   root.LabShell=api;
+  if(typeof document!=='undefined' && document.currentScript?.src && location.pathname.includes('/labs/s')){
+    try{
+      const path=location.pathname.replace(/index\.html$/, '');
+      const history=JSON.parse(localStorage.getItem('hub.recent'));
+      const others=Array.isArray(history)?history.filter(p=>p!==path&&typeof p==='string'):[];
+      localStorage.setItem('hub.recent',JSON.stringify([path,...others.slice(0,5)]));
+    }catch{}
+    function revealChapter(){
+      const active=document.querySelector('.chapter-nav a[aria-current=page]');
+      if(!active)return;
+      const nav=active.parentNode;
+      nav.scrollLeft+=active.getBoundingClientRect().left-nav.getBoundingClientRect().left-16;
+    }
+    window.addEventListener('load',revealChapter);
+    document.addEventListener('click',event=>{
+      if(event.target.closest('.languages'))requestAnimationFrame(revealChapter);
+    });
+    const script=document.createElement('script');
+    script.src=new URL('classroom.js',document.currentScript.src).href;
+    document.head.append(script);
+  }
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(globalThis);

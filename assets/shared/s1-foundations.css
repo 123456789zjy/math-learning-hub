@@ -1,6 +1,11 @@
 #foundation-lessons{display:grid;gap:var(--lab-section-gap)}
 #foundation-lessons .lab-panel{overflow-wrap:anywhere;margin:0}
 #foundation-lessons button{margin:.15rem}
+/* WebKit may ignore min-height on a native popup. Leave overlay inputs
+   stretched to their current card and preserve the native selection UI. */
+#foundation-lessons select:not([multiple], [size], .dc-number select){
+  height:max(var(--lab-control-height,44px), 1.4em);
+}
 #foundation-lessons label{margin-right:.5rem}
 #foundation-lessons output,#foundation-lessons pre{display:block;white-space:pre-wrap;margin:.55rem 0}
 #foundation-lessons canvas{touch-action:none;display:block;max-width:100%}

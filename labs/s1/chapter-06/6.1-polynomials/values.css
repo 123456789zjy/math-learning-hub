@@ -1,0 +1,121 @@
+.bench61 .value-controls {
+  display:flex; align-items:center; flex-wrap:wrap; gap:12px;
+}
+.bench61 .value-control {
+  display:flex; gap:7px; align-items:center; flex:1 1 230px;
+  background:var(--lab-workspace); border-radius:12px; padding:6px;
+}
+.bench61 .value-control button {padding:4px 8px}
+.bench61 .value-control [data-object] {
+  min-width:95px; font-size:24px; cursor:grab; border-color:var(--lab-accent);
+  box-shadow:0 2px 0 var(--lab-nav-border);
+}
+.bench61 .value-control input {flex:1; min-width:48px; width:100%; touch-action:pan-y; margin:0}
+.bench61 .value-control[data-control=y] [data-object] {border-color:#67518c;box-shadow:0 2px 0 #d8cce9}
+.bench61 .value-control[data-control=y] input {accent-color:#67518c}
+.bench61 .value-control[data-control=y] [aria-pressed=true] {background:#67518c}
+.bench61 .value-note {font-size:15px;color:var(--lab-muted);line-height:1.5;margin:8px 0}
+.bench61 .value-table {
+  background:var(--lab-workspace);border-radius:14px;
+  border:1px solid var(--lab-border);overflow:clip; margin-bottom:12px;
+}
+.bench61 .value-row {
+  display:grid; grid-template-columns:clamp(100px,18cqw,155px) repeat(var(--columns),minmax(0,1fr));
+}
+.bench61 .value-row:not(:empty)+.value-row:not(:empty) {border-top:1px solid var(--lab-border)}
+.bench61 .value-row:empty {display:none}
+.bench61 .small-pin {display:none}
+.bench61 .value-caption {
+  padding:8px 10px; align-self:center; font-size:15px; color:var(--lab-muted);
+  font-weight:600; text-align:start; line-height:1.25;
+}
+.bench61 .value-caption .math {font-size:18px;line-height:1.45}
+.bench61 .value-cell {
+  display:flex; align-items:center; justify-content:center; flex-wrap:wrap;
+  column-gap:10px; padding:6px; border-inline-start:1px solid var(--lab-border);
+}
+.bench61 .value-cell .math {
+  font-size:clamp(21px,2.8cqw,28px); line-height:1.5;
+  white-space:nowrap; font-variant-numeric:lining-nums;
+}
+.bench61 .value-cell button.math {
+  padding:0 8px; font-size:clamp(24px,3.4cqw,34px); min-height:58px;
+  min-width:100%; font-weight:400; border-color:transparent;
+}
+.bench61 .value-cell button.math:hover {border-color:var(--lab-hover)}
+.bench61 .value-cell [data-letter] {
+  color:var(--lab-nav-selected); background:#e1f3ef; border-radius:6px; display:inline-block;
+  padding:0 .1em; min-width:1.1em; text-align:center;
+}
+.bench61 .value-cell [data-letter=y] {color:#50317d; background:#f0ebf9; border-radius:14px}
+.bench61 .value-cell [data-receiver] {
+  padding-inline:.25em; min-width:44px; min-height:44px; line-height:1.65;
+}
+.bench61 [data-term-values] {background:#eaf6f4}
+.bench61 [data-term-values] .math {font-size:clamp(23px,3.2cqw,32px)}
+.bench61 [data-value-pinned] {color:var(--lab-muted);background:#f1f3f7}
+.bench61 [data-value-pinned] .value-cell .math {font-size:22px}
+.bench61 .value-change {
+  font-size:14px; font-weight:600; color:var(--lab-nav-selected); line-height:1.3;
+}
+.bench61 .value-actions {margin-block:8px}
+.bench61 [data-eval-result]:not(:empty) {
+  display:flex; flex-wrap:wrap; align-items:baseline; gap:0 8px;
+  font-size:18px; font-weight:600; padding-block:6px;
+}
+.bench61 [data-eval-result] .math {font-size:29px; line-height:1.35}
+.bench61 .value-was {margin-inline-start:auto; font-size:16px; color:var(--lab-muted)}
+.bench61 .value-was .math {font-size:23px}
+.bench61 .value-editor {margin-top:4px}
+.bench61 .value-editor .tools61 {margin-block:9px; align-items:end}
+.bench61 .value-editor label {flex:1 1 150px}
+.bench61 .value-editor select {min-width:72px; width:100%; padding:4px 8px}
+@container bench61 (width < 750px) {
+  .bench61 .value-controls {gap:6px}
+  .bench61 .value-cell {padding:4px}
+  .bench61 .value-control {flex-basis:202px}
+  .bench61 .value-cell .math {font-size:20px}
+  .bench61 .value-cell button.math {font-size:24px;padding-inline:2px}
+  .bench61 .value-cell [data-letter]:not([data-receiver]) {padding:0}
+}
+@container bench61 (width < 650px) {
+  .bench61 .value-controls {display:grid;grid-template-columns:minmax(0,1fr) auto}
+  .bench61 .value-controls>button {grid-row:1/3;grid-column:2;max-width:94px;padding:7px}
+  .bench61 .value-control {padding:2px;gap:4px}
+  .bench61 .value-control [data-object] {min-width:80px;font-size:21px}
+  .bench61 .value-cell button.math {min-height:50px}
+  .bench61 .value-table {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .bench61 .value-row {display:contents}
+  .bench61 .value-caption {display:none}
+  .bench61 .small-pin {display:inline;font-size:14px;color:var(--lab-muted)}
+  .bench61 .value-cell {border:none}
+  .bench61 [data-value-original] .value-cell {
+    grid-column:1; grid-row:calc(3 * var(--term) + 1); border-top:1px solid var(--lab-border);
+  }
+  .bench61 [data-substitution] .value-cell {
+    grid-column:1/-1; grid-row:calc(3 * var(--term) + 2); background:var(--lab-paper);
+  }
+  .bench61 [data-term-values] .value-cell {
+    grid-column:2; grid-row:calc(3 * var(--term) + 1); background:#eaf6f4; border-top:1px solid var(--lab-border);
+  }
+  .bench61 [data-term-values] .value-cell:not(:empty)::before {content:"=";font-family:var(--font-math);font-size:20px}
+  .bench61 [data-value-pinned] .value-cell {
+    grid-column:1/-1; grid-row:calc(3 * var(--term) + 3); background:#f1f3f7;
+  }
+  .bench61 .value-row .value-cell:empty {display:none}
+  .bench61 [data-value-pinned] .value-caption {display:block;grid-row:calc(var(--columns)*3 + 1);grid-column:1/-1;text-align:center}
+  .bench61 [data-value-pinned] .value-caption br {display:none}
+  .bench61 [data-value-pinned] .value-caption .math {margin-inline-start:6px}
+  .bench61 .value-table:not(:has([data-term-values]:not(:empty))) [data-value-original] .value-cell {grid-column:1/-1}
+  .bench61 .value-actions button {padding:6px}
+  .bench61 .value-editor .tools61 {align-items:end}
+  .bench61 .value-editor label {flex-basis:44%}
+}
+@container bench61 (width < 750px){
+  .bench61 [data-value-pinned] .value-cell .math {font-size:20px}
+}
+@container bench61 (width < 315px){
+  .bench61 .value-controls {display:flex}
+  .bench61 .value-control {flex-basis:100%}
+  .bench61 .value-cell button.math {font-size:20px}
+}

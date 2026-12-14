@@ -1,7 +1,10 @@
 (function(root){
-  function connect(surface,{target,drop}){
+  function connect(surface,{target,drop,preview}){
     let active=null,suppressClick=false;
-    const hit=e=>document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-receiver]');
+    const hit=e=>{
+      const node=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-receiver]');
+      return surface.contains(node) ? node : null;
+    };
     function clean(){
       if(!active)return;
       active.highlight?.classList.remove('drop-active');
@@ -23,7 +26,7 @@
       if(!active.ghost){
         active.ghost=document.createElement('span');
         active.ghost.className='drag-ghost math'+(active.node.classList.contains('term-card')?' term-card':'');
-        active.ghost.innerHTML=active.node.innerHTML;
+        active.ghost.innerHTML=preview?.(active.node.dataset.object) ?? active.node.innerHTML;
         document.body.append(active.ghost);
         active.node.classList.add('drag-source');
       }
@@ -49,6 +52,14 @@
     surface.addEventListener('click',e=>{
       if(e.detail&&suppressClick){ suppressClick=false; e.stopImmediatePropagation(); e.preventDefault(); }
     },true);
+    function cancel(){
+      // Pointer capture can still deliver a click to the original card on
+      // release after Esc, even when the drag never reached the threshold.
+      if(active)suppressClick=true;
+      clean();
+    }
+    cancel.active=()=>Boolean(active);
+    return cancel;
   }
   root.AlgebraDrag={connect};
 })(globalThis);

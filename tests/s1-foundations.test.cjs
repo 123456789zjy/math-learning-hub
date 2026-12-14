@@ -64,6 +64,8 @@ for(const [chapter,count] of [4,3,3,2].entries())for(let i=1;i<=count;i++){
     if(model){
       const [rate,fee,total]=model;
       assert(Q.grade(q,`${total} = ${fee} + ${rate} × x`));
+      assert(Q.grade(q,`${total} − ${fee} = ${rate}x`));
+      assert(Q.grade(q,`${fee} = ${total} - x*${rate}`));
       assert(!Q.grade(q,'x='+q.answer.join('/')));
       assert(!Q.grade(q,`${rate}x = ${total-fee}`));
       assert(!Q.grade(q,`${rate}x + ${fee+1} = ${total}`));
@@ -72,6 +74,24 @@ for(const [chapter,count] of [4,3,3,2].entries())for(let i=1;i<=count;i++){
     if(q.kind==='digits'||q.kind==='list'){
       assert(Q.grade(q,exact.slice().reverse()));
       assert(!Q.grade(q,exact.concat(99)));
+    }
+    if(q.kind==='digits'&&section==='1.1'){
+      // Independently solve from what the teacher can project in either language.
+      assert.match(q.markup,/^\d*□\d*$/);
+      for(const [index,prompt] of q.prompt.entries()){
+        assert.match(prompt,index?/whole number/:/整個數/);
+        const tests=prompt.match(/\d+/g).map(Number);
+        assert.equal(tests.length,level);
+        const trials=[];
+        for(let digit=0;digit<=9;digit++){
+          const number=q.markup.replace('□',digit);
+          if(number.startsWith('0'))continue;
+          if(/奇數|odd/.test(prompt)&&number%2===0)continue;
+          if(/偶數|even/.test(prompt)&&number%2!==0)continue;
+          if(tests.every(divisor=>number%divisor===0))trials.push(digit);
+        }
+        assert.deepEqual(q.answer,trials,prompt);
+      }
     }
     if(sample<5)examples.push(q);
   }

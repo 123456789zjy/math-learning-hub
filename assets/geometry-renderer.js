@@ -2,10 +2,13 @@
 (function (root) {
   const isometric = Object.freeze({yaw: Math.PI / 4, pitch: -Math.atan(1 / Math.sqrt(2)), zoom: 1});
 
-  function rotate([x, y, z], {yaw, pitch}) {
+  function rotate([x, y, z], {yaw, pitch, roll = 0}) {
     const horizontal = x * Math.cos(yaw) + z * Math.sin(yaw);
     const depth = -x * Math.sin(yaw) + z * Math.cos(yaw);
-    return [horizontal, y * Math.cos(pitch) - depth * Math.sin(pitch),
+    const vertical = y * Math.cos(pitch) - depth * Math.sin(pitch);
+    // Rolling the camera changes which face appears lowest, never its depth.
+    return [horizontal * Math.cos(roll) - vertical * Math.sin(roll),
+      horizontal * Math.sin(roll) + vertical * Math.cos(roll),
       y * Math.sin(pitch) + depth * Math.cos(pitch)];
   }
 

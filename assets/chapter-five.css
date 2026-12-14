@@ -22,6 +22,26 @@ body[data-lab] #views:not(:has(> svg:not([hidden]) ~ svg:not([hidden]))){grid-te
 body[data-chapter-five="polygons"] .work>svg{display:block;width:100%;height:auto;max-height:470px;background:var(--lab-workspace);border-radius:var(--lab-control-radius)}
 .work svg [data-vertex]{cursor:grab;touch-action:none}
 .work svg [data-vertex]:focus-visible{stroke:var(--lab-focus);stroke-width:.12}
+.work.fitting [data-fill]{cursor:pointer}
+body[data-chapter-five="polygons"] .work button{min-width:var(--lab-touch-target)}
+.work.fitting{container-type:inline-size}
+.work.fitting [data-fill]:focus-visible{stroke:var(--lab-focus);stroke-width:.14;outline:none}
+.work.fitting .fit-calculation{display:block;font-size:clamp(21px,2.4vw,29px);margin-bottom:6px}
+.fit-options{display:flex;gap:6px;flex-wrap:wrap;flex-basis:100%}
+.fit-options button{padding:5px 8px}
+.fit-measure{display:block;margin-bottom:8px;font-size:16px}
+.fit-measure .math{display:block;font-size:20px}
+.work.fitting #controls select{height:var(--lab-control-height)}
+body[data-chapter-five="polygons"] .work.fitting>svg{height:clamp(224px,min(42vh,68cqw),385px)}
+@media(min-width:900px){
+  .work.fitting{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(270px,1fr);gap:14px 22px;align-items:center}
+  .work.fitting #controls{grid-column:1/-1}
+  .work.fitting>svg{grid-row:2/4}
+  .work.fitting>output{font-size:18px;line-height:1.5;align-self:end;margin:0}
+  .work.fitting #response{align-self:start}
+  .board-compare .work.fitting{display:block}
+  .board-compare .work.fitting>output{margin:.65rem 0}
+}
 .work svg text{pointer-events:none;font-weight:700;paint-order:stroke;stroke:white;stroke-width:.09}
 .work input[type=number]{width:5rem}
 .work output{display:block;line-height:var(--lab-body-leading);margin:.75rem 0}

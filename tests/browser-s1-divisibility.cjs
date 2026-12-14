@@ -1,0 +1,147 @@
+const assert = require('node:assert/strict');
+const {browser} = require('./browser-s1-upper.cjs');
+
+async function run() {
+  const page = await browser();
+  const root = '#foundation-lessons .divisibility ';
+  const control = id => root + '[data-model="' + id + '"]';
+  const field = id => root + '[data-parameter="' + id + '"]';
+  const set = (id, value) => page.input(field(id), String(value));
+  const click = id => page.click(control(id));
+  const lang = id => page.click('[data-foundation="lang:' + id + '"]');
+  const read = selector => page.evalJS('document.querySelector(' + JSON.stringify(root+selector) + ').textContent.trim()');
+  const number = () => page.evalJS('document.querySelector(' + JSON.stringify(field('number')) + ').value');
+  const proof = () => read('.proof');
+  const inspect = async name => {
+    assert.ok(await page.evalJS('document.documentElement.scrollWidth <= innerWidth + 1'),name);
+    if(process.env.MATH_HUB_SCREENSHOTS) await page.snap('1-1-' + name);
+  };
+  const drag = async (from,to,touch) => {
+    const delta = await page.evalJS('('+ ((a,b)=>{
+      const one=document.querySelector(a).getBoundingClientRect();
+      const two=document.querySelector(b).getBoundingClientRect();
+      return [two.x-one.x+(two.width-one.width)/2, two.y-one.y+(two.height-one.height)/2];
+    }).toString() + ')(' + JSON.stringify(control(from)) + ',' + JSON.stringify(control(to)) + ')');
+    await page.drag(control(from),delta,touch);
+  };
+  try {
+    await page.navigate('/labs/s1/chapter-01/1.1-divisibility/');
+    for (const [width,height] of [[1440,900],[1024,768],[768,1024],[390,844]]) {
+      const touch = width !== 1440;
+      await page.size(width,height,touch);
+      await lang('zh');
+      await click('reset');
+      await page.evalJS('window.scrollTo(0,0)');
+      assert.equal(await number(),'3216');
+      assert.equal(await proof(),'');
+      await inspect('start-' + width);
+      await click('reveal');
+      assert.match(await proof(),/100 = 12 × 8 \+ 4/);
+      assert.match(await proof(),/3200 = 400 × 8/);
+      assert.doesNotMatch(await proof(),/3216 =/);
+      await click('verdict');
+      assert.match(await proof(),/3216 = 402 × 8/);
+      await click('compare');
+      assert.match(await proof(),/3116 = 389 × 8 \+ 4/);
+      assert.match(await proof(),/3100 = 387 × 8 \+ 4/);
+      assert.match(await read('.comparison'),/3216/);
+      await page.evalJS('document.querySelector(".proof").scrollIntoView({block:"end"})');
+      await inspect('comparison-' + width);
+      await click('undo');
+      assert.equal(await number(),'3216');
+      await click('redo');
+      assert.equal(await number(),'3116');
+      await click('conceal');
+      await page.drag(field('cut'),[-150,0],touch);
+      assert.match(await read('.split-expression'),/3 × 1000/);
+      await drag('digit:7','slot:0',touch);
+      assert.equal(await number(),'7116');
+      await drag('digit:0','slot:0',touch);
+      assert.equal(await number(),'7116');
+      await drag('slot:0','slot:0',touch);
+      await click('verdict');
+      assert.match(await proof(),/7116 = 889 × 8 \+ 4/);
+      await set('number',4008);
+      await set('cut',1);
+      assert.match(await read('.split-expression'),/008/);
+      await click('verdict');
+      assert.match(await proof(),/4008 = 501 × 8/);
+      await click('compare');
+      await set('number',4108);
+      await click('verdict');
+      assert.match(await proof(),/4108 = 513 × 8 \+ 4/);
+      await set('div',4);
+      assert.equal(await proof(),'');
+      await click('verdict');
+      assert.match(await proof(),/4108 = 1027 × 4/);
+
+      await set('number',4212);
+      await set('div',9);
+      await click('reveal');
+      assert.match(await proof(),/4212 = 4203 \+ 9 = 467 × 9 \+ 9/);
+      await drag('slot:2','slot:3',touch);
+      assert.equal(await number(),'4221');
+      assert.match(await proof(),/4 \+ 2 \+ 2 \+ 1 = 9/);
+      await set('div',6);
+      await click('reveal');
+      await click('verdict');
+      assert.match(await proof(),/4221 = 703 × 6 \+ 3/);
+      await click('compare');
+      assert.match(await proof(),/4212 = 702 × 6/);
+      await click('slot:3');
+      await click('digit:4');
+      assert.match(await proof(),/4 \+ 2 \+ 1 \+ 4 = 11/);
+      assert.match(await proof(),/4214 = 702 × 6 \+ 2/);
+      await inspect('dual-' + width);
+
+      await click('reset');
+      await set('missing',1);
+      assert.equal(await number(),'3□16');
+      assert.doesNotMatch(await read('.digit-lab'),/3216|32 ×/);
+      await click('reveal');
+      await drag('digit:1','slot:1',touch);
+      assert.equal(await number(),'3116');
+      await lang('en');
+      assert.equal(await number(),'3116');
+      assert.match(await proof(),/3100 = 387 × 8 \+ 4/);
+      assert.doesNotMatch(await proof(),/All possible/);
+      await click('verdict');
+      assert.match(await proof(),/0, 2, 4, 6, 8/);
+      await drag('digit:2','slot:1',touch);
+      assert.match(await proof(),/3216 = 402 × 8/);
+      await click('clear-trial');
+      assert.equal(await number(),'3□16');
+      assert.doesNotMatch(await proof(),/3216|3200/);
+      await set('missing',-1);
+      assert.equal(await number(),'3216');
+      await set('number',415);
+      await set('div',4);
+      await set('missing',0);
+      await click('verdict');
+      assert.match(await proof(),/None/);
+      await set('missing',-1);
+      await set('number',400);
+      await set('missing',0);
+      await click('verdict');
+      assert.match(await proof(),/1, 2, 3, 4, 5, 6, 7, 8, 9/);
+      await inspect('missing-' + width);
+      await click('reset');
+      await lang('bi');
+      await set('number',123456);
+      await set('cut',1);
+      await click('reveal');
+      await click('verdict');
+      await inspect('long-' + width);
+      await page.click('[data-foundation="practice"]');
+      await page.click('[data-foundation="explore"]');
+      assert.equal(await number(),'123456');
+      assert.match(await proof(),/123456 = 15432 × 8/);
+      await click('reset');
+      assert.equal(await proof(),'');
+      console.log(width + ': split, swap, mask, comparison and display checks passed');
+    }
+    assert.deepEqual(page.errors,[]);
+  } finally {await page.close();}
+}
+
+run().catch(error => {console.error(error);process.exitCode = 1;});

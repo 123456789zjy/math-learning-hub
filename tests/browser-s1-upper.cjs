@@ -170,6 +170,7 @@ async function main() {
             assert.equal(await w.evalJS('document.querySelector('+JSON.stringify(time)+').value'),after);
           }
           if(ch===7&&index===0&&width===1440){
+            await w.input('[data-lab-control=form]','3');
             const get=()=>w.evalJS('document.querySelector(".upper-equation").textContent');
             const before=await get();
             const delta=await w.evalJS(`(()=>{const a=document.querySelector('[data-object="0:0:0"]').getBoundingClientRect(),b=document.querySelector('[data-receiver="0:0"]').getBoundingClientRect();return [b.x+b.width/2-a.x-a.width/2,b.y+b.height/2-a.y-a.height/2]})()`);

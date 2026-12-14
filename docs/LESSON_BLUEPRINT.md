@@ -8,6 +8,7 @@ For a worked example, use the Chapter 5 blueprints. Include source provenance an
 
 | Field | What to record |
 |---|---|
+| Operator and purpose | Name the teacher's demonstration, a question the class answers orally and what to observe in the reasoning. If offering hands-on exploration, specify the distinct decision a learner must make and why personal manipulation matters. |
 | Initial State | Diagram, original quantities and controls visible on entry or reset. |
 | Student Observation | A question students can investigate before measuring or reading the conclusion. |
 | Direct Manipulation | A parameter or object to change and the live evidence necessary to operate it. |

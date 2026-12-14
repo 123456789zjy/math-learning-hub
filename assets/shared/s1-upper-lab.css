@@ -75,6 +75,17 @@
 .upper-bracket-piece button:last-of-type { border-radius: 0 8px 8px 0; }
 .upper-lab-toolbar { display: flex; align-items: center; gap: .65rem; margin-bottom: .45rem; }
 .upper-lab-toolbar .module-tabs { flex: 1; margin: 0; }
+.lab-body>.upper-lab-toolbar .module-tabs:has(>button:only-child) {
+  background: none; border: 0; padding: 0; margin: -6px 0 12px;
+}
+.lab-body>.upper-lab-toolbar .module-tabs button:only-child {
+  display: block; cursor: default; min-height: 0; border: 0; border-radius: 0;
+  white-space: normal; text-align: left; background: none; color: var(--lab-muted); padding: 0;
+}
+.lab-body>.upper-lab-toolbar:has(.same-heading), .board-presenting .upper-lab-toolbar:has(button:only-child) { display: none; }
+.lab-body>#practice:has(> [data-lab-action=practice-open]) {
+  border: 0; background: none; border-radius: 0; padding: 8px 0 0;
+}
 .upper-range { font-weight: var(--lab-label-weight); }
 @media (max-width: 680px) { .upper-lab-toolbar { align-items: flex-start; flex-direction: column; } }
 [data-lab-result][hidden] { display: none !important; }

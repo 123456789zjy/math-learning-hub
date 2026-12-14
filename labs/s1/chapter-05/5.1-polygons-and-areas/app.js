@@ -1,19 +1,30 @@
 (() => {
+  'use strict';
   const M=PolygonMath, lab=document.querySelector('#lab');
-  const state={lang:ChapterFive.read(),tab:0,shape:'rectangle',error:'slant',example:'regular',n:5,angle:65,b:8,h:4,a:5,s:2,t:0,cutEnd:null,kind:'L',level:'foundation',zoom:1};
-  const presentation=Array.from({length:5},()=>({guides:false,result:false,labels:false,completion:false,guess:null}));
-  const display=()=>presentation[state.tab];
-  let points,selected=null,parts=null,addedRegions=new Set(),result='',drag=null,timer=null,q=M.question(state.level);
-  const T=(z,e)=>state.lang==='zh'?z:state.lang==='en'?e:z+' / '+e;
+  const shared={kind:'L',b:8,h:4,x:null,y:null,parts:null};
+  const diagnostic={error:'slant',kind:'L',b:8,h:4,s:2,a:5};
+  const state={lang:ChapterFive.read(),tab:0};
+  const modes={3:false,4:false,5:false};
+  const fresh=()=>({guides:false,result:false,completion:false,guess:null,zoom:1});
+  const views={3:fresh(),4:fresh()};
+  const display=()=>views[state.tab];
+  const model=()=>state.tab===3?shared:diagnostic;
+  const addedRegions=new Set();
+  let cleanup,fitShape,drag;
+  const T=(z,e)=>ChapterFive.text(state.lang,z,e);
   const f=n=>String(+n.toFixed(3));
-  const tabs=()=>[T('多邊形','Polygons'),T('公式推導','Discover formulas'),T('切割','Dissect'),T('填補','Complete'),T('錯誤實驗','Test a misconception'),T('獨立練習','Practice')];
-  const names=()=>({rectangle:T('長方形','Rectangle'),square:T('正方形','Square'),triangle:T('三角形','Triangle'),parallelogram:T('平行四邊形','Parallelogram'),trapezium:T('梯形','Trapezium'),compare:T('並列比較','Compare'),L:'L',T:'T',roof:T('屋形','House')});
+  const tabs=()=>[T('多邊形與方格','Polygons & grids'),T('公式推導','Discover formulas'),T('切割','Dissect'),T('填補與重疊','Fill & overlap'),T('錯誤實驗與逆求','Test & reverse'),T('獨立練習','Practice')];
+  const alternatives=()=>({
+    3:[T('填補','Fill gaps'),T('重疊','Overlap')],
+    4:[T('錯誤實驗','Misconceptions'),T('反求尺寸','Find a length')],
+    5:[T('基本練習','Core practice'),T('圖形挑戰','Visual challenges')]
+  });
+  const switches=()=>'<div class="modes51" role="group" aria-label="'+tabs()[state.tab]+'">'+alternatives()[state.tab].map((label,i)=>
+    '<button data-scene="'+i+'" aria-pressed="'+(!!i===modes[state.tab])+'">'+label+'</button>').join('')+'</div>';
+  const names=()=>({triangle:T('三角形','Triangle'),parallelogram:T('平行四邊形','Parallelogram'),trapezium:T('梯形','Trapezium'),L:'L',T:'T',roof:T('屋形','House'),flat:T('平頂屋','Flat roof')});
   const diagnosticShapes={slant:'parallelogram',half:'triangle',one:'trapezium',perimeter:'parallelogram',shear:'parallelogram'};
   const errors=()=>({slant:T('用斜邊','Use sloping side'),half:T('漏乘一半','Omit half'),one:T('漏一條平行邊','Omit a parallel side'),add:T('把補上的面積相加','Add the cutout'),perimeter:T('混淆周界','Use perimeter'),shear:T('傾斜必改面積','Shear must change area')});
   const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
-  const regular=()=>Array.from({length:state.n},(_,i)=>[5+4*Math.sin(i*2*Math.PI/state.n),5+4*Math.cos(i*2*Math.PI/state.n)]);
-  function resetPolygon(){points=regular();if(state.example==='concave')points[1]=[5,5];if(state.example==='crossed'&&points.length>3)[points[1],points[2]]=[points[2],points[1]];}
-  resetPolygon();
   const polygon=(p,color='#a9dcd2',attrs='')=>'<polygon points="'+p.map(v=>v.join(',')).join(' ')+'" fill="'+color+'" stroke="#173042" stroke-width=".065" '+attrs+'/>';
   const line=(a,b,color='#173042',dash='')=>'<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="'+color+'" stroke-width=".075" '+dash+'/>';
   const text=(p,s)=>'<text x="'+p[0]+'" y="'+p[1]+'" font-size=".43" text-anchor="middle">'+s+'</text>';
@@ -22,352 +33,304 @@
     const active=display()[key];
     return '<button data-do="'+id+'" aria-pressed="'+active+'">'+labels[active?1:0]+'</button>';
   };
-  const select=(key,entries,label=key)=>'<select data-key="'+key+'" aria-label="'+label+'">'+Object.entries(entries).map(([v,n])=>'<option value="'+v+'" '+(state[key]==v?'selected':'')+'>'+n+'</option>').join('')+'</select>';
-  const field=(key,label,min,max,step=1)=>'<label>'+label+' <input data-key="'+key+'" type="number" min="'+min+'" max="'+max+'" step="'+step+'" value="'+state[key]+'"></label>';
+  const select=(key,entries,label=key)=>'<select data-key="'+key+'" aria-label="'+label+'">'+Object.entries(entries).map(([v,n])=>'<option value="'+v+'" '+(model()[key]==v?'selected':'')+'>'+n+'</option>').join('')+'</select>';
+  const field=(key,label,min,max,step=1)=>'<label>'+label+' <input data-key="'+key+'" type="number" min="'+min+'" max="'+max+'" step="'+step+'" value="'+model()[key]+'"></label>';
   const actions=()=>button('zoomOut','−')+button('zoomIn','＋')+button('resetView',T('重設比例','Reset zoom'));
-  const dimensionFields=()=>field('b','b',2,10,.5)+field('h','h',1,8,.5);
-  const offsetField=()=>field('s',T('水平偏移','Offset'),-4,10,.5);
+
   function build(){
-    document.documentElement.lang=state.lang==='en'?'en':'zh-Hant';
-    const body='<nav class="module-tabs" aria-label="'+T('學習活動','Learning activities')+'">'+tabs().map((l,i)=>'<button data-do="tab'+i+'" aria-pressed="'+(state.tab===i)+'">'+l+'</button>').join('')+'</nav><section class="work lab-panel"><div id="controls" class="controls"></div><svg viewBox="-3 -2 22 14" aria-label="'+tabs()[state.tab]+'"></svg><output aria-live="polite"></output><div id="response" class="controls"></div></section>';
+    cleanup?.();
+    cleanup=null;
+    cancelDrag();
+    const body='<nav class="module-tabs" aria-label="'+T('學習活動','Learning activities')+'">'+tabs().map((l,i)=>'<button data-do="tab'+i+'" aria-pressed="'+(state.tab===i)+'">'+l+'</button>').join('')+'</nav><section class="work lab-panel"></section>';
     lab.innerHTML=ChapterFive.render(0,state.lang,body,'data-do');
-    const controls=lab.querySelector('#controls');
-    if(state.tab===0)controls.innerHTML=select('example',Object.fromEntries(['regular','concave','rhombus','open','curve','crossed'].map((type,i)=>[type,T('圖形 ','Figure ')+String.fromCharCode(65+i)])))+field('n',T('頂點數','Vertices'),3,9)+field('angle',T('菱形角度','Rhombus angle'),30,150)+button('predictRegular',T('預測：等邊便一定正多邊形？','Predict: do equal sides guarantee regularity?'));
-    if(state.tab===1)controls.innerHTML=select('shape',namesSubset(['rectangle','square','parallelogram','triangle','trapezium','compare']))+
-      dimensionFields()+field('a','a',1,10,.5)+offsetField()+button('play',T('播放／暫停','Play / pause'))+
-      '<label>'+T('重組','Rearrange')+' <input type="range" data-key="t" min="0" max="1" step=".01" value="'+state.t+'"></label>';
-    if(state.tab===4)controls.innerHTML=select('error',errors(),T('選擇迷思','Choose a misconception'))+
-      (state.error==='add'?select('kind',namesSubset(['L','T','roof']))+field('b',T('外框闊','Outer width'),4,10,.5)+field('h',T('外框高','Outer height'),3,8,.5):
-        dimensionFields()+(state.error==='one'?field('a','a',1,10,.5):'')+offsetField());
-    if(state.tab===2||state.tab===3)controls.innerHTML=select('kind',namesSubset(['L','T','roof']))+field('b',T('外框闊','Outer width'),4,10)+field('h',T('外框高','Outer height'),3,8)+button('reset',T('清除切線及填補','Clear cut and fill'));
-    if(state.tab===5)controls.innerHTML=select('level',{foundation:T('基礎','Foundation'),application:T('應用','Application'),challenge:T('挑戰','Challenge')})+button('next',T('新題','New problem'));
-    controls.innerHTML+=actions(); draw();
+    const host=lab.querySelector('.work'),tab=state.tab;
+    const nav=lab.querySelector('.module-tabs'),active=nav.querySelector('[aria-pressed=true]');
+    nav.scrollLeft=Math.max(0,active.offsetLeft-nav.offsetLeft+active.offsetWidth/2-nav.clientWidth/2);
+    host.dataset.classroomActivity='polygon-'+tab;
+    if(tab<3||modes[tab]){
+      const module=[window.BoundaryLab,window.AreaLab,window.CutLab,window.RegionLab,window.RegionLab,window.TransferLab][tab];
+      host.classList.add('studio51');
+      cleanup=module.mount(host,{lang:state.lang,T,shared,mode:tab===3?'overlap':'inverse',switches});
+      return;
+    }
+    host.innerHTML='<div id="controls" class="controls"></div><svg aria-label="'+tabs()[tab]+'"></svg><output aria-live="polite"></output><div id="response" class="controls"></div>';
+    const controls=host.querySelector('#controls');
+    if(tab===5){
+      host.classList.add('core51');
+      for(const el of host.querySelectorAll(':scope > svg, :scope > output'))el.setAttribute('hidden','');
+      controls.innerHTML=switches();
+      ChapterAssessmentUI.mount(host.querySelector('#response'),1,state.lang);
+      return;
+    }
+    if(tab===3){
+      host.classList.add('fitting');
+      const key=JSON.stringify([shared.kind,shared.b,shared.h,shared.x,shared.y]);
+      if(key!==fitShape){clearFit();fitShape=key;}
+      controls.innerHTML=switches()+select('kind',namesSubset(['L','T','roof','flat']),T('形狀','Shape'))+
+        field('b',T('外框闊','Width'),4,10,.5)+field('h',T('高','Height'),3,8,.5)+
+        button('reset',T('重設填補','Reset gaps'))+actions();
+    }else{
+      host.classList.add('studio51','diagnostic51');
+      host.insertAdjacentHTML('afterbegin','<div class="head51">'+switches()+
+        select('error',errors(),T('選擇迷思','Choose a misconception'))+'</div>');
+      host.dataset.classroomActivity='error-'+diagnostic.error;
+      const tools=document.createElement('div');
+      tools.className='tools51';
+      host.append(tools);
+      tools.append(controls,host.querySelector('#response'));
+      controls.innerHTML=(diagnostic.error==='add'?select('kind',namesSubset(['L','T','roof']),T('形狀','Shape'))+field('b',T('外框闊','Width'),4,10,.5)+field('h',T('高','Height'),3,8,.5):
+        field('b','b',2,10,.5)+field('h','h',1,8,.5)+(diagnostic.error==='one'?field('a','a',1,10,.5):'')+field('s',T('水平偏移','Offset'),-4,10,.5))+
+        '<div class="band51">'+actions()+button('reset',T('重設','Reset'))+'</div>';
+    }
+    draw();
+    if(tab===4){
+      const svg=host.querySelector('svg');
+      const observer=new ResizeObserver(()=>{if(!drag&&svg.isConnected)sizeDiagnostic(svg);});
+      observer.observe(svg);
+      cleanup=()=>observer.disconnect();
+    }
+  }
+  function clearFit(){
+    addedRegions.clear();
+    views[3]=fresh();
   }
   function namesSubset(keys){return Object.fromEntries(keys.map(k=>[k,names()[k]]));}
-  function altitude(s,h,base){
-    const corner=s+(s>base/2?-.27:.27);
-    return line([s,0],[s,h],'#6851bc','stroke-dasharray=".16 .12"')+
-      (s<0?line([s,0],[0,0]):s>base?line([base,0],[s,0]):'')+
-      '<polyline points="'+corner+',0 '+corner+',.27 '+s+',.27" fill="none" stroke="#6851bc" stroke-width=".06"/>'+text([s-.4,h/2],'h');
-  }
-  function formulaModel(){
-    const {b,h,a,s}=state,shape=state.tab===4?diagnosticShapes[state.error]:state.shape;
-    const vertices=M.simple(shape,b,h,a,s);
-    const model={shape,b,h,a,s,vertices,area:M.area(vertices),perimeter:M.perimeter(vertices),slant:M.distance(vertices[0],vertices.at(-1))};
-    if(state.tab===1&&(shape==='triangle'||shape==='trapezium')){
-      const center=[(b+s+(shape==='trapezium'?a:0))/2,h/2];
-      const reach=Math.max(...vertices.map(vertex=>M.distance(vertex,center)));
-      const gap=Math.max(...vertices.map(([x])=>x))-center[0]+reach+.4;
-      model.motion={center,reach,gap};
+  function fitting(c,response){
+    const {parts}=shared;
+    const f=n=>String(+n.toFixed(6));
+    const {completion,guess,guides,result:demo}=display();
+    const gaps=c.fills.map((points,i)=>({points,id:i,area:M.area(points),chosen:addedRegions.has(i)}));
+    const active=demo?gaps:gaps.filter(g=>g.chosen);
+    const whole=shared.b*shared.h;
+    const adding=!demo&&guess==='plus';
+    const value=whole+active.reduce((acc,g)=>acc+(adding?g.area:-g.area),0);
+    const complete=active.length===gaps.length;
+    const correct=complete&&!adding&&Math.abs(value-M.area(c.outline))<1e-7;
+    const showWork=demo||(completion&&guess&&active.length);
+    const equation=showWork?[whole,...active.map(g=>f(g.area))].join(adding?' + ':' − ')+' = '+f(value)+' cm²':'';
+    let message=T('如果補成一個長方形，哪部分是多出來的？','What would we add to make a rectangle?');
+    if(demo)message=T('教師示範　從外框扣去全部補片。','Demonstration · Subtract every added piece.');
+    else if(completion){
+      if(!active.length)message=T('點選虛線內的缺口，看看要扣去哪一部分。','Choose a dashed gap to identify the extra area.');
+      else if(!guess)message=T('這部分已包括在外框內嗎？試加或減。','Is this area already inside the rectangle? Try adding or subtracting.');
+      else if(adding)message=T('試算結果比整個外框還大。原圖能比外框大嗎？','This is larger than the rectangle. Can the original shape be that large?');
+      else if(!complete)message=T('試算仍包含另一個缺口。這是原圖的面積嗎？','This trial still includes the other gap. Is that the original area?');
+      else if(correct)message=T('正確。扣去所有補片後，只剩原圖。','Correct. Removing every added piece leaves the original shape.');
     }
-    return model;
-  }
-  function formula(model){
-    const {shape,b,h,a,s,vertices:p,motion}=model,t=state.tab===1?state.t:0;
-    if(shape==='compare'){
-      return [['rectangle',0,0],['parallelogram',14,0],['triangle',0,10],['trapezium',14,10]].map(([k,x,y])=>{
-        const vertices=M.simple(k,b,h,a,Math.min(2,b/2));
-        return '<g transform="translate('+x+' '+y+')">'+polygon(vertices)+text([b/2,-.55],names()[k]+(display().result?' '+f(M.area(vertices))+' cm²':''))+'</g>';
-      }).join('');
-    }
-    let art=polygon(p);
-    if(shape==='rectangle'||shape==='square'){
-      const height=shape==='square'?b:h;
-      if(display().guides)for(let i=1;i<b;i++)art+=line([i,0],[i,height],'#558782');
-      if(display().guides)for(let i=1;i<height;i++)art+=line([0,i],[b,i],'#558782');
-    }else{
-      if(display().guides)art+=altitude(s,h,b);
-      if(state.tab===1&&shape==='parallelogram'&&canRearrange(model)){
-        const attrs=end=>'data-piece="'+end+'" tabindex="0" role="button" style="cursor:grab;touch-action:none" aria-label="'+
-          (end==='left'?T('選擇或拖移左切片','Select or slide left piece'):T('選擇或拖移右切片','Select or slide right piece'))+'"';
-        if(!state.cutEnd){
-          for(const end of ['left','right']){
-            const piece=M.shearPartition(b,h,s,end);
-            art+=polygon(piece.original,'transparent',attrs(end)+' stroke-opacity="0"');
+    const tag=id=>id?'②':'①';
+    const gapName=id=>tag(id)+' '+(gaps.length===1?T('補片','Piece'):id?T('右','Right'):T('左','Left'));
+    let art=polygon(c.outline),measurements='';
+    if(completion||demo){
+      for(const {id,points,chosen,area} of gaps){
+        const selected=chosen||demo;
+        const name=gapName(id);
+        const attrs=demo?'data-demo-fill="'+id+'"':'data-fill="'+id+'" tabindex="0" role="button" aria-pressed="'+chosen+'" aria-label="'+name+'"';
+        art+=polygon(points,selected?'#f5cc89':'#fff',attrs+(selected?'':' stroke-dasharray=".15 .12"'));
+        const center=[0,1].map(axis=>points.reduce((sum,p)=>sum+p[axis],0)/points.length);
+        art+=text(center,tag(id));
+        if(selected&&guides){
+          // Rectangle and right triangle gaps both have a horizontal and a
+          // vertical side meeting at a corner of the completed rectangle.
+          const triangle=points.length===3;
+          const corner=points.find(p=>points.some(q=>p!==q&&p[0]===q[0])&&
+            points.some(q=>p!==q&&p[1]===q[1]));
+          const widthPoint=points.find(p=>p!==corner&&p[1]===corner[1]);
+          const heightPoint=points.find(p=>p!==corner&&p[0]===corner[0]);
+          const base=M.distance(corner,widthPoint),height=M.distance(corner,heightPoint);
+          if(triangle){
+            const [x,y]=corner,s=Math.min(base,height)*.13;
+            const dx=Math.sign(widthPoint[0]-x)*s,dy=Math.sign(heightPoint[1]-y)*s;
+            art+='<path data-fit-corner="'+id+'" d="M'+(x+dx)+' '+y+'v'+dy+'h'+(-dx)+'" fill="none" stroke="#6851bc" stroke-width=".05" pointer-events="none"/>';
           }
-        }else{
-          const piece=M.shearPartition(b,h,s,state.cutEnd,t);
-          art=polygon(piece.stationary)+line([piece.cut,0],[piece.cut,h],'#6851bc','stroke-dasharray=".16 .12"');
-          if(display().destination&&t<1)art+=polygon(piece.target,'none','stroke-dasharray=".18 .12"');
-          art+=polygon(piece.moving,'#f5cc89',attrs(state.cutEnd)+(t>0&&t<1?' fill-opacity=".45"':''));
-          const centre=piece.moving.reduce(([x,y],[a,b])=>[x+a/3,y+b/3],[0,0]);
-          art+='<g data-piece="'+state.cutEnd+'" aria-hidden="true" style="cursor:grab;touch-action:none">'+
-            '<circle cx="'+centre[0]+'" cy="'+centre[1]+'" r=".48" fill="transparent" data-piece="'+state.cutEnd+'"/>'+
-            '<circle cx="'+centre[0]+'" cy="'+centre[1]+'" r=".14" fill="#775223" stroke="white" stroke-width=".05" data-piece="'+state.cutEnd+'"/></g>';
-          if(display().guides)art+=altitude(piece.cut,h,b);
-          if(t===1&&display().guides)art+=text([piece.minX+b/2,h+.5],'b = '+b+' cm');
+          const lengths=T('底 '+base+' cm，高 '+height+' cm','Base '+base+' cm, height '+height+' cm');
+          measurements+='<span class="fit-measure" data-fit-size="'+id+'">'+tag(id)+' '+lengths+
+            '<span class="math">'+base+' × '+height+(triangle?' ÷ 2':'')+' = '+f(area)+' cm²</span></span>';
         }
-      }else if(motion&&t>0){
-        const {center:[cx,cy],gap}=motion;
-        const rotation=Math.PI*Math.min(1,t*2);
-        const translation=gap*Math.min(1,2*(1-t));
-        art+=polygon(p.map(([x,y])=>[
-          cx+translation+(x-cx)*Math.cos(rotation)-(y-cy)*Math.sin(rotation),
-          cy+(x-cx)*Math.sin(rotation)+(y-cy)*Math.cos(rotation)
-        ]),'#f5cc89');
       }
     }
-    return art+text([shape==='parallelogram'&&state.tab===1&&state.cutEnd==='left'&&t===1?s+b/2:b/2,-.55],'b = '+b)+(shape==='trapezium'?text([s+a/2,h+.6],'a = '+a):'');
+    response.innerHTML=(demo?'':disclose('completion','completion',[T('顯示填補輪廓','Show completion outline'),T('隱藏填補輪廓','Hide completion outline')]))+
+      (completion&&!demo?'<div class="fit-options">'+gaps.map(g=>'<button data-do="gap'+g.id+'" aria-pressed="'+g.chosen+'">'+gapName(g.id)+'</button>').join('')+
+        ['plus','minus'].map((key,i)=>'<button data-do="'+key+'" aria-pressed="'+(guess===key)+'">'+
+        (i?T('− 減','− Subtract'):T('＋ 加','＋ Add'))+'</button>').join('')+'</div>':'')+
+      ((completion||demo)&&active.length?disclose('guides','guides',[T('補片尺寸與算式','Piece dimensions'),T('收起尺寸','Hide dimensions')]):'')+
+      disclose('result','reveal',[T('示範完整減法','Show full subtraction'),T('收起示範','Hide demonstration')]);
+    const working=equation?'<span class="math fit-calculation">'+equation+'</span>':'';
+    const comparison=demo&&parts?.length>1&&correct&&Math.abs(parts.reduce((n,p)=>n+M.area(p),0)-value)<1e-7?'<span class="math fit-calculation">'+T('切割','Dissection')+' · '+parts.map(p=>f(M.area(p))).join(' + ')+(parts.some(p=>+f(M.area(p))!==M.area(p))?' ≈ ':' = ')+f(value)+' cm²</span>':'';
+    return {art,message:measurements+working+comparison+message};
   }
-  function canRearrange({shape,b,s}){
-    return shape==='triangle'||shape==='trapezium'||(shape==='parallelogram'&&s>0&&s<=b);
+  function misconception(response){
+    const {kind,error,b,h,s,a}=diagnostic,{guides,result}=display();
+    const reveal=disclose('result','reveal',[T('顯示計算','Show calculation'),T('隱藏計算','Hide calculation')]);
+    if(error==='add'){
+      const c=M.composite(kind,b,h),added=c.fills.reduce((n,p)=>n+M.area(p),0);
+      const outer=b*h;
+      response.innerHTML=disclose('guides','guides',[T('顯示填補部分','Show added regions'),T('隱藏填補部分','Hide added regions')])+reveal;
+      return {art:polygon(c.outline)+(guides?c.fills.map(p=>polygon(p,'#f5cc89')).join(''):''),
+        message:result?outer+' − '+f(added)+' = '+f(M.area(c.outline))+' cm² · '+T('錯式','Incorrect')+' '+outer+' + '+f(added)+' = '+f(outer+added)+' cm²':
+          T('補成外框後，還要加上補片嗎？','Once we have the rectangle, should we add the pieces?'),
+        box:[-1,-1,b+2,h+2]};
+    }
+    const shape=diagnosticShapes[error],p=M.simple(shape,b,h,a,s);
+    const area=M.area(p),perimeter=M.perimeter(p),slant=M.distance(p[0],p.at(-1));
+    const height=s+(s>b/2?-.26:.26);
+    let art=polygon(p)+text([b/2,-.55],'b = '+b)+(error==='one'?text([s+a/2,h+.58],'a = '+a):'');
+    if(guides){
+      art+=line([s,0],[s,h],'#6851bc','stroke-dasharray=".16 .12"')+
+        (s<0?line([s,0],[0,0]):s>b?line([b,0],[s,0]):'')+
+        '<polyline points="'+height+',0 '+height+',.26 '+s+',.26" fill="none" stroke="#6851bc" stroke-width=".06"/>'+text([s-.4,h/2],'h');
+      if(error==='slant')art+=line([0,0],[s,h],'#b15316');
+    }
+    const hint=T('左右拖動頂點，哪個長度會變？','Drag the vertex sideways. Which length changes?');
+    response.innerHTML='<p class="hint51">'+hint+'</p>'+disclose('guides','guides',[T('顯示輔助線','Show guides'),T('隱藏輔助線','Hide guides')])+reveal;
+    art+='<circle cx="'+s+'" cy="'+h+'" r=".30" stroke="white" stroke-width=".06" fill="#087a73"/><circle data-shift tabindex="0" role="slider" aria-label="'+hint+'" aria-valuenow="'+s+'" aria-valuemin="-4" aria-valuemax="10" cx="'+s+'" cy="'+h+'" r="1" fill="transparent" style="cursor:grab;touch-action:none"/>';
+    const expression={parallelogram:'b × h',triangle:'½ × b × h',trapezium:'½ × (a + b) × h'}[shape];
+    const measure=(n,unit)=>(+f(n)===n?' = ':' ≈ ')+f(n)+' '+unit;
+    const trial={slant:T('底 × 左邊長','Base × left side')+measure(b*slant,'cm²'),half:'b × h = '+2*area+' cm²',one:'½ × b × h = '+b*h/2+' cm²',perimeter:T('周界','Perimeter')+measure(perimeter,'cm')};
+    let message=names()[shape]+' · '+T('先猜想，再找一個能驗證想法的例子。','Predict, then find an example that tests your idea.');
+    if(result){
+      message='<div class="call51"><span class="math">'+expression+' = '+f(area)+' cm²</span>'+
+        (error==='shear'?T('只改水平偏移，底與垂直高維持不變，面積亦不變。','A sideways shift preserves both base and perpendicular height, so area stays fixed.'):
+        T('比較','Compare')+' · '+trial[error])+'</div>';
+      if(error==='slant'&&s===0)message+=T('此時左邊與底邊垂直。改變偏移再比較。','Here the left side is perpendicular to the base. Change the offset and compare again.');
+    }
+    if(guides)message+=' h = '+h+' cm · '+T('左邊長','Left side')+measure(slant,'cm');
+    const reach=shape==='triangle'?0:shape==='trapezium'?a:b;
+    const width=lab.querySelector('.work>svg').clientWidth;
+    const pad=width<420?3:1.75;
+    return {art,message,box:[-4-pad,-pad,14+reach+2*pad,h+2*pad]};
   }
-  function fitRearrangement(box,{center:[cx,cy],reach,gap}){
-    // Include the full rotation and slide envelope at every animation position.
-    const x=Math.min(box[0],cx-reach-1),y=Math.min(box[1],cy-reach-1);
-    const right=Math.max(box[0]+box[2],cx+gap+reach+1),top=Math.max(box[1]+box[3],cy+reach+1);
-    return [x,y,right-x,top-y];
+  function sizeDiagnostic(svg){
+    const group=svg.querySelector('g'),point=svg.querySelector('[data-shift]');
+    if(!point)return;
+    const scale=Math.abs(group.getScreenCTM().a)||1;
+    for(const el of group.querySelectorAll('text')){
+      el.setAttribute('font-size',18/scale);
+      el.style.strokeWidth=3/scale;
+      const t=el.textContent;
+      if(t.startsWith('b ='))el.setAttribute('y',23/scale);
+      if(t.startsWith('a ='))el.setAttribute('y',-diagnostic.h-16/scale);
+      if(t==='h')el.setAttribute('x',diagnostic.s-16/scale);
+    }
+    point.setAttribute('r',22/scale);
+    point.previousElementSibling.setAttribute('r',8/scale);
+    point.previousElementSibling.setAttribute('stroke-width',2/scale);
   }
-  function snapPoints(p){return p.flatMap((a,i)=>{const b=p[(i+1)%p.length];return [a,...[.25,.5,.75].map(t=>a.map((x,k)=>x+(b[k]-x)*t))];});}
   function draw(){
     const svg=lab.querySelector('.work > svg'),out=lab.querySelector('.work > output'),response=lab.querySelector('#response');
-    for(const el of [svg,out,lab.querySelector('#controls')])el.hidden=state.tab===5;
-    if(state.tab===5){ChapterAssessmentUI.mount(response,1,state.lang);return;}
     const focusedAction=response.contains(document.activeElement)?document.activeElement.dataset.do:null;
-    let art='',message='',box=[-6,-9,42,26];response.innerHTML='';
-    if(state.tab===0){
-      const rhombusSelected=state.example==='rhombus';
-      lab.querySelector('[data-key=angle]').closest('label').hidden=!rhombusSelected;
-      lab.querySelector('[data-key=n]').closest('label').hidden=rhombusSelected;
-      const p=points,check=M.classify(p),special=['curve','open','crossed'].includes(state.example);
-      box=[-.8,-.8,12,12];
-      art=state.example==='open'?'<polyline points="'+p.map(v=>v.join(',')).join(' ')+'" fill="none" stroke="#173042" stroke-width=".075"/>':state.example==='curve'?'<path d="M '+p.map(v=>v.join(',')).join(' L ')+' Q 0,-1 '+p[0].join(',')+' Z" fill="#f5cc89" stroke="#173042" stroke-width=".075"/>':polygon(p);
-      p.forEach((v,i)=>{
-        const label=String.fromCharCode(65+i),movable=state.example!=='rhombus'||i>=2;
-        art+='<circle '+(movable?'data-vertex="'+i+'" tabindex="0" role="button" aria-label="'+T('用方向鍵移動頂點 ','Use arrow keys to move vertex ')+label+'" ':'')+
-          'cx="'+v[0]+'" cy="'+v[1]+'" r=".19" fill="#08786d"/>';
-        if(display().labels)art+=text([v[0],v[1]-.3],label);
-      });
-      response.innerHTML=disclose('labels','labels',[T('標記頂點','Label vertices'),T('隱藏頂點標記','Hide vertex labels')])+
-        disclose('result','reveal',[T('顯示分類與量度','Show classification and measures'),T('隱藏分類與量度','Hide classification and measures')]);
-      if(display().result)message=special&&state.example!=='crossed'?T('這不是多邊形：需要封閉而且所有邊都是線段。','A polygon needs a closed boundary made of straight segments.'):typeof check==='string'?T('無效或退化：檢查相交、重合或共線頂點。','Invalid or degenerate: check crossings, overlaps or collinear vertices.'): (check.regular?T('正多邊形','Regular polygon'):check.concave?T('凹多邊形','Concave polygon'):T('凸多邊形','Convex polygon'))+' · '+check.lengths.map((n,i)=>String.fromCharCode(65+i)+String.fromCharCode(65+(i+1)%p.length)+' '+f(n)).join(' · ')+'<br>'+check.angles.map((n,i)=>String.fromCharCode(65+i)+' '+f(n)+'°').join(' · ');
-    }
-    if(state.tab===1||state.tab===4){
-      if(state.tab===4&&state.error==='add'){
-        const c=M.composite(state.kind,state.b,state.h),added=c.fills.reduce((n,p)=>n+M.area(p),0);
-        const outer=state.b*state.h;
-        response.innerHTML=disclose('guides','guides',[T('顯示填補部分','Show added regions'),T('隱藏填補部分','Hide added regions')]);
-        art=polygon(c.outline)+(display().guides?c.fills.map(p=>polygon(p,'#f5cc89')).join(''):'');
-        message=display().result?outer+' − '+f(added)+' = '+f(M.area(c.outline))+' cm² · '+T('錯式','Incorrect')+' '+outer+' + '+f(added)+' = '+f(outer+added)+' cm²':
-          T('先預測，完成大外框後應加還是減？','Predict whether to add or subtract after completing the larger outline.');
-      }else{
-        const model=formulaModel(),{shape,b,h,s,area,perimeter,slant}=model;
-        response.innerHTML=shape==='compare'?'':disclose('guides','guides',[T('顯示輔助線','Show guides'),T('隱藏輔助線','Hide guides')]);
-        art=formula(model);if(shape==='compare')box=[-2,-2,30,21];
-        if(state.tab===1&&shape==='parallelogram'){
-          const minX=Math.min(0,s)-1.25,maxX=Math.max(b,b+s)+1.25;
-          box=[minX,-1.3,maxX-minX,h+2.6];
-          if(canRearrange(model)){
-            response.innerHTML=button('leftCut',T('選左切片','Left piece'))+button('rightCut',T('選右切片','Right piece'))+
-              button('whole',T('還原整片','Restore whole'))+disclose('destination','destination',[T('顯示接收位置','Show destination'),T('隱藏接收位置','Hide destination')])+response.innerHTML;
-          }
-        }
-        if(model.motion)box=fitRearrangement(box,model.motion);
-        const formulaText={rectangle:'b × h',square:'b × b',parallelogram:'b × h',triangle:'½ × b × h',trapezium:'½ × (a + b) × h'};
-        message=display().result&&shape!=='compare'?formulaText[shape]+' = '+f(area)+' cm²':T('先預測。改變一個參數，看看面積如何變化。','Predict first. Change one parameter and observe what happens to area.');
-        if(state.tab===4){
-          message=names()[shape]+' · '+message;
-          if(display().result){
-            const comparison={slant:f(b*slant)+' cm²',half:f(2*area)+' cm²',one:f(b*h/2)+' cm²',perimeter:f(perimeter)+' cm'};
-            message+='<br>'+(state.error==='shear'?T('只改水平偏移，底與垂直高維持不變，面積亦不變。','Changing the horizontal offset leaves base, perpendicular height and area unchanged.'):
-              T('比較','Compare')+' '+comparison[state.error]);
-            if(state.error==='slant'&&s===0)message+=' · '+T('此時左邊與底邊垂直。改變偏移再比較。','Here the left side is perpendicular to the base. Change the offset and compare again.');
-          }
-        }
-        if(display().guides&&['triangle','trapezium','parallelogram'].includes(shape))message+=' · h = '+h+' cm · '+T('左邊長','Left side')+' = '+f(slant)+' cm';
-        if(state.tab===1){
-          const enabled=canRearrange(model);
-          lab.querySelector('[data-do=play]').disabled=!enabled;
-          lab.querySelector('[data-key=t]').disabled=!enabled;
-          if(!enabled&&timer){clearInterval(timer);timer=null;}
-          if(shape==='parallelogram'){
-            const joined=canRearrange(model)&&state.cutEnd&&state.t===1;
-            if(s===0)message=T('水平偏移為零，原圖已是長方形。','With zero offset, the original shape is already a rectangle.')+(display().result?' · '+b+' × '+h+' = '+f(area)+' cm²':'');
-            else if(!enabled)message+=' · '+T('這種一次切移須滿足 0 < s ≤ b。','This one-cut construction requires 0 < s ≤ b.');
-            else if(joined)message=T('切片已貼合，兩塊正好組成長方形。','The edges meet and the two pieces form a rectangle.')+(display().result?' · '+b+' × '+h+' = '+f(area)+' cm²':'');
-            else message=T('選一角，沿底邊方向移到另一端。哪個位置能讓邊完全吻合？','Choose a corner and slide it to the other end. Where do the edges meet exactly?')+
-              (display().result?' · '+T('原平行四邊形面積','Original parallelogram area')+' · '+b+' × '+h+' = '+f(area)+' cm²':'');
-          }
-        }
-      }
-      response.innerHTML+=disclose('result','reveal',[T('顯示計算','Show calculation'),T('隱藏計算','Hide calculation')]);
-    }
-    if([2,3,5].includes(state.tab)){
-      const c=state.tab===5?q.shape:M.composite(state.kind,state.b,state.h);
-      box=[-3,-2,17,13];
-      art=c.open?'<polyline points="'+c.outline.map(v=>v.join(',')).join(' ')+'" fill="none" stroke="#173042" stroke-width=".08"/>':polygon(c.outline);
-      if((state.tab===2||state.tab===5&&q.type==='cut')){
-        if(parts)art=parts.map((p,i)=>polygon(p,['#a9dcd2','#f5cc89'][i])).join('');
-        art+=snapPoints(c.outline).map((v,i)=>'<circle data-snap="'+i+'" cx="'+v[0]+'" cy="'+v[1]+'" r=".16" fill="'+(selected===i?'#bf3e52':'#11695f')+'"/>').join('');
-        if(parts)response.innerHTML=disclose('result','reveal',[T('顯示各部分的面積','Show component areas'),T('隱藏各部分的面積','Hide component areas')]);
-        if(state.tab===2)message=parts&&display().result?parts.map(p=>f(M.area(p))).join(' + ')+' = '+f(M.area(c.outline))+' cm²<br>'+parts.map((p,i)=>(i+1)+': '+p.map((v,j)=>f(M.distance(v,p[(j+1)%p.length]))).join(', ')+' cm').join(' · '):parts?'':T('選兩個邊界吸附點，切線須留在圖形內。','Select two boundary points. The segment must stay inside the figure.');
-      }
-      if(state.tab===3){
-        if(display().completion)art+=c.fills.map((p,i)=>polygon(p,addedRegions.has(i)?'#f5cc89':'transparent','data-fill="'+i+'" stroke-dasharray=".12 .12"')).join('');
-        message=display().completion?T('選取要補上的區域，再預測應加還是減。','Select the added regions, then predict whether to add or subtract.'):
-          T('先觀察原圖，想像可以補成甚麼圖形。','Inspect the original figure and imagine a shape that would complete it.');
-        response.innerHTML=disclose('completion','completion',[T('顯示填補輪廓','Show completion outline'),T('隱藏填補輪廓','Hide completion outline')])+
-          (display().completion?button('plus',T('加','Add'))+button('minus',T('減','Subtract')):'')+
-          disclose('result','reveal',[T('顯示減法算式','Show subtraction'),T('隱藏減法算式','Hide subtraction')]);
-        if(display().result){
-          const added=c.fills.reduce((n,p)=>n+M.area(p),0);
-          const feedback=display().guess==='minus'?T('正確，補上的部分須扣除。','Correct. Subtract the added region.'):
-            display().guess==='plus'?T('大外框已包含新增部分。','The completed outline already includes the added region.'):'';
-          message=state.b*state.h+' − '+f(added)+' = '+f(M.area(c.outline))+' cm²'+(feedback?'<br>'+feedback:'');
-          if(parts)message+=' · '+parts.map(p=>f(M.area(p))).join(' + ');
-        }
-      }
-
-    }
-    svg.style.touchAction=state.tab===0||(state.tab===1&&state.shape==='parallelogram'&&canRearrange(formulaModel()))?'none':'';
-    const [x,y,w,h]=box;svg.setAttribute('viewBox',[x+w*(1-1/state.zoom)/2,y+h*(1-1/state.zoom)/2,w/state.zoom,h/state.zoom].join(' '));
-    svg.innerHTML='<g transform="translate(0 '+(2*y+h)+') scale(1 -1)">'+art.replace(/<text x="([^"]+)" y="([^"]+)"([^>]*)>/g,(_,x,y,a)=>'<text x="'+x+'" y="'+(-Number(y))+'" transform="scale(1 -1)"'+a+'>')+'</g>';
-    out.innerHTML=message+(result?'<br><b>'+result+'</b>':'');
+    let scene;
+    if(state.tab===3){
+      const {kind,b,h,x,y}=shared;
+      scene=fitting(M.composite(kind,b,h,x,y),response);
+      scene.box=[-.8,-.8,b+1.6,h+1.6];
+      if(shared.parts?.length>1) response.insertAdjacentHTML('beforeend','<small>'+T('已保留切法。改形或改尺寸會清除切線。','Cut saved. Changing the shape or dimensions clears the cuts.')+'</small>');
+    }else scene=misconception(response);
+    const [x,y,w,h]=drag?.box||scene.box;
+    const maxZoom=state.tab===3?Math.min(w/(w-1.4),h/(h-1.4)):Math.min(w/(w-1),h/(h-.6));
+    const zoom=display().zoom=Math.min(display().zoom,maxZoom);
+    lab.querySelector('[data-do=zoomIn]').disabled=zoom>=maxZoom;
+    lab.querySelector('[data-do=zoomOut]').disabled=zoom<=.6;
+    svg.setAttribute('viewBox',[x+w*(1-1/zoom)/2,y+h*(1-1/zoom)/2,w/zoom,h/zoom].join(' '));
+    svg.innerHTML='<g transform="translate(0 '+(2*y+h)+') scale(1 -1)">'+scene.art.replace(/<text x="([^"]+)" y="([^"]+)"([^>]*)>/g,(_,x,y,a)=>'<text x="'+x+'" y="'+(-Number(y))+'" transform="scale(1 -1)"'+a+'>')+'</g>';
+    if(state.tab===4)sizeDiagnostic(svg);
+    out.innerHTML=scene.message;
     if(focusedAction)response.querySelector('[data-do="'+focusedAction+'"]')?.focus({preventScroll:true});
   }
-  function grade(ok){result=ok?T('正確。','Correct.'):T('再檢查圖形條件、垂直高或各部分是否重疊。','Check closure, perpendicular height and whether the regions overlap.');if(typeof q.answer==='number')result+=' · '+T('答案','Answer')+' '+f(q.answer)+(q.type==='inverse'?' cm':' cm²');draw();}
+  function toggleGap(id,keyboard=false){
+    if(addedRegions.has(id))addedRegions.delete(id);else addedRegions.add(id);
+    draw();
+    if(keyboard)lab.querySelector('[data-fill="'+id+'"]').focus({preventScroll:true});
+  }
+  const own=()=>[3,4].includes(state.tab)&&!modes[state.tab];
   lab.addEventListener('input',e=>{
     const key=e.target.dataset.key;
-    if(!key||!e.target.validity.valid||e.target.value==='')return;
-    state[key]=e.target.type==='number'||e.target.type==='range'?+e.target.value:e.target.value;
-    result='';
-    if(key==='shape'){
-      clearInterval(timer);timer=null;state.t=0;state.cutEnd=null;Object.assign(display(),{guides:false,result:false,destination:false});
-      lab.querySelector('[data-key=t]').value=0;
-    }
-    if(key==='t'&&state.shape==='parallelogram'&&!state.cutEnd)state.cutEnd='left';
-    if(state.tab===1&&state.shape==='parallelogram'&&['b','h','s'].includes(key)&&!canRearrange(formulaModel())){
-      setProgress(0);state.cutEnd=null;
+    if(!own()||!key||!e.target.validity.valid||e.target.value==='')return;
+    const next=e.target.type==='number'?+e.target.value:e.target.value;
+    if(next===model()[key])return;
+    model()[key]=next;
+    if(state.tab===3){
+      shared.x=shared.y=shared.parts=null;
+      fitShape=JSON.stringify([shared.kind,shared.b,shared.h,null,null]);
+      addedRegions.clear();
+      Object.assign(views[3],{guess:null,result:false,guides:false});
     }
     if(key==='error'){
-      if(state.error==='add'){state.b=clamp(state.b,4,10);state.h=clamp(state.h,3,8);}
-      Object.assign(display(),{guides:false,result:false});
+      if(diagnostic.error==='add'){diagnostic.b=clamp(diagnostic.b,4,10);diagnostic.h=clamp(diagnostic.h,3,8);}
+      views[4]=fresh();
       build();
       lab.querySelector('[data-key=error]').focus({preventScroll:true});
       return;
     }
-    if(key==='example'||key==='n')resetPolygon();
-    if(['angle','example'].includes(key)&&state.example==='rhombus')rhombus();
-    if(['kind','b','h','level'].includes(key)){parts=null;selected=null;addedRegions.clear();if(state.tab===3)display().guess=null;}
-    if(key==='level')q=M.question(state.level);
     draw();
   });
-  function rhombus(){const a=state.angle*Math.PI/180,x=4*Math.cos(a),y=4*Math.sin(a);points=[[3,3],[7,3],[7+x,3+y],[3+x,3+y]];}
+  lab.addEventListener('focusout',e=>{
+    const input=e.target;
+    if(own()&&input.type==='number'&&input.dataset.key)input.value=model()[input.dataset.key];
+  });
   lab.addEventListener('click',e=>{
-    const snap=e.target.dataset.snap;
-    if(snap!==undefined){const c=state.tab===5?q.shape:M.composite(state.kind,state.b,state.h),p=snapPoints(c.outline);if(selected===null)selected=+snap;else{parts=M.split(c.outline,p[selected],p[+snap]);selected=null;result=parts?T('合法切割','Valid cut'):T('切線須在內部，而且不能沿邊或穿過第三個邊界點。','The cut must stay inside and must not follow an edge or cross a third boundary point.');}draw();return;}
-    if(e.target.dataset.fill!==undefined){const id=+e.target.dataset.fill;if(addedRegions.has(id))addedRegions.delete(id);else addedRegions.add(id);draw();return;}
-    if(e.target.dataset.answer){grade(e.target.dataset.answer===q.answer);return;}
-    const action=e.target.dataset.do;if(!action)return;
+    const {scene,do:action,fill}=e.target.dataset;
+    if(scene!==undefined){modes[state.tab]=scene==='1';build();lab.querySelector('[data-scene="'+scene+'"]').focus({preventScroll:true});return;}
     if(['zh','en','bi'].includes(action)){state.lang=action;ChapterFive.save(action);build();return;}
-    if(action.startsWith('tab')){
-      clearInterval(timer);timer=null;state.tab=+action.slice(3);state.zoom=1;result='';selected=null;
-      if([2,3].includes(state.tab)||(state.tab===4&&state.error==='add')){state.b=clamp(state.b,4,10);state.h=clamp(state.h,3,8);}
-      build();return;
+    if(/^tab[0-5]$/.test(action)){state.tab=+action.slice(3);build();lab.querySelector('[data-do="'+action+'"]').focus({preventScroll:true});return;}
+    if(!own())return;
+    if(fill!==undefined){toggleGap(+fill);return;}
+    if(!action)return;
+    if(action==='gap0'||action==='gap1'){toggleGap(+action.slice(-1));return;}
+    const d=display();
+    if(action==='reveal')d.result=!d.result;
+    if(action==='guides')d.guides=!d.guides;
+    if(action==='completion'){d.completion=!d.completion;d.result=false;}
+    if(action==='plus'||action==='minus')d.guess=action;
+    if(action==='reset'){
+      if(state.tab===3)clearFit();
+      else{views[4]=fresh();Object.assign(diagnostic,{kind:'L',b:8,h:4,s:2,a:5});build();return;}
     }
-    if(action==='check'){if(q.type==='cut'&&!parts){result=T('請先完成合法切割。','Make a valid cut before submitting.');draw();return;}const input=lab.querySelector('#answer');if(input.value==='')return;grade(Math.abs(+input.value-q.answer)<.001&&(q.type!=='cut'||!!parts));return;}
-    if(action==='yes'||action==='no'){grade((action==='yes')===q.answer);return;}
-    if(action==='next'){q=M.question(state.level);parts=null;selected=null;result='';}
-    if(action==='predictRegular'){result=T('把菱形角度改離 90°，比較四條邊與四個角。','Change the rhombus angle away from 90° and compare its sides and angles.');state.example='rhombus';rhombus();build();return;}
-    if(action==='leftCut'||action==='rightCut'||action==='whole'){
-      clearInterval(timer);timer=null;state.cutEnd=action==='whole'?null:action==='leftCut'?'left':'right';setProgress(0);
-      if(action==='whole')Object.assign(display(),{guides:false,result:false,destination:false});
-    }
-    if(action==='destination')display().destination=!display().destination;
-    if(action==='labels')display().labels=!display().labels;
-    if(action==='reveal')display().result=!display().result;
-    if(action==='guides')display().guides=!display().guides;
-    if(action==='completion')display().completion=!display().completion;
-    if(action==='plus'||action==='minus'){display().result=true;display().guess=action;}
-    if(action==='reset'){parts=null;selected=null;addedRegions.clear();Object.assign(display(),{guides:false,result:false,completion:false,guess:null});result='';}
-    if(action==='zoomOut')state.zoom=Math.max(.6,state.zoom/1.2);
-    if(action==='zoomIn')state.zoom=Math.min(2,state.zoom*1.2);
-    if(action==='resetView')state.zoom=1;
-    if(action==='play'){
-      if(timer){clearInterval(timer);timer=null;}
-      else{
-        if(state.shape==='parallelogram'&&!state.cutEnd)state.cutEnd='left';
-        if(state.t===1)setProgress(0);
-        timer=setInterval(()=>{setProgress(Math.min(1,state.t+.02));draw();if(state.t===1){clearInterval(timer);timer=null;}},45);
-      }
-    }
+    if(action==='zoomOut')d.zoom=Math.max(.6,d.zoom/1.2);
+    if(action==='zoomIn')d.zoom*=1.2;
+    if(action==='resetView')d.zoom=1;
     draw();
   });
-  function setProgress(t){
-    state.t=clamp(t,0,1);
-    lab.querySelector('[data-key=t]').value=state.t;
-  }
-  function moveVertex(index,[x,y]){
-    if(state.example==='rhombus'){
-      const anchor=points[3-index];
-      state.angle=clamp(Math.round(Math.atan2(y-anchor[1],x-anchor[0])*180/Math.PI),30,150);
-      rhombus();
-      lab.querySelector('[data-key=angle]').value=state.angle;
-    }else points[index]=[clamp(x,0,10),clamp(y,0,10)];
+  function shift(s){
+    diagnostic.s=clamp(Math.round(2*s)/2,-4,10);
+    lab.querySelector('[data-key=s]').value=diagnostic.s;
     draw();
   }
-  function pointerInPolygon(e){
-    const g=lab.querySelector('.work > svg > g');
-    return new DOMPoint(e.clientX,e.clientY).matrixTransform(g.getScreenCTM().inverse());
+  function cancelDrag(){
+    if(!drag)return;
+    diagnostic.s=drag.s;
+    drag=null;
+    if(state.tab===4&&!modes[4])shift(diagnostic.s);
   }
-  // SVG shapes alone cannot reliably prevent a vertex drag from turning into a page scroll.
-  lab.addEventListener('touchstart',e=>{
-    if(e.target.dataset.vertex!==undefined||e.target.dataset.piece)e.preventDefault();
-  },{passive:false});
-  lab.addEventListener('pointerdown',e=>{
-    if(e.target.dataset.piece&&!drag&&e.button===0){
-      e.preventDefault();clearInterval(timer);timer=null;
-      const startX=pointerInPolygon(e).x,oldEnd=state.cutEnd;
-      state.cutEnd=e.target.dataset.piece;
-      drag={type:'piece',id:e.pointerId,startX,t:state.t,oldEnd};
-      lab.querySelector('.work > svg').setPointerCapture(e.pointerId);
-      draw();return;
+  lab.addEventListener('keydown',e=>{
+    if(!own())return;
+    if(e.key==='Escape')cancelDrag();
+    if(e.target.dataset.fill!==undefined&&['Enter',' '].includes(e.key)){
+      e.preventDefault();if(!e.repeat)toggleGap(+e.target.dataset.fill,true);
     }
-    if(e.target.dataset.vertex===undefined||drag)return;
-    const index=+e.target.dataset.vertex,pointer=pointerInPolygon(e);
-    drag={id:e.pointerId,index,x:points[index][0]-pointer.x,y:points[index][1]-pointer.y,
-      points:points.slice(),angle:state.angle};
-    lab.querySelector('.work > svg').setPointerCapture(e.pointerId);
+    if(e.target.hasAttribute('data-shift')&&['ArrowLeft','ArrowRight'].includes(e.key)){
+      e.preventDefault();shift(diagnostic.s+(e.key==='ArrowLeft'?-.5:.5));
+      lab.querySelector('[data-shift]').focus({preventScroll:true});
+    }
+  });
+  // Chrome may scroll instead of honouring touch-action on SVG children.
+  // Reserve the gesture on handles only, leaving the rest of the board scrollable.
+  lab.addEventListener('touchstart',e=>{
+    if(e.cancelable&&e.target.matches('[data-shift],[data-pull]'))e.preventDefault();
+  },{passive:false});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&drag)cancelDrag();});
+  lab.addEventListener('pointerdown',e=>{
+    if(!own()||!e.target.hasAttribute('data-shift')||drag||e.button!==0)return;
+    const svg=e.target.ownerSVGElement,v=svg.viewBox.baseVal,z=display().zoom;
+    drag={id:e.pointerId,x:e.clientX,s:diagnostic.s,scale:e.target.getScreenCTM().a,
+      box:[v.x+v.width*(1-z)/2,v.y+v.height*(1-z)/2,v.width*z,v.height*z]};
+    svg.setPointerCapture(e.pointerId);
   });
   lab.addEventListener('pointermove',e=>{
     if(drag?.id!==e.pointerId)return;
-    const p=pointerInPolygon(e);
-    if(drag.type==='piece'){
-      const direction=state.cutEnd==='left'?1:-1,next=drag.t+direction*(p.x-drag.startX)/state.b;
-      setProgress(next>.985?1:next<.015?0:next);draw();return;
-    }
-    moveVertex(drag.index,[p.x+drag.x,p.y+drag.y]);
+    shift(drag.s+(e.clientX-drag.x)/drag.scale);
   });
-  lab.addEventListener('keydown',e=>{
-    if(e.target.dataset.piece&&['Enter',' ','ArrowLeft','ArrowRight','Home','End'].includes(e.key)){
-      e.preventDefault();clearInterval(timer);timer=null;state.cutEnd=e.target.dataset.piece;
-      const direction=state.cutEnd==='left'?1:-1;
-      if(e.key==='Home'||e.key==='End')setProgress(e.key==='End'?1:0);
-      if(e.key.startsWith('Arrow'))setProgress(state.t+(e.key==='ArrowRight'?1:-1)*direction*.05);
-      draw();lab.querySelector('[data-piece="'+state.cutEnd+'"]').focus({preventScroll:true});return;
-    }
-    if(e.target.dataset.vertex===undefined)return;
-    const delta={ArrowLeft:[-.25,0],ArrowRight:[.25,0],ArrowUp:[0,.25],ArrowDown:[0,-.25]}[e.key];
-    if(!delta)return;
-    e.preventDefault();
-    const index=+e.target.dataset.vertex;
-    if(state.example==='rhombus'){
-      state.angle=clamp(state.angle+(delta[0]||delta[1])*4,30,150);
-      rhombus();
-      lab.querySelector('[data-key=angle]').value=state.angle;
-      draw();
-    }else moveVertex(index,points[index].map((coordinate,i)=>coordinate+delta[i]));
-    lab.querySelector('[data-vertex="'+index+'"]').focus({preventScroll:true});
-  });
-  lab.addEventListener('pointerup',e=>{if(drag?.id===e.pointerId)drag=null;});
-  lab.addEventListener('pointercancel',e=>{
-    if(drag?.id!==e.pointerId)return;
-    if(drag.type==='piece'){setProgress(drag.t);state.cutEnd=drag.oldEnd;drag=null;draw();return;}
-    points=drag.points;
-    state.angle=drag.angle;
-    lab.querySelector('[data-key=angle]').value=state.angle;
-    drag=null;
-    draw();
-  });
+  lab.addEventListener('pointerup',e=>{if(drag?.id===e.pointerId){drag=null;draw();}});
+  lab.addEventListener('lostpointercapture',e=>{if(drag?.id===e.pointerId)cancelDrag();});
+  lab.addEventListener('pointercancel',e=>{if(drag?.id===e.pointerId)cancelDrag();});
   build();
 })();

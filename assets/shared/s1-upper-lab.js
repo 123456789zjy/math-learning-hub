@@ -5,7 +5,6 @@
 
   const areaForm = host.dataset.areaVolumeLab;
   const form = host.dataset.formLab || areaForm;
-  const compactGeometry = Boolean(areaForm) || host.hasAttribute('data-compact-geometry');
   const chapter = host.dataset.formLab ? root.FormLabs[form][Number(host.dataset.chapter)] : areaForm ? root.AreaVolumeLabs[areaForm] : root.S1Labs[Number(host.dataset.chapter)];
   const chapterNumber = Number(host.dataset.chapter);
   const section = chapter.sections.find(entry => entry.path === host.dataset.section);
@@ -47,6 +46,7 @@
     renderModel();
   }
   let practiceVisible = location.hash === '#practice', question, draft = '', submitted = null, hint = false, showSolution = false;
+  let questionNumber = 0, solved = 0, firstAttempts = 0, attempted = false, comparisonOpen = false;
   let previous = [], next = [], gesture = null, rangeDrag = null;
   const models = section?.modules.map(module => module.initial()) || [];
   const reveals = models.map(() => new Set());
@@ -75,7 +75,9 @@
     },
     playback(){return ui.button('playback',playbackFrame?['暫停','Pause']:['播放重組','Play rearrangement']);},
     animate(){return ui.button('playback',playbackFrame?['暫停','Pause']:['播放展開','Play unfolding']);},
-    visible(key) { return reveals[active].has(key); },
+    visible(key) {
+      return reveals[active].has(key) && !(teacher && concealResults && currentModule().resultKeys?.includes(key));
+    },
     reveal(key, showLabel, hideLabel) {
       const visible = ui.visible(key);
       return ui.button('reveal', visible ? hideLabel : showLabel, key, visible);
@@ -96,12 +98,24 @@
   function applyAction(key, value) {
     const module = currentModule(), model = models[active];
     const updated = module.act(model, key, value);
-    if (updated && updated !== model && module.resetPresentationOn?.includes(key)) reveals[active].clear();
+    const newProblem = updated && module.problemChanged?.(model, updated);
+    if (newProblem || (updated && updated !== model && module.resetPresentationOn?.includes(key))) {
+      const editing = newProblem && reveals[active].has('edit-inputs') && module.keepEditor?.(key);
+      reveals[active].clear();
+      if (module.resultKeys) concealResults = false;
+      if (editing) reveals[active].add('edit-inputs');
+      if (newProblem) {
+        previous = [];
+        next = [];
+      }
+    }
     return updated;
   }
 
   function newQuestion() {
     question = (section.practice || section.generate)(Math.random, level);
+    questionNumber++;
+    attempted = comparisonOpen = false;
     draft = question.fields ? question.fields.map(() => '') : '';
     submitted = null;
     hint = false;
@@ -146,19 +160,33 @@
           esc(code)+' · '+content+'</button>';
       }).join('') +
       (locked ? '' : ui.button('proof-back',['撤回上一步','Remove last step'])) + '</div>' : '';
-    const feedback = submitted === null ? '' : '<p role="status" class="' + (submitted ? 'upper-correct' : 'upper-incorrect') + '"><b>' +
+    const canRetry = submitted === false && question.retry && !showSolution;
+    const statusTag = question.diagnoseHtml ? 'div' : 'p';
+    const feedback = submitted === null ? '' : '<' + statusTag + ' role="status" class="' + (submitted ? 'upper-correct' : 'upper-incorrect') + '"><b>' +
       label(submitted ? ['正確。', 'Correct.'] : ['請核對。', 'Check your answer.']) + '</b> ' +
-      practiceText(submitted ? question.solution : question.diagnose?.(question.options ? question.options[Number(draft)] : draft) ||
-        question.feedback || question.hint || ['重新核對圖上標示和題目條件。', 'Check the diagram labels and the conditions in the question.']) + '</p>';
+      (submitted ? (question.solutionHtml ? '' : practiceText(question.solution)) :
+        question.diagnoseHtml?.(ui, draft) || practiceText(question.diagnose?.(question.options ? question.options[Number(draft)] : draft) ||
+        question.feedback || question.hint || ['重新核對圖上標示和題目條件。', 'Check the diagram labels and the conditions in the question.'])) + '</' + statusTag + '>';
     target.innerHTML = '<h2>' + label(['獨立練習', 'Independent Practice']) + '</h2>' +
+      (question.retry ? '<div class="lab-caption"><span data-practice-count>' + t('題號', 'Question') + ' ' + questionNumber +
+        '</span> · <span data-practice-score>' + t('首次答對', 'First try') + ' ' + solved + ' / ' + firstAttempts + '</span></div>' : '') +
       L.difficulty(lang, level, (value, name, selected) => ui.button('level', name, value, selected)) +
       '<p>' + practiceText(question.prompt) + '</p>' + (typeof question.figure === 'function' ? question.figure(ui) : question.figure || '') +
-      proofSteps + (options ? '<div class="controls">' + options + '</div>' : answerInputs) +
-      '<div class="controls">' + (locked ? (submitted ? '' : ui.button('solution', ['查看解法', 'Show solution'], undefined, showSolution)) :
+      proofSteps + (question.mountAnswer ? '<div data-practice-builder></div>' :
+        options ? '<div class="controls">' + options + '</div>' : answerInputs) +
+      '<div class="controls">' + (canRetry ? ui.button('retry', ['再試', 'Try again']) : '') +
+      (locked ? (submitted ? '' : ui.button('solution', showSolution ? ['隱藏解法', 'Hide solution'] : ['查看解法', 'Show solution'], undefined, showSolution)) :
         ui.button('submit', ['提交', 'Submit']) + ui.button('hint', ['提示', 'Hint'], undefined, hint)) +
       ui.button('new', ['下一題', 'New question']) + '</div>' +
       (hint && !locked ? '<p class="lab-caption" data-practice-hint>' + practiceText(currentPracticeHint()) + '</p>' : '') +
-      feedback + (showSolution ? '<p>' + practiceText(question.solution) + '</p>' : '') + '<p data-practice-message role="status"></p>';
+      feedback + (question.solutionHtml && (submitted || showSolution) ? question.solutionHtml(ui) :
+        showSolution ? '<p>' + practiceText(question.solution) + '</p>' : '') + '<p data-practice-message role="status"></p>';
+    question.mountAnswer?.(target.querySelector('[data-practice-builder]'), ui, draft, locked, answer => { draft = answer; });
+    const comparison = target.querySelector('details[data-equation-compare]');
+    if (comparison) {
+      comparison.open = comparisonOpen;
+      comparison.ontoggle = () => { if (comparison.isConnected) comparisonOpen = comparison.open; };
+    }
   }
 
   function replaceKeeping(oldParent, newParent, kept, placeholder) {
@@ -233,7 +261,13 @@
     const results = model.querySelectorAll('[data-lab-result]');
     results.forEach(node => node.toggleAttribute('hidden', teacher && concealResults));
     const resultToggle = host.querySelector('[data-lab-action="conceal"]');
-    if (resultToggle) resultToggle.hidden = results.length === 0;
+    if (resultToggle) {
+      resultToggle.hidden = !results.length && !(currentModule().resultKeys && concealResults);
+      if (currentModule().resultKeys) {
+        resultToggle.textContent = concealResults ? t('揭示結果','Reveal results') : t('隱藏結果','Hide results');
+        resultToggle.setAttribute('aria-pressed', String(concealResults));
+      }
+    }
     const undo = host.querySelector('[data-lab-action="undo"]'), redo = host.querySelector('[data-lab-action="redo"]');
     if (undo) undo.disabled = previous.length === 0;
     if (redo) redo.disabled = next.length === 0;
@@ -250,7 +284,7 @@
 
   function render() {
     const positions = diagramPositions();
-    if (compactGeometry) host.toggleAttribute('data-lab-presenting', teacher);
+    host.toggleAttribute('data-lab-presenting', teacher);
     const modules = section?.modules.map((module, i) => ui.button('module', module.title, i, active === i)).join('');
     const modelTools = '<div class="controls upper-model-tools">' +
       ui.button('reset', ['重設', 'Reset']) + ui.button('undo', ['撤銷', 'Undo']) + ui.button('redo', ['重做', 'Redo']) +
@@ -258,16 +292,20 @@
       (teacher ? ui.button('conceal', concealResults ? ['揭示結果', 'Reveal results'] : ['隱藏結果', 'Hide results'], undefined, concealResults) : '') +
       '</div>';
     const body = section ? '<div class="upper-lab-toolbar"><nav class="module-tabs" aria-label="' + label(['互動模組', 'Interactive modules']) + '">' +
-      modules + '</nav>' + ui.button('teacher', teacher ? ['退出展示', 'Exit presentation'] : ['教師展示', 'Teacher presentation'], undefined, teacher) + '</div>' +
+      modules + '</nav></div>' +
       L.card('<div id="lab-model"></div>' + modelTools) +
       (teacher ? '' : '<section class="lab-panel panel lab-practice" id="practice"></section>') :
       '<section id="upper-review-original" class="lab-panel panel" data-no-inline-practice hidden></section>';
-    host.innerHTML = L.shell({chapter: navigation, index, lang, body, languageButton: (value, name, selected) => ui.button('language', name, value, selected)});
-    if (compactGeometry) {
+    host.innerHTML = L.shell({chapter: navigation, index, lang, body, teacher, languageButton: (value, name, selected) => ui.button('language', name, value, selected)});
+    if (section) {
+      const only=host.querySelector('.upper-lab-toolbar button:only-child');
+      if (only) {
+        only.tabIndex=-1;
+        only.setAttribute('aria-disabled','true');
+        if (only.textContent.trim()===label(section.title)) only.classList.add('same-heading');
+      }
       keepCurrentLinkVisible('.chapter-nav [aria-current="page"]');
       keepCurrentLinkVisible('.module-tabs [data-lab-action="module"][aria-pressed="true"]');
-    }
-    if (section) {
       renderModel(false, null, positions);
       renderPractice();
     } else {
@@ -281,6 +319,7 @@
 
   function change(model, record = true) {
     if (!model || model === models[active]) return;
+    if (currentModule().recordChange) record = record && currentModule().recordChange(models[active], model);
     if (record) {
       previous.push(models[active]);
       if (previous.length > 100) previous.shift();
@@ -303,6 +342,7 @@
       host.querySelector('[data-lab-action="language"][data-value="' + value + '"]')?.focus({preventScroll: true});
     } else if (key === 'module') {
       if (active === Number(value)) return;
+      if (currentModule().resultKeys) concealResults = false;
       active = Number(value);
       figureZoom = 1;
       previous = [];
@@ -319,13 +359,23 @@
       host.querySelector('[data-lab-action="conceal"]')?.focus({preventScroll: true});
     } else if (key === 'reveal' && section) {
       const visible = reveals[active];
+      const masked = currentModule().resultKeys;
+      if (teacher && concealResults && masked?.includes(value)) {
+        masked.forEach(k => visible.delete(k));
+        concealResults = false;
+      }
       if (visible.has(value)) visible.delete(value);
       else visible.add(value);
       renderModel();
     } else if (key === 'reset') {
       figureZoom = 1;
       reveals[active].clear();
-      change(currentModule().initial());
+      if (currentModule().resultKeys) concealResults = false;
+      if (currentModule().reset) {
+        previous = [];
+        next = [];
+        change(currentModule().reset(models[active]), false);
+      } else change(currentModule().initial());
     } else if (key === 'zoom') {
       figureZoom = Math.max(0.75, Math.min(1.75, figureZoom + Number(value) * .25));
       renderModel();
@@ -334,7 +384,8 @@
       if (from.length) {
         const current = models[active], saved = from.pop();
         to.push(current);
-        change(currentModule().presentationActions ? {...saved, presentation: current.presentation} : saved, false);
+        change(currentModule().restore?.(saved, current) ||
+          (currentModule().presentationActions ? {...saved, presentation: current.presentation} : saved), false);
       }
     } else if ((key==='proof-step' || key==='proof-back') && question?.proofCards && submitted===null) {
       const sequence=String(draft[0] || '').trim().split(/[\s,，]+/).filter(Boolean);
@@ -351,6 +402,11 @@
       if (key === 'level') level = Number(value);
       newQuestion();
       renderPractice();
+    } else if (key === 'retry' && question?.retry && submitted === false) {
+      submitted = null;
+      showSolution = false;
+      renderPractice();
+      host.querySelector('[data-upper-answer]')?.focus();
     } else if (key === 'option' || key === 'hint' || key === 'submit' || key === 'solution') {
       if (key === 'submit' && (Array.isArray(draft) ? draft.some(value => !value.trim()) : !draft.trim())) {
         host.querySelector('[data-practice-message]').textContent = question.fields
@@ -364,9 +420,14 @@
       if (key === 'submit') {
         const response = question.options ? question.options[Number(draft)] : draft;
         submitted = root.ReviewMock.grade({source: 'upper', q: question}, response);
+        if (question.retry && !attempted) {
+          attempted = true;
+          firstAttempts++;
+          if (submitted) solved++;
+        }
       }
       renderPractice();
-      const focus = key === 'submit' ? (submitted ? 'new' : 'solution') : key;
+      const focus = key === 'submit' ? (submitted ? 'new' : question.retry ? 'retry' : 'solution') : key;
       host.querySelector('[data-lab-action="' + focus + '"]' + (key === 'option' ? '[data-value="' + value + '"]' : ''))?.focus({preventScroll: true});
     } else if (section) {
       change(applyAction(key, value), recordsAction(key));
@@ -534,14 +595,15 @@
   host.addEventListener('pointerup', endGesture);
   host.addEventListener('pointercancel', endGesture);
   host.addEventListener('lostpointercapture', endGesture);
-  if (section && root.AlgebraDrag) root.AlgebraDrag.connect(host, {
+  const cancelDrag = section && root.AlgebraDrag && root.AlgebraDrag.connect(host, {
+    preview(key) { return currentModule().dragPreview?.(models[active], key); },
     target(from, to) {
       const module = currentModule();
       return from !== to && (module.canDrop?.(models[active], from, to) ?? true);
     },
     drop(from, to) {
       const module = currentModule(), state = models[active];
-      if (module.canDrop?.(state, from, to) === false) {
+      if (!module.handleInvalidDrop && module.canDrop?.(state, from, to) === false) {
         const status = host.querySelector('[data-lab-invalid-drop]');
         if (status && module.invalidDrop) status.textContent = labelText(module.invalidDrop);
         return;
@@ -549,5 +611,18 @@
       change(module.act(state, 'drop', from + '|' + to));
     }
   });
+  if (section?.modules.some(module => module.cancelSelection)) {
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      const module = currentModule();
+      if (!module.cancelSelection) return;
+      const dragging = cancelDrag?.active();
+      const updated = module.cancelSelection(models[active]);
+      if (!dragging && updated === models[active]) return;
+      event.preventDefault();
+      cancelDrag?.();
+      change(updated, false);
+    });
+  }
   render();
 })(globalThis);

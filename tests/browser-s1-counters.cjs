@@ -1,0 +1,97 @@
+const {chromium,webkit}=require('playwright');
+const assert=require('node:assert/strict');
+const origin=process.env.MLH_PREVIEW_URL||'http://127.0.0.1:4278';
+const url=origin+'/labs/s1/chapter-02/2.2-directed-add-subtract/';
+const folder='.school-bank/teacher-sequence/counter/';
+async function check(engine,width,height){
+  const browser=await engine.launch(engine===chromium?{channel:'chrome'}:{});
+  try{
+    const p=await browser.newPage({viewport:{width,height},hasTouch:true});
+    const errors=[];
+    p.setDefaultTimeout(3200);
+    p.on('pageerror',e=>errors.push(e.message));
+    const $=s=>p.locator(s), b=k=>$('[data-model="'+k+'"]');
+    const click=k=>b(k).click();
+    const set=(k,v)=>$('[data-parameter="'+k+'"]').selectOption(String(v));
+    const lang=k=>$('[data-foundation="lang:'+k+'"]').click();
+    const snap=async k=>{
+      assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,k+' page fit '+width);
+      await p.screenshot({path:folder+engine.name()+'-'+width+'-'+k+'.png',fullPage:true});
+    };
+    const net=async()=>Number((await $('[data-counter-net]').textContent()).split(' = ')[1].replace('−','-'));
+    const take=async sign=>{
+      await $('[data-model^="take:"]').filter({hasText:sign}).first().click();await click('remove-counter');
+    };
+    const centre=async loc=>{
+      const r=await loc.boundingBox();
+      return [r.x+r.width/2,r.y+r.height/2];
+    };
+    await p.goto(url);
+    await p.evaluate(()=>document.fonts.ready);
+    assert.equal(await net(),2);
+    assert.equal(await $('[data-line=b]').count(),0);
+    await snap('start');
+    await $('.dc-scale').scrollIntoViewIfNeeded();
+    const rect=await $('.dc-scale').boundingBox();
+    await p.mouse.move(...await centre(b('line:flag')));
+    await p.mouse.down();
+    await p.mouse.move(rect.x+rect.width*11/24,rect.y+82,{steps:9});
+    await p.mouse.up();
+    assert.match(await b('line:flag').textContent(),/−1/);
+    assert.equal(await $('[data-parameter=b]').inputValue(),'-3');
+    await b('zero-pair').dragTo($('.dc-tray'));
+    assert.equal(await $('[data-model^="take:"]').count(),4);
+    await b('zero-pair').tap();await click('zero-pair');await click('zero-pair');
+    assert.equal(await net(),2);
+    await take('+1');assert.equal(await net(),2);
+    await $('[data-model^="take:"]').filter({hasText:'−1'}).first().dragTo(b('remove-counter'));
+    assert.equal(await net(),3);await snap('remove-one');
+    await take('−1');await take('−1');assert.equal(await net(),5);
+    await click('undo');assert.equal(await net(),4);
+    await click('redo');assert.equal(await net(),5);
+    await click('cancel-pair');assert.equal(await net(),5);
+    await click('reveal');assert.equal(await $('[data-line=b]').count(),0);
+    await click('reveal');assert.match(await $('[data-answer]').innerText(),/5/);
+    await lang('bi');await snap('bilingual');
+    assert.match(await b('line:flag').textContent(),/−1/);
+    await set('op','+');assert.match(await $('[data-answer]').textContent(),/−1/);
+    await lang('en');await set('a',0);await set('b',0);
+    assert.equal(await $('.dc-arrow').count(),0);
+    await set('b',0.5);assert.match(await $('.dc-note').innerText(),/half integers/);
+    await lang('zh');await click('grid:6');
+    assert.equal(await $('[data-answer] .frac').innerText().then(t=>t.replace(/\s/g,'')),'16');
+    await snap('sixths');await click('grid:10');
+    assert.match(await $('[data-answer]').textContent(),/−0.7/);await snap('decimal');
+    await lang('bi');await set('a',-6);await set('b',6);
+    await b('line:flag').press('Home');
+    const axis=await $('.dc-scale').boundingBox();
+    await $('.dc-scale').click({position:{x:axis.width-1,y:82}});
+    assert.match(await $('[data-answer]').textContent(),/−12/);await snap('edges');
+    await lang('zh');await set('a',-5);await set('b',-3);
+    assert.match(await $('[data-answer]').textContent(),/−2/);
+    await set('a',-1);await take('−1');assert.equal(await net(),0);
+    await click('zero-pair');await click('zero-pair');await take('−1');await take('−1');
+    assert.equal(await net(),2);
+    await set('op','+');await click('add-operand');assert.equal(await net(),-2);
+    await b('zero-pair').dragTo($('.dc-scale'));assert.equal(await $('[data-model^="take:"]').count(),2);
+    await b('zero-pair').scrollIntoViewIfNeeded();
+    await p.mouse.move(...await centre(b('zero-pair')));await p.mouse.down();
+    await p.mouse.move(...await centre($('.dc-tray')),{steps:6});
+    await p.keyboard.press('Escape');await p.mouse.up();
+    assert.equal(await $('[data-model^="take:"]').count(),2);
+    await click('reset');assert.equal(await $('[data-line=b]').count(),0);
+    await b('line:a').press('ArrowLeft');assert.match(await b('line:a').textContent(),/1\.5/);
+    await click('undo');assert.equal(await net(),2);
+    await click('zero-pair');await click('endpoint');
+    await $('[data-board=present]').click();await $('[data-board=freeze]').click();
+    await $('.board-reference').waitFor({state:'visible'});
+    await snap('compare');
+    await $('[data-board=present]').click();
+    assert.deepEqual(errors,[]);
+    console.log(engine.name(),width,'counters, flag, exact turns, projection pass');
+  }finally{await browser.close();}
+}
+(async()=>{
+  for(const [w,h] of [[1024,768],[390,844],[768,1024],[1440,900]])await check(chromium,w,h);
+  await check(webkit,1024,768);
+})().catch(e=>{console.error(e);process.exitCode=1});

@@ -71,11 +71,17 @@
     const translate=t=>original.map(([x,y])=>[x+(left?b:-b)*t,y]);
     return {cut,original,stationary,moving:translate(Math.max(0,Math.min(1,progress))),target:translate(1),minX:left?s:0};
   }
-  function composite(kind,w,h){
-    const x=Math.floor(w/3),y=Math.floor(h/2);
-    if(kind==='L')return {outline:[[0,0],[w,0],[w,y],[x,y],[x,h],[0,h]],fills:[rect(x,y,w-x,h-y)]};
-    if(kind==='T')return {outline:[[0,h],[w,h],[w,y],[w-x,y],[w-x,0],[x,0],[x,y],[0,y]],fills:[rect(0,0,x,y),rect(w-x,0,x,y)]};
-    return {outline:[[0,0],[w,0],[w,y],[w/2,h],[0,y]],fills:[[[0,y],[w/2,h],[0,h]],[[w,y],[w,h],[w/2,h]]]};
+  function composite(kind,w,h,x=null,y=null){
+    // x measures the left inset (the apex position for a pointed roof).
+    // Both the dissection and the fitting use exactly the same outline.
+    const symmetric=kind==='T'||kind==='flat';
+    x=Math.max(.5,Math.min((w-.5)/(symmetric?2:1),x??(kind==='roof'?w/2:kind==='flat'?w/4:Math.floor(w/3))));
+    y=Math.max(.5,Math.min(h-.5,y??(kind==='flat'?Math.ceil(h/2):Math.floor(h/2))));
+    if(kind==='L')return {x,y,outline:[[0,0],[w,0],[w,y],[x,y],[x,h],[0,h]],fills:[rect(x,y,w-x,h-y)]};
+    if(kind==='T')return {x,y,outline:[[0,h],[w,h],[w,y],[w-x,y],[w-x,0],[x,0],[x,y],[0,y]],fills:[rect(0,0,x,y),rect(w-x,0,x,y)]};
+    const right=kind==='flat'?w-x:x;
+    return {x,y,outline:[[0,0],[w,0],[w,y],[right,h],...(kind==='flat'?[[x,h]]:[]),[0,y]],
+      fills:[[[0,y],[x,h],[0,h]],[[w,y],[w,h],[right,h]]]};
   }
   function question(level,random=Math.random){
     const int=(min,max)=>min+Math.floor(random()*(max-min+1));

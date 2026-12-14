@@ -64,7 +64,7 @@
     switch(q.type) {
       case 'monomial': return equals(q.kind < 3);
       case 'polynomial': return equals(q.kind < 4);
-      case 'coefficient': return equals(q.terms[q.highlight].n/q.terms[q.highlight].d);
+      case 'coefficient': return degrees[q.highlight]>0 && equals(q.terms[q.highlight].n/q.terms[q.highlight].d);
       case 'count': return equals(q.terms.length);
       case 'monoDegree': return equals(degrees[0]);
       case 'polyDegree': return equals(max);
@@ -94,7 +94,8 @@
       q.explain=classificationExplanation(q);
     }
     if(type==='coefficient'){
-      q.highlight=pick(terms.length);
+      const options=terms.flatMap((t,i)=>t.x||t.y?[i]:[]);
+      q.highlight=options[pick(options.length)];
       terms[q.highlight].d=1+pick(4);
       q.answer=A.value(terms[q.highlight],{x:1,y:1});
     }
@@ -111,7 +112,9 @@
       if(type==='mixedOrder'){
         const k=q.axis==='x'?[[0,2],[2,0],[2,2],[1,1]]:[[2,0],[0,2],[2,2],[1,1]];
         terms.splice(0,terms.length,...k.map(s=>A.term(signed(),...s)));
+        for(let i=terms.length-1;i>0;i--){const j=pick(i+1);[terms[i],terms[j]]=[terms[j],terms[i]];}
       }
+      if(A.ordered(terms,q.axis,q.dir))terms.reverse();
       q.answer=terms.map((_,i)=>i).sort((a,b)=>q.dir*(terms[a][q.axis]-terms[b][q.axis]));
       q.explain=explanations.order;
     }

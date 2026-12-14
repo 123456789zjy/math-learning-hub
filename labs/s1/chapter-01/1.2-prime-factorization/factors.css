@@ -1,0 +1,137 @@
+#foundation-lessons .factor-studio {
+  --mint: #eff8f5;
+  --teal: #006d64;
+  --ochre: #a4490b;
+  padding: clamp(12px, 1.5vw, 22px);
+}
+#foundation-lessons .factor-studio :is(button, label) { margin: 0 }
+.factor-studio :is(button, input) { line-height: 1.3 }
+.factor-studio :is(button, input):not(.branch) { min-width: 44px }
+.factor-actions, .factor-top, .factor-prompt, .factor-tree-head, .array-top {
+  display: flex; flex-wrap: wrap; gap: 7px; align-items: center;
+}
+.factor-top, .factor-prompt, .factor-tree-head, .array-top { justify-content: space-between }
+.factor-studio .factor-prompt { margin: 14px 0 }
+.factor-prompt h2 { margin: 0; font-size: clamp(20px, 2vw, 26px); text-wrap: balance; flex: 1 1 300px }
+.factor-studio .factor-number { flex-direction: row; align-items: center; gap: 7px }
+.factor-studio .factor-number input { width: 4.1em; text-align: center; font: 23px/1 var(--font-math); padding: 4px }
+.factor-columns { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr); gap: 20px }
+.factor-columns > * { min-width: 0 }
+.array-space, .power-board, .comparing .saved-tree {
+  background: radial-gradient(circle, #ccdfd9 .8px, transparent 1px) 0 0 / 18px 18px, var(--mint);
+  padding: 15px;
+  border-radius: 15px;
+  color: var(--lab-ink);
+}
+.array-top { font-size: 15px; color: #3b5e5a }
+.array-top .factor-actions { gap: 5px }
+.array-top button { font-size: 20px; color: var(--teal) }
+.array-top .factor-number { font-weight: 550 }
+.array-top .factor-number input { width: 3.2em }
+.dot-board {
+  position: relative;
+  height: clamp(215px, 31vh, 330px);
+  box-sizing: content-box;
+  margin: 5px 0 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+.bead-grid {
+  display: grid;
+  position: relative;
+  align-items: center;
+  justify-items: center;
+  grid-template-columns: repeat(var(--cols), var(--size));
+  grid-template-rows: repeat(var(--rows), var(--size));
+}
+.bead {
+  border-radius: 50%;
+  background: var(--teal);
+  width: 76%; height: 76%;
+}
+.bead.rem { background: #d17622; box-shadow: inset 0 0 0 min(2px, var(--size) / 12) #924406; border-radius: 28% }
+.factor-studio [data-grip] {
+  position: absolute;
+  top: 50%; left: calc(100% + 2px);
+  transform: translateY(-50%);
+  border: 1px solid #86b7b0;
+  color: var(--teal); background: white;
+  box-shadow: 0 3px 7px #15383b10;
+  touch-action: none; cursor: ew-resize; padding: 7px;
+  border-radius: 12px;
+}
+.factor-studio [data-grip] svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 2.5 }
+.bead-grid::after {
+  content: ""; position: absolute; inset: -3px -2px -3px auto; border-right: 2px solid #498f84;
+}
+.dot-evidence { text-align: center; display: grid; margin: 4px 0 12px; line-height: 1.3 }
+.dot-evidence .math, .leaf-product.math, .factor-result .math { font-size: clamp(24px, 2.5vw, 32px); line-height: 1.4; }
+.dot-evidence strong { color: var(--ochre); font-weight: 400 }
+.row-readout { font-size: 16px; color: #365654 }
+.array-bottom { justify-content: center }
+.factor-studio button .math, .factor-studio .pair { line-height: 1; vertical-align: middle }
+.factor-studio .primary { background: var(--teal); border-color: var(--teal); color: white }
+.factor-side { padding: 4px 6px }
+.factor-side h3 { margin: 0 }
+.tree-scroll { width: 100%; overflow: auto; padding-block: 8px }
+.factor-tree { position: relative }
+.factor-studio .factor-tree svg { position: absolute; inset: 0; width: 100%; max-width: none; height: 100%; stroke: #719b99; stroke-width: 2.5 }
+.factor-tree .branch {
+  position: absolute; transform: translate(-50%, -50%);
+  display: grid; place-items: center;
+  min-width: 44px; height: 44px; padding: 0 5px;
+  font: 400 25px/1 var(--font-math); border-radius: 22px; background: #edf5f5; color: var(--lab-ink);
+}
+.factor-tree button.branch { border: 2px solid #77a099; background: white }
+.factor-tree button.branch[aria-pressed=true] { border-color: var(--teal); background: var(--teal); color: white }
+.factor-tree .is-prime { outline: 2px dashed #276c62; outline-offset: 1px }
+.factor-tree .branch:focus-visible { outline: 3px solid var(--lab-focus); outline-offset: 2px }
+.factor-side #tree { min-height: 137px; display: grid; align-items: center; grid-template-columns: minmax(0,1fr) }
+.factor-side .factor-tree button.branch:only-of-type { min-width: 62px; height: 62px; border-radius: 50%; font-size: 34px }
+.leaf-product, .factor-result { text-align: center; color: var(--teal) }
+.factor-side .factor-help { color: var(--lab-muted); line-height: 1.5 }
+.factor-side #factors { padding: 8px 0 13px; border-top: 1px solid var(--lab-border) }
+.factor-result { padding-top: 8px }
+.factor-columns.comparing { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+.factor-columns:not(.comparing) .saved-tree, .pairing { border-top: 1px solid var(--lab-border); padding: 12px 0 }
+.comparing .saved-tree h3 { margin-top: 0; min-height: 44px; display: flex; align-items: center }
+.pairing table { text-align: center; border-collapse: collapse; width: 100% }
+.pairing :is(th,td) { border-bottom: 1px solid var(--lab-border); padding: 4px 6px }
+.factor-notice:not(:empty) { color: var(--lab-error); padding: 9px 12px; background: var(--lab-error-bg); margin-top: 10px; border-radius: 10px }
+.power-board { display: grid; gap: 16px; padding: clamp(12px, 2.3vw, 32px) }
+.power-board .factor-actions { justify-content: center }
+.power-line { display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 12px }
+.power-line > span { font-size: 18px; font-weight: 650 }
+.power-line .math { font-size: clamp(26px, 3vw, 42px); line-height: 1.45 }
+.power-terms { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .3em }
+.power-terms b { color: var(--teal); padding: .1em .32em; border-radius: 10px; background: white; font-weight: 400 }
+.power-form { color: var(--teal); white-space: nowrap }
+.power-board p { text-align: center; margin-block: 0 }
+@media (max-width: 880px) {
+  .factor-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px }
+  .factor-actions { gap: 5px }
+  .factor-studio button { padding: 7px 9px }
+  .factor-studio .array-space { padding: 12px }
+  .factor-columns .array-top { justify-content: center; gap: 4px }
+  .factor-columns .array-top > span { flex-basis: 100%; text-align: center }
+}
+@media (max-width: 690px) {
+  .factor-columns, .factor-columns.comparing { grid-template-columns: minmax(0,1fr) }
+  .factor-studio .factor-prompt { margin: 9px 0 }
+  .factor-top, .factor-prompt { gap: 7px }
+  .factor-top > .factor-actions { width: 100% }
+  .factor-top button { flex-grow: 1 }
+  .factor-studio .dot-board { height: 185px }
+  .factor-side #tree { min-height: 85px }
+  .array-top .factor-number input { width: 2.8em }
+  .factor-studio [data-grip] { left: calc(100% + 1px) }
+  .power-terms.math { gap: 4px; font-size: clamp(19px, 5.5vw, 27px) }
+  .power-terms b { padding-inline: 4px }
+  .power-line > span { width: 100%; text-align: center }
+  .factor-studio button.branch { padding: 0 4px }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .factor-tree .branch, .power-terms b:last-child { animation: factor-arrive .18s ease-out }
+  @keyframes factor-arrive { from { opacity: .72 } }
+}

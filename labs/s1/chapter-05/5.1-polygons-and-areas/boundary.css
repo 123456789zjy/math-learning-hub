@@ -1,0 +1,41 @@
+/* Boundary and tiling controls share the existing chapter panel and type scale. */
+.boundary51 .b51-pair,.boundary51 .b51-form,.boundary51 .b51-history{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:6px;
+}
+.boundary51 .head51 .b51-pair{display:flex;flex-wrap:wrap}
+.boundary51 .head51 strong{flex:1 1 16rem}
+.boundary51 .tools51{gap:9px}
+.boundary51 .tools51>button[data-do=reveal][aria-pressed=false]{
+  border-color:var(--lab-nav-border);
+  background:#edf7f5;
+  color:var(--lab-nav-selected)
+}
+.boundary51 .b51-form{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:end}
+.boundary51 .b51-form label,.boundary51 .b51-range{
+  display:flex;
+  flex-direction:row;
+  flex-wrap:wrap;
+  align-items:center;
+  line-height:1.25;
+  gap:5px;
+}
+.boundary51 .b51-form label input[type=number]{flex:1 1 64px;min-width:62px;width:68px;padding:6px 7px}
+.boundary51 .b51-range input{flex:1;min-width:92px}
+.boundary51 .b51-history{
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  border-top:1px solid var(--lab-border);
+  padding-top:10px;
+  margin-top:2px;
+}
+.boundary51 .b51-opt{display:flex;gap:6px;flex-wrap:wrap}
+.boundary51 .b51-opt button:is(:first-child,:last-child){flex:1 1 auto}
+.boundary51 .tools51 button{padding-inline:6px;overflow-wrap:anywhere}
+.boundary51 .tools51 select{padding-inline:7px}
+.work.boundary51 svg text{font:400 20px var(--font-math);stroke-width:4px;stroke-linejoin:round}
+.work.boundary51 svg [data-b51]{cursor:grab;touch-action:none;outline:none}
+.work.boundary51 svg [data-b51]:focus-visible{stroke:var(--lab-focus);stroke-width:2.5px}
+.work.boundary51 svg [data-b51]:active{cursor:grabbing}
+.boundary51 output strong{color:var(--lab-nav-selected)}
+@media (max-width:739px){.work.boundary51 svg text{font-size:17px}}

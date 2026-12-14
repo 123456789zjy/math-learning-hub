@@ -1,0 +1,100 @@
+/* 6.1 The factor trays are live projections of the selected term. */
+.bench61 :is(.f61-bench,.f61-ratio) {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  align-items:center; gap:12px; padding:12px;
+  border-radius:14px; border:1px solid var(--lab-border);
+  background:var(--lab-workspace);
+}
+.bench61 .f61-line {display:flex; align-items:stretch;text-align:center}
+.bench61 :is(.f61-old,.f61-live) {flex:1;min-width:0;display:grid;place-items:center}
+.bench61 .f61-old {border-right:1px solid var(--lab-control-border);color:var(--lab-muted)}
+.bench61 .f61-live .expression61 {display:flex; align-items:center;justify-content:center}
+.bench61 .f61-live button.f61-part {
+  min-width:44px; min-height:56px; font:inherit;
+  padding:2px 1px;border-color:transparent;background:transparent;
+  border-radius:8px;color:var(--lab-ink)
+}
+.bench61 .f61-live button:is(:hover,[aria-pressed=true]) {background:#ddf2ee;border-color:var(--lab-accent);color:#07544e}
+.bench61 .f61-rails {
+  display:grid;grid-template-columns:minmax(0,.97fr) repeat(2,minmax(0,1fr));gap:10px;
+  margin:12px 0 6px
+}
+.bench61 :is(.f61-group,.f61-numbers) {
+  padding:10px; border:1px solid var(--lab-border);border-radius:12px;
+  display:flex;align-items:center;flex-direction:column;gap:8px
+}
+.bench61 :is(.f61-group,.f61-ticks i)[data-axis=x] {--factor-color:#08675f;--factor-fill:#e3f5f1}
+.bench61 :is(.f61-group,.f61-ticks i)[data-axis=y] {--factor-color:#255795;--factor-fill:#e7f0fc}
+.bench61 .f61-group {border-block-start:3px solid var(--factor-color)}
+.bench61 .f61-numbers {border-block-start:3px solid var(--lab-ink)}
+.bench61 :is(.f61-numbers,.f61-details) .tools61 {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;max-width:25rem;align-items:end}
+.bench61 :is(.f61-rails,.f61-details) label {font-size:14px;line-height:1.35}
+.bench61 :is(.f61-rails,.f61-details) select {font-size:17px;padding:4px;min-width:0}
+.bench61 .f61-step {display:grid;width:100%;gap:6px;grid-template-columns:auto auto minmax(60px,1fr);align-items:end}
+.bench61 .f61-step button {padding:4px 9px;color:var(--factor-color);overflow-wrap:anywhere}
+.bench61 .f61-step [data-object] {font-size:25px;background:var(--factor-fill)}
+.bench61 .f61-strip {display:flex;gap:5px;justify-content:center;align-items:center;min-height:44px;flex-wrap:wrap}
+.bench61 .f61-strip span {color:var(--lab-muted)}
+.bench61 .f61-token,.bench61 .f61-ticks i {
+  background:var(--factor-fill);color:var(--factor-color);
+  border:1px solid var(--factor-color);padding:2px;font-size:25px
+}
+.bench61 .f61-pass {color:var(--factor-color);line-height:1.2;padding:5px 10px}
+.bench61 .f61-hint {display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px;color:var(--lab-muted)}
+.bench61 .f61-bin {border:2px dashed var(--lab-control-border);border-radius:9px;padding:8px 18px;text-align:center;flex:none;min-height:44px}
+.bench61 .f61-proof {margin-top:8px}
+.bench61 .f61-tally {display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+.bench61 .f61-tally .lab-caption {width:7rem}
+.bench61 .f61-ticks {display:flex;gap:3px;flex:0 1 20rem}
+.bench61 .f61-ticks i {display:grid;place-items:center;min-width:0;width:1.72rem;height:1.85rem;font:italic 20px/1.1 var(--font-math-italic);border-radius:5px}
+.bench61 .f61-error:not(:empty) {margin-top:8px;color:var(--lab-error)}
+.bench61 .f61-example {text-align:center}
+.bench61 .f61-test {
+  display:inline-block; border:1px solid var(--lab-nav-border);border-radius:12px;
+  padding:7px 22px; box-shadow:0 2px 0 var(--lab-nav-border);
+  background:var(--lab-paper);margin:0 auto 8px;white-space:nowrap
+}
+.bench61 .f61-test .frac>span {padding:0}
+.bench61 .f61-test .f61-slot {display:inline-grid;place-content:center;grid-auto-flow:column;min-height:44px;min-width:44px;align-items:center}
+.bench61 .f61-test .f61-piece {display:inline-grid;place-items:center;min-width:44px;min-height:44px;vertical-align:middle;font:inherit;white-space:nowrap}
+.bench61 .f61-why .math {display:inline-block;white-space:nowrap}
+.bench61 .f61-source {white-space:nowrap}
+.bench61 .f61-test .marked {padding:0 2px;background:#ffedbb;color:#402706}
+.bench61 .f61-source {display:inline-block;min-width:44px;min-height:44px;border:1px dashed var(--lab-accent);border-radius:8px;background:#e3f5f1;padding-inline:8px;color:var(--lab-nav-selected)}
+.bench61 .f61-changes {display:grid;gap:8px}
+.bench61 .f61-changes button {padding:5px 10px}
+.bench61 .f61-bins {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.bench61 .f61-bins button {padding:8px;overflow-wrap:anywhere}
+.bench61 .f61-bins small {display:block;font-size:14px;font-weight:400}
+.bench61 .f61-class-tools {margin:10px 0 0}
+.bench61 .f61-details {margin-top:6px}
+@container bench61 (width < 850px) {
+  .bench61 .f61-rails {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bench61 .f61-numbers {grid-column:1/-1;flex-direction:row;flex-wrap:wrap;justify-content:center}
+  .bench61 .f61-numbers .tools61 {width:min(100%,23rem)}
+  .bench61 .f61-bench {grid-template-columns:minmax(306px,1fr) minmax(0,1fr)}
+}
+@container bench61 (width < 600px) {
+  .bench61 :is(.f61-bench,.f61-ratio) {grid-template-columns:100%;padding:8px}
+  .bench61 :is(.f61-toggles,.f61-changes .tools61) {justify-content:center}
+  .bench61 :is(.f61-toggles,.f61-class-tools,.f61-changes) button {padding-inline:8px}
+  .bench61 .f61-rails {gap:6px}
+  .bench61 .f61-group {padding:7px}
+  .bench61 .f61-step {grid-template-columns:auto minmax(0,1fr)}
+  .bench61 .f61-step label {grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between}
+  .bench61 .f61-step select {min-width:52px;flex:1}
+  .bench61 .f61-bins {gap:6px}
+  .bench61 .f61-bins button {font-size:15px;padding:6px 3px}
+  .bench61 .f61-bins small {font-size:13px}
+  .bench61 .f61-tally+.f61-tally {border-top:1px solid var(--lab-nav-border);margin-top:4px;padding-top:5px}
+}
+@container bench61 (width < 320px) {
+  .bench61 .f61-line:has(.f61-old) {flex-direction:column}
+  .bench61 .f61-old {border:0;border-bottom:1px solid var(--lab-border)}
+  .bench61 .f61-rails {grid-template-columns:minmax(0,1fr)}
+  .bench61 .f61-step label {justify-content:start}
+  .bench61 .f61-step select {flex:0 1 auto}
+  .bench61 .f61-bins {grid-template-columns:minmax(0,1fr)}
+  .bench61 .f61-hint {flex-wrap:wrap}
+  .bench61 .f61-test {padding-inline:8px}
+}

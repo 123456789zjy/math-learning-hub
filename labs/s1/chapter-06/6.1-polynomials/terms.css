@@ -1,0 +1,200 @@
+/* Terms and ordering occupy the same number of columns as the live sum.
+   A column stays intact on wrap, including its sign, detached copy and count. */
+.bench61 .term-board {
+  padding:15px 10px;
+  background:var(--lab-workspace);
+  border:1px solid var(--lab-border);
+  border-radius:14px;
+  margin:8px 0;
+}
+.bench61 .term-grid {
+  display:flex;
+  align-items:stretch;
+  justify-content:center;
+  flex-wrap:wrap;
+  gap:5px;
+}
+.bench61 .term-column {
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  min-width:0;
+  border:1px solid transparent;
+  border-radius:10px;
+  padding:3px;
+}
+.bench61 .split .term-column {
+  flex:1 1 calc((100% - (var(--count) - 1)*5px) / var(--count));
+  min-width:min(116px,100%);
+  max-width:214px;
+}
+.bench61 .term-grid .term-card {
+  font:400 clamp(23px,2.7vw,32px)/1.25 var(--font-math);
+  padding:6px 9px;
+  white-space:nowrap;
+  max-width:100%;
+}
+.bench61 .term-column .inline-term {
+  font-size:clamp(28px,3.1vw,38px);
+  background:transparent;
+  border:1px solid transparent;
+  padding:7px;
+  color:var(--lab-ink);
+}
+.bench61 .joined {min-height:96px;gap:0}
+.bench61 .term-grid .inline-term:hover {border-color:var(--lab-nav-border);background:#e1f3ef}
+.bench61 .term-grid .inline-term[aria-pressed=true] {background:#dcf3ef;border-color:#488d85;color:#064e48}
+.bench61 .term-link {display:block;height:14px;width:0}
+.bench61 .term-link.drawn {border-left:2px dotted var(--lab-accent)}
+.bench61 .pull-lane {
+  text-align:center;max-width:40rem;margin:4px auto 0;padding:13px 8px;
+  color:#3f5871;border-radius:10px;border:1.5px dashed #89a5bc;
+}
+.bench61 .empty-term {background:transparent;border-style:dashed;color:var(--lab-muted)}
+.bench61 .term-tools {margin:9px 0}
+.bench61 .term-tools button {padding:6px 11px}
+.bench61 .term-tools label {display:flex;flex-direction:row;align-items:center}
+.bench61 .term-tools .math {line-height:1.25;white-space:nowrap}
+.bench61 .term-tools [aria-disabled=true] {border-style:dashed;color:var(--lab-muted)}
+.bench61 .term-result .math,.bench61 .term-check .math {line-height:1.35}
+.bench61 .term-result .math {display:inline-block}
+.bench61 .factor-steps {
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-end;
+  gap:2px;
+  --step:clamp(15px,calc(106px / var(--units)),25px);
+  height:calc((var(--step) + 2px) * var(--units));
+  width:min(64px,100%);
+  margin:7px 0 3px;
+  border-bottom:1px solid var(--lab-control-border);
+}
+.bench61 .factor-steps span {
+  display:block;text-align:center;font-size:min(var(--step),20px);line-height:var(--step);
+  border-radius:4px;
+}
+.bench61 [data-block=x] {background:#bce8e0;color:#064e48}
+.bench61 [data-block=y] {background:#d7e6fe;color:#24487e}
+.bench61 .term-metric {min-height:32px;display:flex;align-items:center;gap:5px;line-height:1.25}
+.bench61 .term-column[data-max] {border-color:#38857c;background:#f2fcf8}
+.bench61 .term-metric .math {line-height:1}
+.bench61 .term-grid:has([data-max]) .term-column {padding-bottom:28px}
+.bench61 .term-best {
+  position:absolute;bottom:4px;color:var(--lab-nav-selected);font-size:15px;
+  line-height:1.3;white-space:nowrap;
+}
+.bench61 .arrange .term-column {justify-content:flex-end}
+.bench61 .arrange .term-grid {max-width:900px;margin:auto}
+.bench61 .arrange .term-column[data-inversion] {border-style:dashed;border-color:#a94350;background:#fff8f8}
+.bench61 .term-check {line-height:1.4;margin:7px 0}
+.bench61 .original61,.bench61 .trial61 {text-align:center;line-height:1.4}
+.bench61 .original61 {font-size:clamp(26px,3.1vw,35px);margin:0 0 10px}
+.bench61 .trial61:not(:empty) {margin-top:8px}
+.bench61 .trial61 .tag {font-family:var(--font-ui)}
+.term-card .index-link {border-bottom:2px solid currentColor}
+.bench61 .term-card:not([aria-pressed=true]) .index-link {color:var(--lab-nav-selected)}
+@container bench61 (width < 850px) {
+  .bench61 .term-board {padding:8px 4px}
+  .bench61 .term-column {padding:3px 1px}
+  .bench61 .term-grid .term-card {font-size:23px;padding:5px}
+  .bench61 .joined .inline-term {font-size:26px;padding-inline:2px}
+  .bench61 .split .term-column {min-width:min(95px,100%)}
+  .bench61 .term-tools {gap:6px}
+  .bench61 .term-tools button {padding:6px 8px}
+}
+@container bench61 (width >= 600px) {
+  /* A tall stacked fraction must not shift the datum of the index bars. */
+  .bench61 .split:has(.frac) .term-card {min-height:calc(2.25em + 16px)}
+  .bench61 .arrange .term-metric {white-space:nowrap;font-size:14px}
+}
+@container bench61 (width >= 670px) and (width < 850px) {
+  .bench61 .split .term-column {min-width:91px}
+  .bench61 .split .term-card {padding-inline:3px}
+  .bench61 .term-grid .term-best {font-size:14px}
+  .bench61 .split .term-metric.math {font-size:19px}
+  .bench61 .arrange .term-metric {font-size:13px}
+}
+@container bench61 (width < 600px) {
+  .bench61 .term-grid.split {gap:4px}
+  .bench61 .arrange .split .term-column {
+    display:grid;
+    grid-template-columns:minmax(90px,28%) minmax(0,1fr) auto;
+    flex:1 1 100%;
+    max-width:none;
+    justify-items:center;
+    gap:5px;
+  }
+  .bench61 .arrange .term-card {grid-row:1;grid-column:1}
+  .bench61 .arrange .factor-steps {
+    flex-direction:row;
+    justify-content:flex-start;
+    width:100%;height:22px;
+    border-bottom:0;
+    margin:0;
+  }
+  .bench61 .arrange .factor-steps span {flex:0 1 21px;--step:22px}
+  .bench61 .arrange .term-column:has(.factor-steps) .term-card {grid-column:1}
+  .bench61 .arrange .term-column:not(:has(.factor-steps)) .term-card {grid-column:1/4}
+  .bench61 .arrange .term-metric {font-size:14px}
+
+  .bench61 .term-metric {font-size:16px}
+  .bench61 .term-tools label:first-child {width:100%}
+  .bench61 .term-tools select {flex:1;font-size:14px;padding-inline:6px}
+  .bench61 .term-result {padding:7px}
+  .bench61 .term-grid .term-best {font-size:14px}
+}
+
+
+/* On a phone a detached term reads across one line. This keeps the two
+   equal-height terms, the teacher's evidence and a drop target together. */
+@container bench61 (width < 600px) {
+  .bench61 .term-board:not(.arrange) .split .term-column {
+    flex:1 1 100%;
+    max-width:none;
+    min-height:54px;
+    padding:3px;
+    display:grid;
+    grid-template-columns:minmax(68px,auto) 13px minmax(70px,auto) 1fr;
+    grid-template-rows:auto auto;
+    justify-items:center;
+    column-gap:4px;
+  }
+  .bench61 .term-board:not(.arrange) .split .term-card {font-size:22px;padding:3px}
+  .bench61 .term-board:not(.arrange) .term-link {
+    width:100%;height:0;border-left:none;
+  }
+  .bench61 .term-board:not(.arrange) .term-link.drawn {border-top:2px dotted var(--lab-accent)}
+  .bench61 .term-board:not(.arrange) .term-column > :is(button,.term-link) {grid-row:1/3}
+  .bench61 .term-board:not(.arrange) .factor-steps {
+    grid-column:4;grid-row:1;flex-direction:row;flex-wrap:wrap;justify-content:flex-start;
+    width:min(100%,114px);height:auto;min-height:20px;--step:20px;
+    align-self:end;gap:2px;margin:0;border-bottom:none;
+  }
+  .bench61 .term-board:not(.arrange) .factor-steps span {flex:0 0 20px}
+  .bench61 .term-board:not(.arrange) .term-metric {grid-column:4;grid-row:2;font-size:19px;min-height:22px}
+  .bench61 .term-board:not(.arrange) [data-max] .term-best {position:static;grid-column:4;grid-row:3}
+  .bench61 .term-board:not(.arrange) [data-max] > :is(button,.term-link) {grid-row:1/4}
+  .bench61 .term-tools button {font-size:15px;padding:5px 7px}
+}
+@container bench61 (width < 320px) {
+  .bench61 .term-board:not(.arrange) .split .term-column {
+    grid-template-columns:auto 8px auto minmax(68px,1fr);
+    column-gap:2px;
+  }
+  .bench61 .term-board:not(.arrange) .split .term-card {font-size:20px;}
+  .bench61 .term-board:not(.arrange) .term-metric {font-size:16px}
+}
+
+/* Keep the valid order and its numerical check in the same projection. */
+@media (min-width:850px) and (max-height:830px) {
+  .bench61[data-bench="3"] h2 {margin-bottom:5px}
+  .bench61 .term-board.arrange {padding:5px 8px;margin:5px 0}
+  .bench61 .arrange .factor-steps {--step:19px;margin:2px 0}
+  .bench61 .arrange .term-metric {min-height:26px}
+  .bench61 .arrange .original61 {margin-bottom:3px}
+  .bench61 .arrange .trial61 {margin-top:3px}
+  .bench61[data-bench="3"] :is(.term-tools,.term-check) {margin:4px 0}
+  .bench61[data-bench="3"] .term-result {padding:6px 10px;line-height:1.4}
+}

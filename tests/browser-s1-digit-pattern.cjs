@@ -16,14 +16,15 @@ async function run() {
         await click('digit:'+digit);
         await click('slot:'+i);
       }
+      await input('cut',1);
       await input('missing',1);
       assert.match(await read('[data-model="slot:1"]'),/□/);
       await click('digit:0');
       await click('slot:1');
       await click('reveal');
-      assert.match(await read('.info'),/Last three digits = 016/);
-      assert.doesNotMatch(await read('.info'),/Digit sum/);
-      await click('reveal');
+      assert.match(await read('.proof'),/016 = 2 × 8/);
+      assert.doesNotMatch(await read('.proof'),/Digit sum/);
+      await click('verdict');
       assert.match(await page.evalJS('document.querySelector(".foundation-model").innerText'),/0, 2, 4, 6, 8/);
       if(process.env.MATH_HUB_SCREENSHOTS)await page.snap('1-1-missing-digit-'+width);
       await input('missing',0);
@@ -33,7 +34,7 @@ async function run() {
       await page.navigate('/labs/s1/chapter-03/3.3-sequences/');
       await input('kind','square');
       await input('position',3);
-      await page.click(model+'[data-demo-details=growth] summary');
+      await click("build");
       for(const coord of ['0,0','0,1','0,2','0,3','1,0','2,0','3,4']) await click('growth:'+coord);
       assert.doesNotMatch(await read('[data-demo-details=growth] output'),/complete/);
       await click('growth:3,4');

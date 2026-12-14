@@ -1,0 +1,42 @@
+.bench62 {container-name:bench62}
+.bench63 {container-name:bench63}
+.polynomial-board {container-type:inline-size;min-width:0;padding:clamp(12px,1.55vw,20px)}
+.polynomial-board h2 {font-size:clamp(18px,1.7vw,23px);line-height:1.4;margin:0 0 12px;text-wrap:pretty}
+.polynomial-board :is(button,select,input),.history62 button {min-height:44px;min-width:44px;max-width:100%;line-height:1.35}
+.polynomial-board :is(button,select,input):focus-visible {outline-offset:2px}
+.polynomial-board select {height:44px}
+.tools62,.tools63 {display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.polynomial-board :is(.evidence62,.evidence63) {background:#edf8f5;color:var(--lab-ink);border-inline-start:4px solid var(--lab-nav-selected);padding:10px 14px;border-radius:2px 12px 12px 2px;line-height:1.55}
+.polynomial-board :is(.evidence62,.evidence63):empty {display:none}
+.polynomial-board button[aria-pressed=true] {background:var(--lab-nav-selected);border-color:var(--lab-nav-selected);color:white}
+.polynomial-board summary {min-height:44px;cursor:pointer;font-weight:650;color:var(--lab-nav-selected);padding-block:9px}
+.polynomial-board [data-object] {-webkit-user-select:none}
+.history62 {margin-top:9px}
+.history62 [data-action="example"] {margin-inline-start:auto}
+@media (max-width:470px){
+  .history62 {gap:5px}
+  .history62 button {font-size:15px;padding-inline:8px}
+}
+
+.polynomial-board.lab-practice .levels {margin:0 auto 0 0}
+.polynomial-board.lab-practice .quiz62 label {flex:1 1 14rem;max-width:25rem}
+.polynomial-board.lab-practice .quiz62 select {width:0;flex:1;min-width:96px}
+.polynomial-board.lab-practice .tools62 {margin:10px 0}
+.polynomial-board.lab-practice label {display:flex;flex-direction:row;align-items:center;gap:8px;min-width:0}
+.polynomial-board.lab-practice select {text-overflow:ellipsis}
+.polynomial-board.lab-practice [data-answer] {width:min(23rem,56vw);line-height:1.35;min-width:0;padding:6px 10px}
+.polynomial-board .question62 {background:var(--lab-workspace);border:1px solid var(--lab-border);border-radius:12px;font:400 clamp(24px,2.8vw,34px)/1.6 var(--font-math);padding:18px 10px;text-align:center}
+.polynomial-board .compare62 {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0}
+.polynomial-board :is(.compare62,.proof62) span {white-space:nowrap;display:inline-block}
+.polynomial-board .compare62 span {padding:2px 10px;background:var(--lab-paper);border:1px solid var(--lab-nav-border);border-radius:8px}
+.polynomial-board .proof62 {line-height:1.7;margin-top:6px}
+.polynomial-board [role=alert] {color:#9c2831}
+@container (width < 540px) {
+  .polynomial-board.lab-practice .levels {width:100%}
+  .polynomial-board.lab-practice .levels button {font-size:15px;padding-inline:6px;flex:1}
+  .polynomial-board.lab-practice .quiz62 label {flex:1 1 100%}
+  .polynomial-board.lab-practice select {width:0;flex:1}
+  .polynomial-board .reply62 label {flex:1 1 100%;justify-content:space-between}
+  .polynomial-board.lab-practice [data-answer] {width:0;flex:1}
+  .polynomial-board .question62 {font-size:23px}
+}

@@ -1,0 +1,42 @@
+.bench61 {padding:clamp(12px,1.55vw,20px); min-width:0; container:bench61/inline-size}
+.bench61 h2 {font-size:clamp(18px,1.7vw,23px);text-wrap:pretty;line-height:1.38;margin:0 0 12px}
+.bench61 :is(button,select,input),.history61 button {min-height:44px;min-width:44px;max-width:100%;line-height:1.35}
+.bench61 select {height:44px}
+.bench61 .tools61,.history61 {display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bench61 .expression61 {font:400 clamp(28px,3.1vw,38px)/1.55 var(--font-math);font-variant-numeric:lining-nums}
+.bench61 .evidence61 {background:#edf8f5;border-inline-start:4px solid var(--lab-nav-selected);padding:10px 14px;border-radius:2px 12px 12px 2px;line-height:1.55}
+.bench61 .evidence61:empty {display:none}
+.bench61 :where(.math,.term-card) [data-signed] {white-space:nowrap;display:inline-block}
+.bench61 button[aria-pressed=true] {background:var(--lab-nav-selected);border-color:var(--lab-nav-selected);color:white}
+.bench61 button[aria-pressed=true] .tag {color:inherit}
+.bench61 summary {min-height:44px;padding-block:9px;font-weight:650;color:var(--lab-nav-selected);cursor:pointer}
+.bench61 [data-object] {touch-action:none;user-select:none;-webkit-user-select:none}
+.history61 {margin:9px 0 0}
+.bench61.lab-practice :where(.question61,.prompt61) {margin:12px 0}
+.bench61.lab-practice .prompt61 {display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.bench61.lab-practice .question61 {background:var(--lab-workspace);border:1px solid var(--lab-border);text-align:center;padding:16px 8px;border-radius:12px}
+.bench61.lab-practice .question61 .tools61 {justify-content:center}
+.bench61.lab-practice [data-field=answer] {width:min(14rem,100%)}
+.bench61.lab-practice [data-field=type] {max-width:100%;text-overflow:ellipsis}
+.bench61.lab-practice .marked {background:#ffedbb;border-block-end:2px solid #b16714;color:#402706}
+.bench61.lab-practice .tools61 {margin:8px 0}
+.bench61.lab-practice .level61 {display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.bench61.lab-practice .level61 label {flex:1 1 14rem;flex-direction:row;align-items:center}
+.bench61.lab-practice .level61 select {min-width:80px;flex:1}
+.bench61.lab-practice .term-card {font-size:clamp(22px,2.25vw,30px)}
+.bench61.lab-practice button[aria-pressed=true] .tag {color:inherit}
+.bench61.lab-practice [data-verdict] .math {margin:5px 0;line-height:1.6}
+.bench61.lab-practice .levels {margin:0}
+.bench61.lab-practice .tag {font-family:var(--font-ui);display:block}
+.bench61.lab-practice .move61 {display:flex;flex-wrap:wrap;gap:10px;align-items:center;max-width:100%;justify-content:center}
+@container bench61 (width < 600px){
+  .bench61.lab-practice .level61 label {flex-basis:50%}
+  .bench61.lab-practice .level61 .levels {flex-basis:100%}
+  .bench61.lab-practice .level61 .levels button {padding-inline:7px;flex:1}
+  .bench61.lab-practice .question61 {padding-inline:5px}
+}
+.bench61.lab-practice .level61 label {min-width:0}
+.bench61.lab-practice [data-field=type] {width:0;min-width:70px}
+@container bench61 (width < 440px){
+  .bench61.lab-practice .level61 label {flex:1 1 100%}
+}

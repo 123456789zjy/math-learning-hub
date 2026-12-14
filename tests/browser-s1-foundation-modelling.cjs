@@ -62,7 +62,7 @@ async function run() {
       await w.input('[data-ribbon-answer]','7');await click('ribanswer');assert.match(await content(),/quantity is correct/);
       await field('qty',10);await w.input('[data-ribbon-answer]','10');await click('ribanswer');assert.match(await content(),/quantity is correct/);
       if(width===1024)await w.snap('foundation-4-2-fixed-fee-built',true);
-      await field('mode',2);await field('a',3);await field('qty',7);
+      await click('ribbons');await field('mode',2);await field('a',3);await field('qty',7);
       await place('setx','ribbon:short');await buildTerm(['x','plus','rate']);assert.match(await content(),/6 or 12/);
       await click('ribback');await click('ribback');await place('ribtoken:times','ribexpr');await place('ribtoken:rate','ribexpr');
       await equation(['short','plus','long','total']);await w.input('[data-ribbon-answer]','21');await click('ribanswer');assert.match(await content(),/quantity is correct/);

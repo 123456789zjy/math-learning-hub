@@ -30,9 +30,9 @@ async function run(){
       await action('test-quotient');
       assert.match(await read('[data-score-check]'),/= 5 = 5/);
       await action('reveal');assert((await read('.foundation-model .info')).includes('−'));
-      await parameter('a',0);await action('reveal');assert.match(await read('.foundation-model .info'),/None produces/);
-      await parameter('dividend',0);await action('reveal');assert.match(await read('.foundation-model .info'),/no unique/);
-      await parameter('a',4);await action('reveal');assert.match(await read('.foundation-model .info'),/0/);
+      await parameter('a',0);assert.match(await read('.foundation-model .info'),/None produces/);
+      await parameter('dividend',0);assert.match(await read('.foundation-model .info'),/no unique/);
+      await parameter('a',4);assert.match(await read('.foundation-model .info'),/0/);
       await action('reset');assert.match(await read('[data-score-tally]'),/0 \/ 2/);
       assert(!(await page.evalJS('document.documentElement.scrollWidth>innerWidth')));
       assert.deepEqual(page.errors,[]);

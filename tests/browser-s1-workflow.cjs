@@ -42,6 +42,16 @@ async function checkAnswerGates(view) {
   for (const route of ['01/1.3-hcf-lcm', '03/3.2-formulas', '04/4.1-equations']) {
     await view.navigate(`/labs/s1/chapter-${route}/`);
     await action('practice');
+    if(route.startsWith('04/')){
+      // Foundation now mixes root and classification questions with numerical
+      // answers. An unanswered yes/no item also needs a blank-response gate.
+      if(await view.evalJS('!!document.querySelector("[data-foundation=\\"pick:true\\"]")')){
+        await action('check');
+        assert.ok(await view.evalJS('document.querySelector("#foundation-message").textContent'));
+        assert.equal(await view.evalJS('!!document.querySelector("#foundation-feedback")'),false);
+      }
+      await action('level:1');
+    }
     for (const response of ['', '  ']) {
       await view.input('#foundation-answer', response);
       await action('check');

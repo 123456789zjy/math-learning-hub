@@ -25,6 +25,9 @@ async function main(){
     await w.click('[data-do=completion]');
     assert.ok(await w.evalJS('document.querySelectorAll("[data-fill]").length')>0);
     await w.click('[data-do=minus]');
+    assert.doesNotMatch(await w.evalJS('document.querySelector(".work > output").innerText'),/正確|Correct|cm²/);
+    await w.click('[data-do=reveal]');
+    assert.match(await w.evalJS('document.querySelector(".work > output").innerText'),/32 − 12 = 20 cm²/);
     await w.click('[data-do=reveal]');
     assert.doesNotMatch(await w.evalJS('document.querySelector(".work > output").innerText'),/正確|Correct|cm²/);
     await w.click('[data-do=completion]');
