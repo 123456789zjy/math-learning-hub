@@ -133,3 +133,7 @@ h2 span{display:inline-block;vertical-align:middle;color:var(--lab-nav-selected)
   .code{min-width:40px;font-size:.9rem}
 }
 @media(max-width:360px){.mast summary{font-size:0;gap:0}.figure{width:37%}}
+.library-title,.library-title a{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.library-title a{font-weight:650;gap:7px;min-height:44px;padding:6px 12px;color:white;background:var(--lab-nav-selected);border-radius:10px}
+.library-title a:hover{background:var(--lab-primary)}
+@media(max-width:670px){.library-title{justify-content:space-between;gap:6px}.library-title a{font-size:14px}}

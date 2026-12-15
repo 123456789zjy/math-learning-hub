@@ -1,9 +1,14 @@
 (function(root){
-  const sectionCounts=[4,3,3,2,4,3,2,5,5,4,3,3,2,4];
+  const sectionCounts={
+    S1:[4,3,3,2,4,3,2,5,5,4,3,3,2,4],
+    S2:[3,3,3,2,3,3,2,2,4,6,4,5,5],
+    S3:[3,5,4,4,6,2,6,3,4,5,5]
+  };
+  const gradeOf=record=>String(record.form??'1').replace(/^([1-3])$/,'S$1');
   const idPattern=/^[a-z0-9][a-z0-9._-]{0,119}$/i;
   const mediaPattern=/^(?:[a-z0-9_-]+\/)*[a-z0-9_.-]+\.(?:png|webp|jpe?g)$/i;
-  const hasSection=(section,chapter)=>typeof section==='string'&&section.startsWith(chapter+'.')&&
-    /^(?:[1-9]|1[0-4])\.[1-5]$/.test(section)&&Number(section.at(-1))<=sectionCounts[chapter-1];
+  const hasSection=(section,chapter,form="S1")=>typeof section==='string'&&section.startsWith(chapter+'.')&&
+    /^(?:[1-9]|1[0-4])\.[1-6]$/.test(section)&&Number(section.at(-1))<=sectionCounts[form]?.[chapter-1];
   const hasText=value=>typeof value==='string'?Boolean(value.trim()):
     Array.isArray(value)&&value.length===2&&value.every(text=>typeof text==='string'&&text.trim());
   const media=value=>Array.isArray(value)?value.filter(path=>typeof path==='string'&&mediaPattern.test(path)):[];
@@ -16,26 +21,41 @@
     const heading=/^(?:Examples?|E\.g\.)(?:\s+\d+(?:\.\d+)*(?:\([a-z0-9]+\))?(?:\s*[–−-]\s*(?:\d+(?:\.\d+)*(?:\([a-z0-9]+\))?|\([a-z0-9]+\)))?)?$/i;
     return heading.test(reference)?reference:'';
   }
-  function load(notes,past,{teacher=false,hostname='',publicBank=false}={}){
+  function load(notes,past,{teacher=false,hostname='',publicBank=false,form}={}){
     if(!publicBank&&(!teacher||!localHost(hostname)))return [];
     const release=publicBank?'public-approved':'local-review';
     const ids=new Set(),items=[];
     for(const [sourceType,list] of [['notes',notes],['past',past]]){
       if(!Array.isArray(list))continue;
-      for(const record of list){
+      // New header-preserving crops supersede an older crop of the same printed item.
+      const rows=form&&sourceType==='notes'?[...list].sort((a,b)=>Number(!!b?.rubric)-Number(!!a?.rubric)):list;
+      for(const record of rows){
         if(!record||record.release!==release||typeof record.id!=='string'||!idPattern.test(record.id)||
-          ids.has(record.id)||!hasSection(record.section,record.chapter)||!hasText(record.topic)||!hasText(record.title))continue;
+          ids.has(record.id)||(form&&gradeOf(record)!==form)||!hasSection(record.section,record.chapter,form)||!hasText(record.topic)||!hasText(record.title))continue;
         if(publicBank&&(record.publicationScope!=='public'||record.studentReleaseApproved!==true||
           sourceType==='past'&&record.assessmentCompleted!==true))continue;
-        if(sourceType==='notes'&&!exampleReference(record))continue;
+        if(sourceType==='notes'&&(!exampleReference(record)||form&&!/^Examples?\b/i.test(exampleReference(record))))continue;
         const images=media(record.images),solutionImages=media(record.solutionImages);
         if(!images.length&&!hasText(record.question))continue;
-        if(sourceType==='past'&&(!['UT','Exam'].includes(record.assessmentType)||
+        if(sourceType==='past'&&(!['UT','Exam','Quiz'].includes(record.assessmentType)||
           !/^20\d{2}[–-]\d{2}$/.test(record.academicYear)||!['MC','Conventional'].includes(record.questionType)||
           !hasText(record.source)||!images.length))continue;
+        if(form){
+          if(!images.length||images.length!==record.images.length)continue;
+          // These labelled diagrams give names, without a question to answer.
+          if(record.id==='notes-s1-5-2-naming-and-regularity')continue;
+          if(record.id==='notes-s1-1-1-compare-four-eight')continue; // Two distinct questions under one heading.
+          if(sourceType==='past'&&(!solutionImages.length||solutionImages.length!==record.solutionImages.length||
+            !Number.isInteger(record.marks)||record.marks<1||!record.paperId||!record.questionNumber||
+            record.assessmentCompleted===false||record.questionType==='MC'&&(
+              typeof record.answer!=='string'||!/^[A-D]$/.test(record.answer)||
+              record.acceptedAnswers!=null&&(!Array.isArray(record.acceptedAnswers)||record.acceptedAnswers.length!==1||
+              record.acceptedAnswers[0]!==record.answer))))continue;
+          if(sourceType==='notes'&&!hasText(record.solution)&&!solutionImages.length)continue;
+        }
         ids.add(record.id);
         const tags=(Array.isArray(record.secondaryTopics)?record.secondaryTopics:[]).filter(tag=>
-          tag&&hasSection(tag.section,Number(tag.section?.split('.')[0]))&&hasText(tag.topic));
+          tag&&hasSection(tag.section,Number(tag.section?.split('.')[0]),form)&&hasText(tag.topic));
         items.push({...record,sourceType,images,solutionImages,tags});
       }
     }
@@ -48,7 +68,7 @@
   const keyOf=({section,topic,topicId})=>topicKey(section,topic,topicId);
   const topics=item=>[{section:item.section,topic:item.topic,topicId:item.topicId},...item.tags];
   function chapterItems(items,chapter){
-    return items.filter(item=>topics(item).some(tag=>hasSection(tag.section,chapter)));
+    return items.filter(item=>topics(item).some(tag=>hasSection(tag.section,chapter,gradeOf(item))));
   }
   const difficultyOf=item=>['foundation','application','challenge'].includes(item.difficulty)?item.difficulty:'unclassified';
   function filter(items,criteria,progress={}){
@@ -56,10 +76,10 @@
       const state=progress[item.id]||{};
       return topics(item).some(tag=>(!criteria.section||tag.section===criteria.section)&&
         (!criteria.topic||keyOf(tag)===criteria.topic))&&
-        (!criteria.year||item.academicYear===criteria.year)&&(!criteria.type||item.assessmentType===criteria.type)&&
+        (!criteria.term||String(item.term)===criteria.term)&&(!criteria.year||item.academicYear===criteria.year)&&(!criteria.type||item.assessmentType===criteria.type)&&
         (!criteria.format||item.questionType===criteria.format)&&(!criteria.bonus||item.bonus===true)&&
         (!criteria.difficulty||difficultyOf(item)===criteria.difficulty)&&
-        (!criteria.status||({uncompleted:!state.done,completed:state.done,incorrect:state.incorrect,saved:state.saved})[criteria.status]);
+        (!criteria.status||({uncompleted:!state.done,completed:state.done,incorrect:state.incorrect,unmarked:state.submitted&&!Number.isInteger(state.score),saved:state.saved})[criteria.status]);
     });
   }
   function uniqueQuestions(items,preferredId){
@@ -94,7 +114,7 @@
   function frequency(items,chapter){
     const groups=new Map();
     for(const item of chapterItems(items,chapter)){
-      for(const tag of topics(item).filter(t=>hasSection(t.section,chapter))){
+      for(const tag of topics(item).filter(t=>hasSection(t.section,chapter,gradeOf(item)))){
         const key=keyOf(tag);
         if(!groups.has(key))groups.set(key,{key,...tag,notes:new Set(),occurrences:new Map()});
         const group=groups.get(key);
@@ -155,7 +175,24 @@
       return expected&&attempt[0]*expected[1]===expected[0]*attempt[1];
     }));
   }
-  const api={localHost,exampleReference,load,keyOf,topics,chapterItems,filter,difficultyOf,uniqueQuestions,position,questionReference,questionMatches,frequency,mockItems,grade};
+  // The private preview endpoint only exists on the loopback review server.
+  async function forForm(form,rootURL){
+    if(!Object.hasOwn(sectionCounts,form))throw Error('Unknown form');
+    const hostname=location.hostname;
+    if(localHost(hostname)){
+      const response=await fetch('/__school_review/bank?form='+form,{cache:'no-store'}).catch(()=>null);
+      if(response?.ok){
+        const data=await response.json().catch(()=>null);
+        if(data?.form===form)return {items:load(data.notes,data.past,{teacher:true,hostname,form}),private:true};
+      }
+    }
+    if(form!=='S1')return {items:[],private:false};
+    const response=await fetch(new URL('school-review/s1/bank.json',rootURL),{cache:'no-cache'});
+    if(!response.ok)throw Error('Unavailable bank');
+    const data=await response.json();
+    return {items:load(data.notes,data.past,{publicBank:true,form}),private:false,coverage:data.coverage};
+  }
+  const api={forForm,localHost,exampleReference,load,keyOf,topics,chapterItems,filter,difficultyOf,uniqueQuestions,position,questionReference,questionMatches,frequency,mockItems,grade};
   root.TopicalBank=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(globalThis);

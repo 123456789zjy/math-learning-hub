@@ -61,7 +61,8 @@
       const code=['zh','en','bi'][i];
       return '<button data-lang="'+code+'" aria-pressed="'+(lang===code)+'">'+t+'</button>';
     }).join('')+'</nav></div></header>'+
-    '<main class="wrap"><div class="toolbar"><h1>'+heading+'</h1>'+
+    '<main class="wrap"><div class="toolbar"><div class="library-title"><h1>'+heading+'</h1>'+
+    (['s1','s2','s3'].includes(level)?'<a href="'+url('review/?form='+form.label)+'">'+icon('book')+label('考前溫習','Exam practice')+'</a>':'')+'</div>'+
     '<div role="search">'+icon('search')+'<input type="search" id="'+(document.body.dataset.level?'chapter':'global')+'-search" autocomplete="off" aria-label="'+
     label('搜尋所有年級','Search all grades')+'" placeholder="'+label('搜尋所有年級，例如 11.2、平行線','Search all grades, e.g. 11.2, angles')+'">'+
     '<button id="clear" hidden aria-label="'+label('清除搜尋','Clear search')+'">'+icon('close')+'</button></div></div>'+
