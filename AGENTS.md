@@ -50,14 +50,18 @@ derived crops outside the published site and out of Git. Do not count located
 papers or pending question candidates as audited questions.
 
 Publish only the school-approved subset of reviewed records and their authorised
-question and answer crops to `school-review/s1/`. Keep complete papers, exact
+question and answer crops to the relevant `school-review/sN/` directory. Approval
+for earlier grades does not extend to new papers. Keep complete papers, exact
 Drive identifiers and links, and internal audit evidence under `.school-bank/`.
 Classroom mode changes presentation only. Anything included in the static site
 can be retrieved directly by the public.
 
 Use the shared [question-first presentation](docs/CHAPTER_REVIEW_STANDARD.md#question-first-presentation)
-for Key Examples, Past Paper Questions and Chapter Mock Test across all
-chapters. Keep one compact source line, one visible question-position counter
+for Notes Examples (S1–S3 only) and Past Paper Questions (S1–S6). Remove
+generated chapter mocks from all review paths, including fallbacks. Preserve
+independent practice in teaching sections. Label paper difficulty on the five-level
+scale and distinguish estimates from measured rates. Keep one compact source
+line, one visible question-position counter
 and a closed Question Info disclosure. Preserve original questions and
 structured metadata, and keep teacher projection focused on the original
 question, source, navigation and solution reveal.

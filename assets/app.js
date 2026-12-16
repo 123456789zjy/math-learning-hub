@@ -2,7 +2,7 @@
   const $ = selector => document.querySelector(selector);
   const level = document.body.dataset.level || 's1';
   const form = CURRICULUM[level];
-  const url = path => new URL(path, curriculumBase).href;
+  const url = path => curriculumURL(path).href;
   const pathKey = href => new URL(href).pathname.replace(/index\.html$/, '');
   const currentLang = () => {
     try {
@@ -62,7 +62,7 @@
       return '<button data-lang="'+code+'" aria-pressed="'+(lang===code)+'">'+t+'</button>';
     }).join('')+'</nav></div></header>'+
     '<main class="wrap"><div class="toolbar"><div class="library-title"><h1>'+heading+'</h1>'+
-    (['s1','s2','s3'].includes(level)?'<a href="'+url('review/?form='+form.label)+'">'+icon('book')+label('考前溫習','Exam practice')+'</a>':'')+'</div>'+
+    '<a href="'+url('review/?form='+form.label)+'">'+icon('book')+label('考前溫習','Exam practice')+'</a></div>'+
     '<div role="search">'+icon('search')+'<input type="search" id="'+(document.body.dataset.level?'chapter':'global')+'-search" autocomplete="off" aria-label="'+
     label('搜尋所有年級','Search all grades')+'" placeholder="'+label('搜尋所有年級，例如 11.2、平行線','Search all grades, e.g. 11.2, angles')+'">'+
     '<button id="clear" hidden aria-label="'+label('清除搜尋','Clear search')+'">'+icon('close')+'</button></div></div>'+
@@ -111,7 +111,7 @@
   search.oninput=()=>{
     if(search.value)urlQuery.searchParams.set('q',search.value);else urlQuery.searchParams.delete('q');
     urlQuery.hash=location.hash;
-    history.replaceState(null,'',urlQuery);
+    try{history.replaceState(null,'',urlQuery);}catch{}
     find();
   };
   search.value=urlQuery.searchParams.get('q')||'';

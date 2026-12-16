@@ -3,14 +3,17 @@
   function read(){try{return normalize(localStorage.getItem('mathLabLanguage'));}catch{return 'zh';}}
   function save(value){try{localStorage.setItem('mathLabLanguage',normalize(value));}catch{}}
   const text=(lang,zh,en)=>lang==='en'?en:lang==='bi'&&zh!==en?zh+' / '+en:zh;
+  function chapterPath(slug){
+    return '../'+slug+'/'+(root.location?.protocol==='file:'?'index.html':'');
+  }
   function chapterNav({chapter,paths,titles,review,numbers},index,lang){
     const label=text(lang,'第 '+chapter+' 章導航','Chapter '+chapter+' navigation');
-    const pages=titles.map(([zh,en],i)=>'<a href="../'+paths[i]+'/" '+(i===index?'aria-current="page"':'')+'>'+
+    const pages=titles.map(([zh,en],i)=>'<a href="'+chapterPath(paths[i])+'" '+(i===index?'aria-current="page"':'')+'>'+
       (review===false||i<paths.length-1?chapter+'.'+(numbers?.[i] ?? i+1)+' · ':'')+text(lang,zh,en)+'</a>').join('');
     return '<nav class="chapter-nav" aria-label="'+label+'">'+pages+'</nav>';
   }
   function steps({paths,titles},index,lang,bridge){
-    const link=(i,rel,label)=>i>=0&&i<paths.length?'<a rel="'+rel+'" href="../'+paths[i]+'/">'+label+' · '+text(lang,...titles[i])+'</a>':'';
+    const link=(i,rel,label)=>i>=0&&i<paths.length?'<a rel="'+rel+'" href="'+chapterPath(paths[i])+'">'+label+' · '+text(lang,...titles[i])+'</a>':'';
     const previous=link(index-1,'prev',text(lang,'上一節','Previous'));
     const next=link(index+1,'next',text(lang,'下一節','Next'));
     return '<div class="chapter-steps">'+(bridge?'<p>'+text(lang,...bridge)+'</p>':'')+previous+next+'</div>';
@@ -47,7 +50,7 @@
     paths:['6.1-polynomials','6.2-addition-and-subtraction','6.3-multiplication','review'],
     titles:[['多項式','Polynomials'],['多項式的加減','Addition and subtraction of polynomials'],['多項式的乘法','Multiplication of polynomials'],['第六章綜合練習','Chapter review']]
   };
-  const api={normalize,read,save,text,chapterNav,steps,languageSwitch,difficulty,card,shell,chapterSix};
+  const api={normalize,read,save,text,chapterPath,chapterNav,steps,languageSwitch,difficulty,card,shell,chapterSix};
   root.LabShell=api;
   if(typeof document!=='undefined' && document.currentScript?.src && location.pathname.includes('/labs/s')){
     try{

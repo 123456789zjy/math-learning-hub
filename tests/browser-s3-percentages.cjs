@@ -1,34 +1,9 @@
+const checkChapterPapers=require('./check-chapter-papers.cjs');
 const assert = require('node:assert/strict');
 const {chromium, webkit} = require('playwright');
 const base = process.env.MLH_PREVIEW_URL || 'http://127.0.0.1:4263';
 const paths = ['3.1-percentage-changes','3.2-growth-decay','3.3-simple-interest','3.4-compound-interest'];
-const action = (page,key) => page.locator('[data-review-action="'+key+'"]');
 const lang = (page,value) => page.locator('[data-lab-action="language"][data-value="'+value+'"]');
-async function mock(page) {
-  await page.goto(base+'/labs/s3/chapter-03/review/');
-  await lang(page,'en').click();
-  await action(page,'mock-start').click();
-  for (let question = 0; question < 6; question++) {
-    assert.equal(await page.locator('.review-mock-position').textContent(),(question+1)+' / 6');
-    assert.equal(await page.locator('.review-mock-result').count(),0);
-    const text = await page.locator('.review-mock-question .stage').innerText();
-    const [a,b,c,d] = text.match(/\d+(?:\.\d+)?/g).map(Number);
-    const answers = [
-      ((100+a)*(100-b))/100-100, (a*c-b*d)/(a+b), c/(1-b/100)/(1-a/100),
-      a*b*c/1200, a*((1+b/200)**2-1), a*(b/100)**2
-    ];
-    const value = String(Number(answers[question].toFixed(6)));
-    const input = page.locator('[data-review-mock-input]');
-    await input.fill(value);
-    if (question === 2) {
-      await lang(page,'bi').click();
-      assert.equal(await input.inputValue(),value);
-      await lang(page,'en').click();
-    }
-    await action(page,'mock-submit').click();
-  }
-  assert.match(await page.locator('.review-panel').innerText(),/Correct:\s*6 \/ 6/);
-}
 async function simpleInterest(page) {
   await page.goto(base+'/labs/s3/chapter-03/3.3-simple-interest/');
   await lang(page,'en').click();
@@ -53,8 +28,8 @@ async function simpleInterest(page) {
 }
 async function lessons(page) {
   for (const path of paths) {
-    await page.goto(base+'/forms/s3.html');
-    await page.locator('.knowledge-link[href$="'+path+'/"]').click();
+    await page.goto(base+'/forms/s3.html#ch-3');
+    await page.locator('.section-live[href$="'+path+'/"]').click();
     assert.equal(new URL(page.url()).pathname,'/labs/s3/chapter-03/'+path+'/');
     assert.match(await page.locator('h1').innerText(),new RegExp(path.slice(0,3).replace('.','\\.')));
     assert.equal(await page.locator('.chapter-nav a').count(),5);
@@ -79,13 +54,13 @@ async function lessons(page) {
       const errors=[];
       page.on('pageerror',error=>errors.push(error.message));
       page.on('response',response=>{if(response.status()>=400)errors.push(response.url());});
-      await mock(page);
-      if(!process.argv.includes('--mock-only')) {
+      await checkChapterPapers(page,base+'/labs/s3/chapter-03/');
+      if(!process.argv.includes('--review-only') && !process.argv.includes('--mock-only')) {
         await simpleInterest(page);
         if(!process.argv.includes('--interest-only')) await lessons(page);
       }
       assert.deepEqual(errors,[]);
-      console.log(width+' × '+height+' '+engine.name()+': six correct visible-data answers and preserved bilingual draft.');
+      console.log(width+' × '+height+' '+engine.name()+': school past papers and preserved bilingual draft.');
     } finally { await browser.close(); }
   }
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -1,10 +1,10 @@
 @import url("design-tokens.css");
 .review-page>.lab-title{margin:.2rem 0 .55rem;font-size:clamp(22px,2.9vw,31px)}
 .review-bank{margin:0 0 .75rem;color:var(--lab-ink);font-family:var(--font-ui);min-width:0}
-.review-bank [hidden],.review-mock[hidden]{display:none!important}
+.review-bank [hidden]{display:none!important}
 .review-actions,.review-metrics{display:flex;align-items:center;flex-wrap:wrap;gap:var(--lab-gap)}
 .review-toolbar{display:flex;align-items:flex-start;gap:var(--lab-gap);margin-bottom:.55rem}
-.review-bank .module-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));flex:1;min-width:0;margin:0}
+.review-bank .module-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));flex:1;min-width:0;margin:0}
 .review-bank .module-tabs button{line-height:1.25;padding:.4rem .5rem}
 .review-secondary{position:relative;flex:none}
 .review-management,.review-filters,.review-jump,.review-info-panel{
@@ -60,8 +60,6 @@
 .review-info-panel dt{color:var(--lab-muted);font-size:var(--lab-caption)}
 .review-info-link{margin:.5rem 0 0}
 .review-info-panel button{margin-top:.5rem}
-.review-mock-position{color:var(--lab-muted);margin-inline-start:auto;flex:none;font-variant-numeric:tabular-nums}
-.review-mock-question h3{margin:.25rem 0 .45rem}
 .review-question .review-media{margin:.25rem 0 .5rem}
 .review-question .review-answer,.review-question .review-solution{margin:.5rem 0}
 .review-question .review-answer .primary{margin:.35rem 0 0}
@@ -96,18 +94,8 @@
   .review-nav-label{display:none}
   .review-question-nav button{padding:.35rem .45rem}
 }
-.review-generator-filters{margin:0 0 .5rem;width:fit-content;max-width:100%}
-.review-generator-filters summary{cursor:pointer;min-height:var(--lab-control-height);padding:.55rem .75rem;background:var(--lab-paper);border:1px solid var(--lab-border);border-radius:var(--lab-control-radius)}
-.review-generator-filters summary:focus-visible{outline:3px solid var(--lab-focus);outline-offset:2px}
-.review-generator-filters label{margin:.4rem .45rem .3rem 0}
-.review-mock-result{margin:.65rem 0;padding:.65rem;border:1px solid var(--lab-border);border-radius:var(--lab-control-radius)}
-.review-mock-result summary{font-weight:var(--lab-label-weight)}
-.review-panel .assessment-views{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));max-width:860px}
-.review-panel .assessment-views svg{display:block;width:100%;max-height:300px}
-.review-mock-question [data-review-action="mock-submit"]{margin-top:.3rem}
 #review>.lab-body{padding-bottom:var(--lab-padding)}
 .review-bank{border:0;background:none;padding:0}
-.review-bank .review-answer input,.review-bank [data-review-mock-input]{width:min(20rem,100%)}
 @media(max-width:620px){
   .review-page{padding-inline:12px}
   .review-page-header{gap:4px;padding:7px 12px}

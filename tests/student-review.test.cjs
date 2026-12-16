@@ -10,14 +10,14 @@ const sample={form:'S2',chapter:10,section:'10.6',topic:'Topic',title:'Question'
   solutionImages:['media/a.png'],release:'local-review',source:'Quiz 2',assessmentType:'Quiz',
   academicYear:'2023–24',questionType:'MC',paperId:'s2-2023-24-ct7b',questionNumber:'4',marks:2,answer:'A'};
 const row=(id,extra={})=>({...sample,id,...extra});
-test('All three years use the actual chapter and section boundaries in the lesson library',()=>{
+test('All six years use the actual chapter and section boundaries in the lesson library',()=>{
   const script=fs.readFileSync(require.resolve('../assets/curriculum.js'),'utf8');
   const curriculum=vm.runInNewContext(script+';CURRICULUM',{URL,document:{currentScript:{src:'https://example.org/assets/curriculum.js'}}});
-  for(const form of ['S1','S2','S3']){
+  for(const form of ['S1','S2','S3','S4','S5','S6']){
     const chapters=curriculum[form.toLowerCase()].chapters;
     for(const [i,c] of chapters.entries()){
-      const chapter=i+1;
-      const items=Bank.load([],Array.from({length:7},(_,k)=>row('q'+k,{form,chapter,section:chapter+'.'+(k+1)})),local(form));
+      const chapter=c.number??i+1;
+      const items=Bank.load([],Array.from({length:9},(_,k)=>row('q'+k,{form,chapter,assessmentCompleted:true,section:chapter+'.'+(k+1)})),local(form));
       assert.equal(Bank.chapterItems(items,chapter).length,c[2].length);
       assert.equal(Bank.chapterItems(items,chapter+1).length,0);
     }
@@ -87,4 +87,40 @@ test('Public banks retain one question and its matching solution per approved re
     assert.equal(Bank.load(data.notes,data.past,{form:other,publicBank:true}).length,0);
   }
   assert.equal(Bank.load([],[row('unreleased')],{form:'S2',publicBank:true}).length,0);
+});
+
+test('Senior review admits only completed past questions and distinguishes source grade from taught chapter',()=>{
+  const q=(id,extra)=>row(id,{form:'S4',paperForm:'S6',chapter:1,section:'1.8',assessmentCompleted:true,
+    assessmentType:'Mock',paperSection:'A',paperId:'s6-2023-24-mock',frequencyVerified:true,...extra});
+  const rows=Bank.load([q('note',{exampleHeadingVerified:true,exampleNumber:'Example 1'})],[
+    q('mc',{sourceMarksUnknown:true,gradingUnit:'correct-item',marks:1,mcCount:45}),
+    q('written',{questionType:'Conventional',paperSection:'B',marks:6}),
+    q('pending',{assessmentCompleted:false}),q('original',{assessmentType:'Original'}),
+    q('unmarked',{solutionImages:[]}),q('badform',{paperForm:'S2'}),
+    q('unallocated',{sourceMarksUnknown:true}),q('missing',{assessmentCompleted:undefined}),
+    q('mismatch',{sourceMarksUnknown:true,gradingUnit:'correct-item',marks:1,questionType:'Conventional'})
+  ],local('S4'));
+  assert.deepEqual(rows.map(x=>x.id),['mc','written']);
+  assert.deepEqual(Bank.filter(rows,{paperForm:'S4'}),[]);
+  assert.deepEqual(Bank.filter(rows,{paperForm:'S6',difficulty:'1'}).map(q=>q.id),['mc']);
+  assert.deepEqual(Bank.questionMatches(rows,'B Q4').map(r=>r.item.id),['written']);
+  const group=Bank.frequency(rows,1)[0];
+  assert.equal(group.exam,0,'A school mock has its own count');
+  assert.deepEqual([group.total,group.marked,group.marks],[2,1,6]);
+  assert(rows.every(q=>q.difficultyEstimated&&q.difficulty>=1&&q.difficulty<=5));
+  assert.deepEqual(Bank.load([],rows,{publicBank:true,form:'S4'}),[]);
+});
+
+test('Direct file scripts match exactly the authorised JSON for each grade',()=>{
+  const {scriptFor}=require('../scripts/build-file-review-banks.cjs');
+  for(const form of Bank.publishedForms){
+    const root='../school-review/'+form.toLowerCase()+'/';
+    const data=require(root+'bank.json');
+    const code=fs.readFileSync(require.resolve(root+'bank.local.js'),'utf8');
+    assert.equal(code,scriptFor(data,form),form);
+    const currentScript={};
+    vm.runInNewContext(code,{document:{currentScript}});
+    assert.deepEqual(JSON.parse(JSON.stringify(currentScript.reviewBank)),data);
+  }
+  assert.throws(()=>scriptFor({form:'S2',notes:[],past:[row('private')]},'S2'),/unapproved/);
 });

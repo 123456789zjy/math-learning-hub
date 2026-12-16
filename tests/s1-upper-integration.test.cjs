@@ -33,8 +33,14 @@ test('all upper sections and chapter reviews have stable, reachable curriculum e
     for(const route of [...routes,curriculum[chapter-1][4]]){
       const page=read(route+'index.html');
       assert.ok(page.includes('data-chapter="'+chapter+'"'),route);
-      assert.ok(page.includes('data-section="'+route.split('/').at(-2)+'"'),route);
-      assert.equal(page.includes('data-school-bank="local-preview"'),route.endsWith('/review/'));
+      if(route.endsWith('/review/')){
+        assert.match(page,/shared\/chapter-review\.js[^>]*data-review-form="S1"/,route);
+        assert.match(page,/shared\/review-practice\.js/,route);
+        assert.doesNotMatch(page,/review-mock|s1-upper-lab\.js/,route);
+      }else{
+        assert.ok(page.includes('data-section="'+route.split('/').at(-2)+'"'),route);
+        assert.equal(page.includes('data-school-bank="local-preview"'),false,route);
+      }
     }
     sections+=model.sections.length;
   }

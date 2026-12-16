@@ -50,6 +50,31 @@
     if(!scheme.rows.length)return null;
     return scheme.rows.reduce((n,r,i)=>n+(attempt.ticks?.includes(i)?r.marks:0),0);
   }
-  root.ReviewMarking={scheme,awarded};
+  // Binary results keep completed MC attempts out of the pending queue.
+  // They count questions, never marks, when the paper gives no allocation.
+  const isCountOnly=item=>item.sourceMarksUnknown===true||item.gradingUnit==='correct-item';
+  function totals(items,progress){
+    const result={earned:0,possible:0,marked:0,wrong:0,checked:0,correct:0};
+    for(const item of items){
+      const p=progress[item.id];
+      if(p?.incorrect)result.wrong++;
+      if(!Number.isInteger(p?.score))continue;
+      if(isCountOnly(item)||isCountOnly(p)){
+        result.checked++;
+        if(p.result===true)result.correct++;
+        continue;
+      }
+      result.marked++;
+      result.earned+=p.score;
+      result.possible+=p.max;
+    }
+    return result;
+  }
+  function correctCount({correct,checked},lang){
+    if(!checked)return '';
+    if(lang==='zh')return '未列配分 · '+checked+' 題中答對 '+correct+' 題';
+    return (lang==='bi'?'未列配分 / ':'')+'Marks unspecified · '+correct+' of '+checked+' correct';
+  }
+  root.ReviewMarking={scheme,awarded,isCountOnly,totals,correctCount};
   if(typeof module!=='undefined'&&module.exports)module.exports=root.ReviewMarking;
 })(globalThis);

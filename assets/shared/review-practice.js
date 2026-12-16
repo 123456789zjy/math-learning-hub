@@ -2,28 +2,18 @@
 // and later attempts have distinct identities, including across language changes.
 (function(root){
   'use strict';
-  const {scheme,awarded}=root.ReviewMarking;
+  const {scheme,awarded,isCountOnly,totals}=root.ReviewMarking;
   const esc=root.MathRenderer.escape;
   const math=value=>esc(value).replace(/(b²)\/(4a³)|(\d+)\/(\d+)/g,(_,a,b,c,d)=>
     '<span class="revision-fraction"><span>'+(a||c)+'</span><span>'+(b||d)+'</span></span>');
   const isScored=a=>Number.isInteger(a.score);
-  function totals(rows,progress){
-    const result={earned:0,possible:0,marked:0,wrong:0};
-    for(const item of rows){
-      const p=progress[item.id];
-      if(p?.incorrect)result.wrong++;
-      if(!p||!isScored(p))continue;
-      result.marked++;
-      result.earned+=p.score;
-      result.possible+=p.max;
-    }
-    return result;
-  }
   function create({item,form,lang,progress,state,images,refresh,persist}){
     const T=(zh,en)=>root.LabShell.text(lang,zh,en);
     const value=x=>Array.isArray(x)?T(...x):x;
     const mc=item.questionType==='MC',note=item.sourceType==='notes';
+    const countOnly=isCountOnly(item);
     const marking=scheme(item),max=marking.max;
+    const verdict=attempt=>attempt.score===max?T('答對','Correct'):T('答錯','Incorrect');
     const key='mlh.practice.v1.'+form+'.'+item.sourceType+'.'+item.id;
     const cache=state.attempts;
     let error=false;
@@ -39,7 +29,7 @@
     const teacher=state.teacher;
     const shown=teacher?state.teacherReveals.has(item.id):frozen;
     const button=(act,label,extra='')=>'<button type="button" data-practice="'+act+'" '+extra+'>'+esc(label)+'</button>';
-    const schemeLabel=note?T('參考解法及建議配分','Suggested solution and marks'):T('原卷評分準則','Marking scheme');
+    const schemeLabel=countOnly?T('原卷答案','Answer key'):note?T('參考解法及建議配分','Suggested solution and marks'):T('原卷評分準則','Marking scheme');
     let ink,host;
     function solution(){
       const copy=value(item.solution);
@@ -59,6 +49,7 @@
         '</section>';
     }
     function score(){
+      if(countOnly)return '<div class="revision-row"><strong class="revision-saved" role="status">'+verdict(current)+'</strong></div>';
       if(!max)return '';
       const field=current.manual??awarded(marking,current)??'';
       const record=current.dirty?'<strong class="revision-saved" role="status">'+T('尚未儲存分數','Score not saved')+'</strong>':
@@ -74,7 +65,7 @@
     function controls(){
       const history=latest?'<select data-attempt aria-label="'+T('作答紀錄','Attempts')+'">'+attempts.map((a,i)=>
         '<option value="'+i+'" '+(i===index?'selected':'')+'>'+T('第 '+(i+1)+' 次','Attempt '+(i+1))+
-        (isScored(a)?' · '+a.score+'/'+max:'')+'</option>').join('')+'</select>':'';
+        (isScored(a)?' · '+(countOnly?verdict(a):a.score+'/'+max):'')+'</option>').join('')+'</select>':'';
       const answer=mc?'<div class="revision-choices" role="group" aria-label="'+T('答案','Answer')+'">'+
         ['A','B','C','D'].map(x=>button(x,x,'aria-pressed="'+(current.response===x)+'" '+(frozen?'disabled':'')+
           (shown&&x===item.answer?' class="correct"':''))).join('')+'</div>':
@@ -93,7 +84,7 @@
       return '<div class="revision-split'+(state.stacked?' stacked':'')+'"><div class="revision-left">'+header+photos+transcript+
         controls()+'<p role="alert" data-practice-warning></p>'+
         (shown?solution()+score():'')+'</div><div class="revision-sheet"><div data-ink-host></div>'+
-        '<small>'+T('筆跡與分數只儲存在此瀏覽器。','Work and scores stay in this browser.')+'</small></div></div>';
+        '<small>'+T('筆跡與作答紀錄只儲存在此瀏覽器。','Work and results stay in this browser.')+'</small></div></div>';
     }
     function warn(msg){
       if(error&&!msg)return;
@@ -111,6 +102,7 @@
       const {score,response}=current,graded=isScored(current);
       const status={...progress,response,submitted:true,done:graded||!max,score,max,
         result:graded?score===max:null,incorrect:Boolean(progress.incorrect||graded&&score<max)};
+      if(countOnly)status.gradingUnit='correct-item';
       if(!save()||!persist(status)){storageError();return;}
       refresh();
     }

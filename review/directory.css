@@ -31,3 +31,11 @@ article p,.note{margin:3px 0;color:var(--lab-muted);font-size:var(--lab-caption)
   .directory-controls{gap:4px}
   .directory-controls button{font-size:14px;padding-inline:8px}
 }
+
+.sources>:only-child{grid-column:1/-1}
+@media(max-width:600px){
+  .directory-title nav{display:grid;width:100%;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+  .directory-title a{min-width:0}
+  .directory-controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+  .directory-controls button{padding-inline:3px;overflow-wrap:anywhere}
+}

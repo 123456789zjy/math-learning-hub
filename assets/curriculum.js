@@ -1,4 +1,10 @@
 const curriculumBase = new URL('../', document.currentScript.src);
+// Local copies have no HTTP server to resolve a directory URL to its index.
+function curriculumURL(path) {
+  const url = new URL(path, curriculumBase);
+  if (url.protocol === 'file:' && url.pathname.endsWith('/')) url.pathname += 'index.html';
+  return url;
+}
 // Senior books keep their printed chapter numbers even when a school teaches them in a different order.
 function numberedChapters(rows) {
   return rows.map(([number, ...entry]) => Object.assign(entry, {number}));

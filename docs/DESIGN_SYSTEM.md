@@ -27,8 +27,9 @@ ends. Anchor desktop panels below the toolbar and keep touch layouts in page
 flow. Use visible keyboard focus, translated controls and standard touch target
 sizes. Teacher mode collapses secondary panels and keeps an exit control.
 
-Use the question-first layout for Key Examples, Past Paper Questions, and
-Chapter Mock Test across all current and future chapters. The compact toolbar
+Use the question-first layout for Notes Examples and Past Paper Questions
+across all chapters. Show difficulty on past papers with its number and name,
+identify estimates and keep the grading controls separate. The compact toolbar
 is followed by one source line with the bookmark where applicable, then the
 original question or figure, answer area, and solution or marking scheme.
 Keep source details in one disclosure, closed initially. Secondary metadata,

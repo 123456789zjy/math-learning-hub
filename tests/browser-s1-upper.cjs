@@ -218,7 +218,7 @@ async function main() {
           assert.equal(await w.evalJS('document.querySelector("[data-review-action=filters-toggle]")===null'),true);
           await w.review('reveal');
           await w.wait('document.querySelector(".review-solution img")?.naturalWidth>0');
-          await w.action('language','en');
+          await w.click('[data-language=en]');
           assert.equal(await current(),wanted);
           await w.wait('document.querySelector(".review-solution img")?.naturalWidth>0');
           await w.snap('chapter-9-teacher-review-'+width,true);
@@ -227,14 +227,17 @@ async function main() {
           const selected=await w.evalJS('document.querySelector("[data-review-action=save]").getAttribute("aria-pressed")');
           if(selected==='true')await w.review('save');
         }
+        await w.review('tools-toggle');
         await w.review('tab-topics');
         await checkWidth(route,width,'topics');
-        await w.review('tab-mock');
-        await w.review('mock-start');
-        await checkWidth(route,width,'mock');
-        assert.ok(await w.evalJS('document.querySelector(".review-mock-question")'));
-        await w.action('language','zh');
-        assert.ok(await w.evalJS('document.querySelector(".review-mock-question")'));
+        await w.review('tools-toggle');
+        assert.equal(await w.evalJS('document.querySelectorAll("[data-review-action*=mock]").length'),0);
+        await w.review('tab-past');
+        await w.wait('!!document.querySelector(".review-difficulty")');
+        const before=await w.evalJS('document.querySelector("[data-review-item]").dataset.reviewItem');
+        await w.click('[data-language=zh]');
+        assert.equal(await w.evalJS('document.querySelector("[data-review-item]").dataset.reviewItem'),before);
+        await checkWidth(route,width,'past after language change');
       }
       console.log('Viewport',width,'checked',chapters.join(','));
     }

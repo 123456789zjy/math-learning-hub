@@ -1,4 +1,5 @@
-const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict'),solve=require('./s3-probability-review.test.cjs');
+const checkChapterPapers=require('./check-chapter-papers.cjs');
+const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict');
 const site=(process.env.MLH_PREVIEW_URL||'http://127.0.0.1:4263')+'/labs/s3/chapter-11/';
 const btn=(p,k,v)=>p.locator('[data-lab-action="'+k+'"]'+(v===undefined?'':'[data-value="'+v+'"]'));
 const sel=(p,k,v)=>p.locator('select[data-lab-control="'+k+'"]').selectOption(String(v));
@@ -17,8 +18,7 @@ const sel=(p,k,v)=>p.locator('select[data-lab-control="'+k+'"]').selectOption(St
   await btn(p,'playback').click();await btn(p,'module',1).click();await btn(p,'sector',0).click();await btn(p,'reveal','group').click();assert.match(await main.locator('[data-expectation=group]').innerText(),/8/);
   const fee=main.locator('[data-lab-control=fee]');await fee.fill('1');await fee.press('Tab');await btn(p,'reveal','net').click();assert.match(await main.innerText(),/Zero expected net/);await btn(p,'language','bi').click();
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await btn(p,'reset').click();assert.equal(await main.locator('[data-lab-result]').count(),0);
-  await p.goto(site+'review/');await btn(p,'language','en').click();await p.locator('[data-review-action=mock-start]').click();
-  for(let i=0;i<8;i++){const q=p.locator('.review-mock-question'),a=solve(i,await q.locator('h3').innerText());for(const [j,v] of a.entries())await q.locator('input[data-review-mock-input]').nth(j).fill(String(v));await p.locator('[data-review-action=mock-submit]').click();}
-  assert.match(await p.locator('.review-panel').innerText(),/Correct:\s*8 \/ 8/);assert.deepEqual(errors,[]);console.log(w+' × '+h+' pouches, outcomes, expectation, wheel and 8/8 mock');
+  await checkChapterPapers(p,site);
+  assert.deepEqual(errors,[]);console.log(w+' × '+h+' pouches, outcomes, expectation, wheel and school past papers');
  }finally{await b.close();}
 }})().catch(e=>{console.error(e);process.exitCode=1;});

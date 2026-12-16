@@ -1,3 +1,4 @@
+const checkChapterPapers=require('./check-chapter-papers.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs/promises');
 const {chromium,webkit}=require('playwright');
 const site=process.env.MLH_PREVIEW_URL||'http://127.0.0.1:4263',root=site+'/labs/s3/chapter-05/';
@@ -5,30 +6,11 @@ const slugs=['5.1-quadrilateral-basics','5.2-parallelogram-properties','5.3-para
 const act=(p,k,id)=>p.locator('[data-lab-action="'+k+'"]'+(id===undefined?'':'[data-value="'+id+'"]'));
 const ctrl=(p,k)=>p.locator('select[data-lab-control="'+k+'"]');
 const num=(p,k)=>p.locator('input[type=number][data-lab-control="'+k+'"]');
-const review=(p,k)=>p.locator('[data-review-action="'+k+'"]');
 async function set(p,k,val){await num(p,k).fill(String(val));await num(p,k).press('Tab');}
-async function readMock(p){
- await p.goto(root+'review/');await act(p,'language','en').click();await review(p,'mock-start').click();
- for(let i=0;i<6;i++){
-  assert.equal(await p.locator('.review-mock-position').innerText(),(i+1)+' / 6');
-  const box=p.locator('.review-mock-question'),labels=await box.locator('svg text').allTextContents();
-  const prompt=await box.innerText(),inputs=p.locator('[data-review-mock-input]');
-  let response;
-  if(i===0)response=[labels[2]+labels[1],labels[3]+labels[1]+','+labels[2]+labels[0]];
-  if(i===1){const m=prompt.match(/PT = ([\d.]+) cm and QS = ([\d.]+) cm/);response=[2*m[1],m[2]/2];}
-  if(i===2){const m=prompt.match(/AB = (\d+) cm\s+DC = (\d+) cm/);response=[m[1]-m[2],m[1]];}
-  if(i===3){const m=prompt.match(/diagonals of ([\d.]+) cm and ([\d.]+) cm/);response=[4*Math.hypot(m[1]/2,m[2]/2)];}
-  if(i===4){const m=prompt.match(/KL = (\d+) cm and LX = NY = (\d+) cm/);response=[m[1]-m[2],'YM'];}
-  if(i===5){const m=prompt.match(/RV = ([\d.]+) cm and ST = ([\d.]+) cm/);response=[2*m[1],m[2]/2];}
-  for(let j=0;j<response.length;j++)await inputs.nth(j).fill(String(response[j]));
-  await review(p,'mock-submit').click();
- }
- assert.match(await p.locator('.review-panel').innerText(),/Correct:\s*6 \/ 6/);
-}
 async function paths(p){
  for(const slug of slugs){
-  await p.goto(site+'/forms/s3.html');
-  await p.locator('.knowledge-link[href$="'+slug+'/"]').click();
+  await p.goto(site+'/forms/s3.html#ch-5');
+  await p.locator('.section-live[href$="'+slug+'/"]').click();
   assert.equal(await p.locator('.chapter-nav a').count(),7);
   assert.equal(await p.locator('#lab-model [data-lab-result]:visible').count(),0);
   assert.ok(await p.locator('#lab-model svg').count());
@@ -70,8 +52,8 @@ async function proof(p){
   try{
    const p=await browser.newPage({viewport:{width,height}}),errors=[];
    p.on('pageerror',err=>errors.push(err.message));
-   await paths(p);await proof(p);await readMock(p);assert.deepEqual(errors,[]);
-   console.log(width+' × '+height+' passed: six direct entries, two proofs, midpoint and intercepts, six mock submissions.');
+   await paths(p);await proof(p);await checkChapterPapers(p,root);assert.deepEqual(errors,[]);
+   console.log(width+' × '+height+' passed: six direct entries, two proofs, midpoint and intercepts, school past papers.');
   }finally{await browser.close();}
  }
 })().catch(err=>{console.error(err);process.exitCode=1;});

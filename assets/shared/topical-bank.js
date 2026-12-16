@@ -1,14 +1,23 @@
 (function(root){
+  const numbered=(...counts)=>[0,...counts];
   const sectionCounts={
-    S1:[4,3,3,2,4,3,2,5,5,4,3,3,2,4],
-    S2:[3,3,3,2,3,3,2,2,4,6,4,5,5],
-    S3:[3,5,4,4,6,2,6,3,4,5,5]
+    S1:numbered(4,3,3,2,4,3,2,5,5,4,3,3,2,4),
+    S2:numbered(3,3,3,2,3,3,2,2,4,6,4,5,5),
+    S3:numbered(3,5,4,4,6,2,6,3,4,5,5),
+    S4:numbered(8,5,4,3,5,6,5,2,4,3,6,6),
+    // Indexed by printed chapter, independent of teaching order.
+    S5:{13:3,14:2,15:4,16:4,17:4,18:4,19:2,20:2,21:3,22:4,23:2,24:6,25:2,29:4},
+    S6:{26:3,27:3,28:4,30:4,31:3}
   };
-  const gradeOf=record=>String(record.form??'1').replace(/^([1-3])$/,'S$1');
+  const gradeOf=record=>String(record.form??'1').replace(/^([1-6])$/,'S$1');
+  const senior=form=>/^S[456]$/.test(form);
+  // Only publish a form after approval of its question and marking crops.
+  const publishedForms=Object.freeze(['S1','S2','S3']);
+  const model=root.ReviewDifficulty||(typeof require==='function'&&typeof module!=='undefined'&&module.exports?require('./review-difficulty.js'):null);
   const idPattern=/^[a-z0-9][a-z0-9._-]{0,119}$/i;
   const mediaPattern=/^(?:[a-z0-9_-]+\/)*[a-z0-9_.-]+\.(?:png|webp|jpe?g)$/i;
   const hasSection=(section,chapter,form="S1")=>typeof section==='string'&&section.startsWith(chapter+'.')&&
-    /^(?:[1-9]|1[0-4])\.[1-6]$/.test(section)&&Number(section.at(-1))<=sectionCounts[form]?.[chapter-1];
+    /^[1-9]\d?\.[1-9]$/.test(section)&&Number(section.at(-1))<=sectionCounts[form]?.[chapter];
   const hasText=value=>typeof value==='string'?Boolean(value.trim()):
     Array.isArray(value)&&value.length===2&&value.every(text=>typeof text==='string'&&text.trim());
   const media=value=>Array.isArray(value)?value.filter(path=>typeof path==='string'&&mediaPattern.test(path)):[];
@@ -34,10 +43,12 @@
           ids.has(record.id)||(form&&gradeOf(record)!==form)||!hasSection(record.section,record.chapter,form)||!hasText(record.topic)||!hasText(record.title))continue;
         if(publicBank&&(record.publicationScope!=='public'||record.studentReleaseApproved!==true||
           sourceType==='past'&&record.assessmentCompleted!==true))continue;
-        if(sourceType==='notes'&&(!exampleReference(record)||form&&!/^Examples?\b/i.test(exampleReference(record))))continue;
+        if(sourceType==='notes'&&(senior(gradeOf(record))||!exampleReference(record)||form&&!/^Examples?\b/i.test(exampleReference(record))))continue;
         const images=media(record.images),solutionImages=media(record.solutionImages);
         if(!images.length&&!hasText(record.question))continue;
-        if(sourceType==='past'&&(!['UT','Exam','Quiz'].includes(record.assessmentType)||
+        const isSenior=senior(gradeOf(record));
+        if(sourceType==='past'&&(!['UT','Exam','Quiz'].includes(record.assessmentType)&&!(isSenior&&record.assessmentType==='Mock')||
+          isSenior&&(record.assessmentCompleted!==true||!senior(record.paperForm??gradeOf(record)))||
           !/^20\d{2}[–-]\d{2}$/.test(record.academicYear)||!['MC','Conventional'].includes(record.questionType)||
           !hasText(record.source)||!images.length))continue;
         if(form){
@@ -45,6 +56,8 @@
           // These labelled diagrams give names, without a question to answer.
           if(record.id==='notes-s1-5-2-naming-and-regularity')continue;
           if(record.id==='notes-s1-1-1-compare-four-eight')continue; // Two distinct questions under one heading.
+          if(sourceType==='past'&&(record.sourceMarksUnknown||record.gradingUnit==='correct-item')&&
+            !(record.sourceMarksUnknown===true&&record.gradingUnit==='correct-item'&&record.questionType==='MC'&&record.marks===1))continue;
           if(sourceType==='past'&&(!solutionImages.length||solutionImages.length!==record.solutionImages.length||
             !Number.isInteger(record.marks)||record.marks<1||!record.paperId||!record.questionNumber||
             record.assessmentCompleted===false||record.questionType==='MC'&&(
@@ -56,7 +69,16 @@
         ids.add(record.id);
         const tags=(Array.isArray(record.secondaryTopics)?record.secondaryTopics:[]).filter(tag=>
           tag&&hasSection(tag.section,Number(tag.section?.split('.')[0]),form)&&hasText(tag.topic));
-        items.push({...record,sourceType,images,solutionImages,tags});
+        const item={...record,sourceType,images,solutionImages,tags};
+        if(sourceType==='past'&&form){
+          const rating=model?.rating(item);
+          if(rating){
+            item.difficulty=rating.level;
+            item.difficultyEstimated=rating.estimated;
+            item.difficultyBasis=rating.basis;
+          }
+        }
+        items.push(item);
       }
     }
     return items;
@@ -70,15 +92,17 @@
   function chapterItems(items,chapter){
     return items.filter(item=>topics(item).some(tag=>hasSection(tag.section,chapter,gradeOf(item))));
   }
-  const difficultyOf=item=>['foundation','application','challenge'].includes(item.difficulty)?item.difficulty:'unclassified';
+  const difficultyOf=item=>/^[1-5]$/.test(item.difficulty)?String(item.difficulty):
+    ['foundation','application','challenge'].includes(item.difficulty)?item.difficulty:'unclassified';
   function filter(items,criteria,progress={}){
     return items.filter(item=>{
       const state=progress[item.id]||{};
       return topics(item).some(tag=>(!criteria.section||tag.section===criteria.section)&&
         (!criteria.topic||keyOf(tag)===criteria.topic))&&
         (!criteria.term||String(item.term)===criteria.term)&&(!criteria.year||item.academicYear===criteria.year)&&(!criteria.type||item.assessmentType===criteria.type)&&
+        (!criteria.paperForm||(item.paperForm||gradeOf(item))===criteria.paperForm)&&
         (!criteria.format||item.questionType===criteria.format)&&(!criteria.bonus||item.bonus===true)&&
-        (!criteria.difficulty||difficultyOf(item)===criteria.difficulty)&&
+        (!criteria.difficulty||difficultyOf(item)===String(criteria.difficulty))&&
         (!criteria.status||({uncompleted:!state.done,completed:state.done,incorrect:state.incorrect,unmarked:state.submitted&&!Number.isInteger(state.score),saved:state.saved})[criteria.status]);
     });
   }
@@ -107,7 +131,7 @@
     return items.map((item,index)=>({item,index})).filter(({item,index})=>{
       if(!text)return true;
       if(/^\d+$/.test(text))return Number(text)===index+1;
-      return [questionReference(item),item.academicYear,item.exampleNumber,...[item.title,item.topic,item.source].flat()]
+      return [[item.paperSection,questionReference(item)].filter(Boolean).join(' '),item.academicYear,item.exampleNumber,...[item.title,item.topic,item.source].flat()]
         .some(value=>String(value??'').normalize('NFKC').toLowerCase().includes(text));
     });
   }
@@ -121,9 +145,9 @@
         if(item.sourceType==='notes'){group.notes.add(item.id);continue;}
         if(item.frequencyVerified!==true||typeof item.paperId!=='string'||!item.paperId||
            typeof item.questionNumber!=='string'||!item.questionNumber)continue;
-        const occurrence=item.paperId+'|'+item.questionNumber;
+        const occurrence=[item.paperId,item.paperSection||'',item.questionNumber].join('|');
         const isPrimary=key===keyOf(item);
-        const rawMarks=isPrimary?(item.primaryMarks??(item.tags.length?null:item.marks)):tag.marks;
+        const rawMarks=item.sourceMarksUnknown||item.gradingUnit==='correct-item'?null:isPrimary?(item.primaryMarks??(item.tags.length?null:item.marks)):tag.marks;
         const marks=Number.isFinite(rawMarks)&&rawMarks>=0?rawMarks:null;
         if(!group.occurrences.has(occurrence))group.occurrences.set(occurrence,{item,marks});
       }
@@ -179,24 +203,41 @@
     if(!Object.hasOwn(sectionCounts,form))throw Error('Unknown form');
     return new URL('school-review/'+form.toLowerCase()+'/',rootURL);
   }
+  // A file: document cannot fetch a neighbouring JSON file. Each generated
+  // classic script attaches the approved data to its own element, not window.
+  function readLocalCopy(mediaBase){
+    return new Promise((resolve,reject)=>{
+      const script=document.createElement('script');
+      script.src=new URL('bank.local.js',mediaBase).href;
+      script.onload=()=>{script.remove();resolve(script.reviewBank);};
+      script.onerror=()=>{script.remove();reject(Error('Unavailable local question bank'));};
+      document.head.append(script);
+    });
+  }
   // The private preview endpoint only exists on the loopback review server.
   async function forForm(form,rootURL){
     const mediaBase=publicBase(form,rootURL);
     const hostname=location.hostname;
-    if(localHost(hostname)){
+    if(location.protocol!=='file:'&&localHost(hostname)){
       const response=await fetch('/__school_review/bank?form='+form,{cache:'no-store'}).catch(()=>null);
       if(response?.ok){
         const data=await response.json().catch(()=>null);
         if(data?.form===form)return {items:load(data.notes,data.past,{teacher:true,hostname,form}),private:true};
       }
     }
-    const response=await fetch(new URL('bank.json?v=20261216',mediaBase),{cache:'no-cache'});
-    if(!response.ok)throw Error('Unavailable bank');
-    const data=await response.json();
-    if(data.form!==form)throw Error('Wrong question bank');
+    if(!publishedForms.includes(form))return {items:[],private:false,mediaBase};
+    let data;
+    if(location.protocol==='file:'&&mediaBase.protocol==='file:'){
+      data=await readLocalCopy(mediaBase);
+    }else{
+      const response=await fetch(new URL('bank.json?v=20261216',mediaBase),{cache:'no-cache'});
+      if(!response.ok)throw Error('Unavailable bank');
+      data=await response.json();
+    }
+    if(data?.form!==form)throw Error('Wrong question bank');
     return {items:load(data.notes,data.past,{publicBank:true,form}),private:false,mediaBase,coverage:data.coverage};
   }
-  const api={forForm,localHost,exampleReference,load,keyOf,topics,chapterItems,filter,difficultyOf,uniqueQuestions,position,questionReference,questionMatches,frequency,mockItems,grade};
+  const api={publishedForms,forForm,localHost,exampleReference,load,keyOf,topics,chapterItems,filter,difficultyOf,uniqueQuestions,position,questionReference,questionMatches,frequency,mockItems,grade};
   root.TopicalBank=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(globalThis);

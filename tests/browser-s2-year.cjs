@@ -10,10 +10,12 @@ async function main() {
     for (const route of routes) {
       if (route.endsWith('/review/')) {
         await page.navigate(route);
-        assert.ok(await page.evalJS('!!document.querySelector("#upper-review-original")'),route);
-        if(await page.evalJS('!!document.querySelector("[data-review-action=tab-mock]")')) await page.review('tab-mock');
-        await page.review('mock-start');
-        assert.ok(await page.evalJS('!!document.querySelector(".review-mock-question")'),route);
+        await page.wait('!!document.querySelector("[data-review-action=tools-toggle]")');
+        await page.review('tab-past');
+        await page.wait('document.querySelector(".review-record img")?.naturalWidth>0');
+        assert.match(await page.evalJS('document.querySelector(".review-difficulty").dataset.difficulty'),/^[1-5]$/,route);
+        await page.review('tools-toggle');
+        assert.equal(await page.evalJS('document.querySelectorAll("[data-review-action*=mock]").length'),0,route);
         reviews++;
         continue;
       }

@@ -192,35 +192,32 @@ async function main() {
       await w.action('reset');
     }
   }
-  async function checkReview(route, form, total, width) {
-    await w.navigate(route + 'review/');
+  async function checkReview(route, form, width) {
+    await w.navigate(route + 'review/?source=past');
     assert.ok((await style('.lab-title')).startsWith(form.toUpperCase()));
-    assert.equal(await count('[data-review-action="tab-past"], [data-review-action="mock-past"]'), 0);
-    const answers = await seededAnswers(form, null, [1,2], 923488);
-    await w.review('mock-start');
-    for (let i = 1; i <= total; i++) {
-      assert.equal(await style('.review-mock-position'), i + ' / ' + total);
-      assert.ok(await count('.review-mock-question svg'), route + ' review diagram ' + i);
-      await fit(route + ' review ' + i);
-      if (i === 1) {
-        const before = await style('.review-mock-question h3');
-        await w.action('language', 'en');
-        await w.action('language', 'bi');
-        assert.equal(await style('.review-mock-question h3'), before);
-        await w.review('mock-submit');
-        assert.equal(await style('.review-mock-position'), '1 / ' + total);
-        if (width === 1024) await w.snap(form + '-area-volume-review');
-      }
-      const answer = answers[i - 1];
-      if (answer.option !== undefined) {
-        assert.ok(answer.option >= 0, route + ' has a gradeable review option');
-        await w.review('mock-option-' + answer.option);
-      } else await w.input('[data-review-mock-input]', answer.number);
-      await w.review('mock-submit');
-    }
-    assert.equal(await count('.review-mock-result'), total);
-    assert.ok((await style('.review-panel')).includes(total + ' / ' + total), route + ' scores each correct answer');
-    await fit(route + ' review results');
+    await w.wait('document.querySelector(".review-record img")?.naturalWidth>0');
+    assert.equal(await count('[data-review-action="tab-past"]'), 1);
+    assert.equal(await count('[data-review-action*=mock],.revision-scheme'), 0);
+    const current = () => w.evalJS('document.querySelector("[data-review-item]").dataset.reviewItem');
+    const first = await current();
+    const level = await w.evalJS('document.querySelector(".review-difficulty").dataset.difficulty');
+    assert.match(level, /^[1-5]$/);
+    await w.review('filters-toggle');
+    await w.input('[data-review-filter=difficulty]', level);
+    await w.review('filters-toggle');
+    await w.click('[data-language=en]');
+    await w.click('[data-language=bi]');
+    assert.equal(await current(), first);
+    await fit(route + ' past question');
+    await w.review('tools-toggle');
+    await w.review('teacher');
+    await w.review('reveal');
+    await w.wait('document.querySelector(".review-solution img")?.naturalWidth>0');
+    assert.equal(await current(), first);
+    await fit(route + ' marking scheme');
+    if (width === 1024) await w.snap(form + '-area-volume-review', true);
+    await w.review('teacher');
+    assert.equal(await count('.revision-scheme'), 0);
     stats.reviewViews++;
   }
   try {
@@ -275,7 +272,7 @@ async function main() {
           await exercisePractice(context, form, index);
           stats.sectionViews++;
         }
-        await checkReview(route, form, sections.length * 2, width);
+        await checkReview(route, form, width);
       }
     }
     assert.deepEqual(w.errors, []);

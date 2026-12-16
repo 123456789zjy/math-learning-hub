@@ -1,5 +1,5 @@
+const checkChapterPapers=require('./check-chapter-papers.cjs');
 const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict');
-const solveMock=require('./s3-coordinate-review.test.cjs');
 const origin=process.env.MLH_PREVIEW_URL||'http://127.0.0.1:4263',chapter=origin+'/labs/s3/chapter-09/';
 const btn=(p,k,v)=>p.locator('button[data-lab-action="'+k+'"]'+(v===undefined?'':'[data-value="'+v+'"]'));
 const sel=(p,k,v)=>p.locator('select[data-lab-control="'+k+'"]').selectOption(String(v));
@@ -14,8 +14,7 @@ const sel=(p,k,v)=>p.locator('select[data-lab-control="'+k+'"]').selectOption(St
   await btn(p,'module',2).click();for(const [v,side] of [['O','UV'],['V','OU']]){await sel(p,'vertex',v);await sel(p,'edge',side);await btn(p,'construct').click();}
   await btn(p,'reveal','intersection').click();assert.match(await area.innerText(),/\(0, 4.5\)/);await btn(p,'pose','moved').click();assert.match(await area.innerText(),/\(1, 3\)/);
   await btn(p,'language','bi').click();assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-  await p.goto(chapter+'review/');await btn(p,'language','en').click();await p.locator('[data-review-action=mock-start]').click();
-  for(let i=0;i<8;i++){const q=p.locator('.review-mock-question'),r=solveMock(i,await q.locator('h3').innerText());for(const [j,v] of r.entries())await q.locator('input[data-review-mock-input]').nth(j).fill(String(v));await p.locator('[data-review-action=mock-submit]').click();}
-  assert.match(await p.locator('.review-panel').innerText(),/Correct:\s*8 \/ 8/);assert.deepEqual(errors,[]);console.log(w+' × '+h+' three line constructions and eight chapter problems passed');
+  await checkChapterPapers(p,chapter);
+  assert.deepEqual(errors,[]);console.log(w+' × '+h+' three line constructions and school past papers passed');
  }finally{await b.close();}
 }})().catch(e=>{console.error(e);process.exitCode=1;});
