@@ -175,9 +175,13 @@
       return expected&&attempt[0]*expected[1]===expected[0]*attempt[1];
     }));
   }
+  function publicBase(form,rootURL){
+    if(!Object.hasOwn(sectionCounts,form))throw Error('Unknown form');
+    return new URL('school-review/'+form.toLowerCase()+'/',rootURL);
+  }
   // The private preview endpoint only exists on the loopback review server.
   async function forForm(form,rootURL){
-    if(!Object.hasOwn(sectionCounts,form))throw Error('Unknown form');
+    const mediaBase=publicBase(form,rootURL);
     const hostname=location.hostname;
     if(localHost(hostname)){
       const response=await fetch('/__school_review/bank?form='+form,{cache:'no-store'}).catch(()=>null);
@@ -186,11 +190,11 @@
         if(data?.form===form)return {items:load(data.notes,data.past,{teacher:true,hostname,form}),private:true};
       }
     }
-    if(form!=='S1')return {items:[],private:false};
-    const response=await fetch(new URL('school-review/s1/bank.json',rootURL),{cache:'no-cache'});
+    const response=await fetch(new URL('bank.json?v=20261216',mediaBase),{cache:'no-cache'});
     if(!response.ok)throw Error('Unavailable bank');
     const data=await response.json();
-    return {items:load(data.notes,data.past,{publicBank:true,form}),private:false,coverage:data.coverage};
+    if(data.form!==form)throw Error('Wrong question bank');
+    return {items:load(data.notes,data.past,{publicBank:true,form}),private:false,mediaBase,coverage:data.coverage};
   }
   const api={forForm,localHost,exampleReference,load,keyOf,topics,chapterItems,filter,difficultyOf,uniqueQuestions,position,questionReference,questionMatches,frequency,mockItems,grade};
   root.TopicalBank=api;

@@ -32,7 +32,7 @@
       const href=new URL(row[4],curriculumBase);
       const actions=chapter.length?['notes','past'].map(source=>{
         const group=chapter.filter(r=>r.sourceType===source);
-        const label=source==='notes'?T('ICY 例題','ICY Examples'):T('歷年真題','Past papers');
+        const label=source==='notes'?T('筆記例題','Notes Examples'):T('歷年真題','Past papers');
         href.searchParams.set('source',source);
         if(filter)href.searchParams.set('status',filter);
         return group.length?'<a href="'+href.href+'">'+label+' <b>'+group.length+'</b><span aria-hidden="true">›</span></a>':

@@ -7,7 +7,7 @@
   const publicRoot=bankMode==='public'?new URL('../../school-review/s1/',script.src):null;
   const sessions=new Map();
   const tabNames={
-    notes:form?['ICY 筆記例題','ICY Examples']:['重點例題','Key Examples'],topics:['考查紀錄','Frequently Tested Topics'],
+    notes:form?['筆記例題','Notes Examples']:['重點例題','Key Examples'],topics:['考查紀錄','Frequently Tested Topics'],
     past:form?['歷年真題','Past papers']:['歷年試題','Past Paper Questions'],mock:['全章模擬','Chapter Mock Test']
   };
   const progressKey='mathHubReviewProgress'+(form||'S1');
@@ -131,7 +131,8 @@
     function images(paths,kind){
       return paths.length?'<div class="review-media">'+paths.map((path,i)=>{
         const safePath=path.split('/').map(encodeURIComponent).join('/');
-        const uri=form&&!state.private?new URL('school-review/s1/'+safePath,base).href:!form&&publicRoot?new URL(safePath,publicRoot).href:'/__school_review/media/'+safePath;
+        const mediaBase=form?state.mediaBase:publicRoot;
+        const uri=mediaBase?new URL(safePath,mediaBase).href:'/__school_review/media/'+safePath;
         const alt=T(kind==='question'?'原題':'解答',kind==='question'?'Original question':'Solution')+' · '+(i+1);
         return '<a href="'+uri+'" target="_blank" rel="noopener" aria-label="'+escape(T('原尺寸開啟','Open full size')+' · '+alt)+'"><img src="'+uri+'" alt="'+escape(alt)+'"></a>';
       }).join('')+'</div>':'';
@@ -345,13 +346,14 @@
         if(form){
           const data=await Bank.forForm(form,base);
           state.private=data.private;
+          state.mediaBase=data.mediaBase;
           state.items=data.items.sort((a,b)=>a.section.localeCompare(b.section,'en',{numeric:true})||
             (a.sourceType==='notes'&&b.sourceType==='notes'? (a.sourcePages?.[0]||0)-(b.sourcePages?.[0]||0):0)||
             (a.exampleNumber||'').localeCompare(b.exampleNumber||'','en',{numeric:true})||
             (b.academicYear||'').localeCompare(a.academicYear||'')||
             (a.paperId||'').localeCompare(b.paperId||'')||
             Bank.questionReference(a).localeCompare(Bank.questionReference(b),'en',{numeric:true}));
-          // A direct chapter link should open real work even if this chapter has no ICY prompt.
+          // Open the papers directly when the chapter has no Notes example.
           if(!state.opened&&!requested.has('source')&&state.tab==='notes'&&!records().length)state.tab=all().length?'past':'mock';
           state.opened=true;
           state.coverage=data.coverage||{};state.status='ready';state.render();return;
