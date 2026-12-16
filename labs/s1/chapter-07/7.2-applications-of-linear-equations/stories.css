@@ -1,0 +1,79 @@
+/* Quantities in the question are fixed. A dashed outline denotes a trial. */
+.story72 { container-type:inline-size; min-width:0 }
+.story72 .s72-top, .story72 .s72-knobs, .story72 .s72-reveal { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:6px 0 }
+.story72 .s72-top { margin-top:0 }
+.story72 .s72-ask { font-size:clamp(17px,2cqw,21px); line-height:1.5; font-weight:650; margin:8px 0 12px; text-wrap:pretty }
+.story72 .s72-model { position:relative; min-width:0; padding:14px; border:1px solid var(--lab-border);
+  background:var(--lab-workspace); border-radius:14px; margin:10px 0 }
+.story72 .s72-trial { border:2px dashed #97b2c7; padding:8px 12px; border-radius:12px; background:white }
+.story72 .s72-evidence { border-left:4px solid var(--lab-accent); background:#f0f9f7; margin:9px 0; padding:8px 14px;
+  border-radius:0 10px 10px 0; overflow-wrap:anywhere }
+.story72 .s72-reveal button[aria-pressed=true] { background:var(--lab-nav-selected) }
+.story72 button { line-height:1.35 }
+.story72 label { display:inline-flex; flex-direction:row; gap:8px; align-items:center; line-height:1.32 }
+.story72 label select { min-width:60px }
+.story72 .s72-top select { max-width:min(470px,75cqw)!important }
+.story72 .s72-error { font-weight:600; color:var(--lab-error); margin-block:6px }
+.story72 [data-object] { cursor:grab; touch-action:none; user-select:none; -webkit-user-select:none }
+.story72 .drag-source { opacity:.55 }
+.story72 .drop-active { outline:3px solid var(--lab-accent); outline-offset:-3px }
+.story72 .s72-knobs .upper-range { display:grid!important; flex:1 1 215px; min-width:0; grid-template-columns:minmax(0,1fr) 76px!important;
+  gap:3px 10px; max-width:32rem; padding-right:6px }
+.story72 .s72-knobs .upper-range > span { grid-column:1/-1!important; line-height:1.35 }
+.story72 .s72-knobs input:not([type=range]) { width:76px }
+.story72 .s72-knobs input[type=range] { min-width:0; width:100% }
+.story72 .s72-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(245px,30%); gap:16px; align-items:start }
+.story72 .s72-grid > * { min-width:0 }
+.story72 :is(.s72-top,.s72-knobs,.s72-reveal) button { padding:7px 12px }
+.story72 .math { line-height:1.45 }
+.story72 svg text { pointer-events:none; font-family:var(--font-ui) }
+.story72 svg text.math-label { font-family:var(--font-math) }
+.story72 svg text.math-variable { font-family:var(--font-math-italic) }
+.story72 [hidden] { display:none!important }
+@container (max-width:700px) {
+  .story72 .s72-grid { grid-template-columns:minmax(0,1fr); gap:6px }
+  .story72 .s72-model { padding:8px; margin:6px 0 }
+  .story72 .s72-top select { max-width:100%!important }
+  .story72 .s72-top label { flex-wrap:wrap }
+  .story72 .s72-knobs { gap:6px }
+}
+@media (max-width:480px) {
+  .lab-workspace { padding:12px 10px }
+}
+@media (min-width:850px) and (max-height:850px) {
+  .board-presenting .lab-workspace { padding:12px 16px }
+  .story72 .s72-ask { margin:6px 0; font-size:18px }
+  .story72 .s72-model { margin:6px 0; padding:10px }
+}
+
+
+.story72 :is(.s72-tools,.s72-ask,.s72-evidence) { min-width:0;overflow-wrap:anywhere }
+.story72 .s72-tools { padding-block:6px }
+.story72 .s72-tools .s72-knobs { gap:5px }
+.story72 .s72-row,.story72 .s72-copies,.story72 .s72-key { display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin-block:10px }
+.story72 .s72-row button { min-height:46px; min-width:48px; max-width:100%; white-space:normal }
+.story72 .s72-row button[data-receiver] { border:2px dashed #7691a9; flex:1 1 auto }
+.story72 .s72-row button[data-receiver][aria-pressed=true] { border:2px solid var(--lab-accent); background:#d6eeeb; color:#0b524b }
+.story72 .s72-slots button { display:grid; gap:6px; justify-items:center }
+.story72 .s72-copies > span { padding:6px 14px; color:#075c56; background:#ddf3ef; border-radius:7px; border-bottom:3px solid var(--lab-accent) }
+.story72 .s72-space {justify-content:center;}
+.story72 .s72-axis { position:relative; width:100%; margin:0 auto; max-width:840px; height:116px }
+.story72 .s72-ticks {position:absolute; top:46px; height:2px; width:100%; background:#466079}
+.story72 .s72-ticks::after {content:'';position:absolute;right:0;width:8px;height:8px;border-top:2px solid #466079;border-right:2px solid #466079;transform:translateY(-4px) rotate(45deg)}
+.story72 .s72-ticks span { position:absolute; top:-6px;height:14px;width:2px;background:#466079 }
+.story72 .s72-axis button.s72-point {position:absolute;top:23px; transform:translateX(-50%); display:grid; place-items:center; width:46px;height:48px; min-width:0; border:0; padding:0; background:transparent; color:#19263e;overflow:visible;box-shadow:none}
+.story72 .s72-point::before {content:''; width:24px; height:24px; border:3px solid #176a67; background:#e1f5f3; border-radius:50%;box-shadow:0 0 0 4px white;}
+.story72 .s72-point[aria-pressed=true]::before {background:#08746c;box-shadow:0 0 0 4px white,0 0 0 6px #08746c}
+.story72 .s72-point .math {position:absolute;top:51px;white-space:nowrap;font-size:clamp(17px,2.1cqw,24px);color:#19263e}
+.story72 .s72-key {justify-content:space-between; color:var(--lab-muted,#50627a); font-size:15px;gap:4px}
+.story72 .s72-key i {margin-right:auto}
+.story72 .s72-model .stage,.story72 .s72-evidence .stage { margin-block:4px;padding:6px; background:transparent; border:none; white-space:normal;overflow-wrap:anywhere }
+.story72 .s72-rods button { border-bottom:5px solid #08746c }
+.story72 .s72-rods button:nth-child(2) {border-bottom-color:#326bb2}
+.story72 .s72-rods button:nth-child(3) {border-bottom-color:#7952ac}
+@container (max-width:490px) {
+  .story72 .s72-point:nth-child(3) .math {top:-26px}
+  .story72 .s72-axis { margin-top:12px; }
+  .story72 .s72-key {font-size:14px}
+  .story72 .s72-row {gap:6px}
+}

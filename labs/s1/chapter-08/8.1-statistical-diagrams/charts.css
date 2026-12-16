@@ -1,0 +1,66 @@
+.chart81 {
+  display:grid;
+  grid-template-columns:minmax(0,1.8fr) minmax(17rem,1fr);
+  gap:clamp(.85rem,2.5vw,2.2rem);
+  align-items:start;
+}
+.chart81-stage, .chart81-tools {min-width:0}
+.chart81-stage {padding:.75rem;border-radius:1rem;background:#f5f9fc}
+.chart81-heading {display:flex;align-items:baseline;justify-content:space-between;gap:1em}
+.chart81-heading span,.chart81-note {color:var(--lab-muted,#50617a);font-size:.95rem}
+.chart81-note {margin-top:.6rem}
+.chart81-tools {display:grid;gap:.7rem}
+.chart81-tools > *, .chart81-tools .controls {margin:0}
+.chart81-tools :is(label,select) {width:100%}
+.chart81-question {font-size:1.12rem;font-weight:700;line-height:1.46}
+.chart81-result {background:#eaf6f4;border-left:4px solid #0f786f;padding:.55rem .85rem;line-height:1.6;overflow-wrap:anywhere}
+#lab-model .chart81-result .stage {margin:.15rem 0;padding:.1rem 0;background:none;border:none}
+.chart81-prediction {color:#8e4910}
+.chart81-sum {display:flex;flex-wrap:wrap;align-items:center;gap:0 .85rem}
+.chart81-stage .chart81-result {padding:.28rem .6rem}
+.chart81-givens {text-align:center;font-variant-numeric:tabular-nums;font-weight:600}
+.chart81-votes {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.5rem;padding-inline:6%}
+#lab-model .chart81-votes button {cursor:grab;padding:.18rem;touch-action:none;min-width:0;font-variant-numeric:tabular-nums}
+#lab-model .chart81-votes button.drag-source {border-style:dashed}
+#lab-model .chart81-votes button.drag-source::after {content:" −1"}
+#lab-model .chart81-votes button.drop-active {outline:3px solid #167a72;background:#daefe9;color:#123}
+#lab-model .chart81-votes button.drop-active::after {content:" +1"}
+.chart81-period {display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+.chart81-period label {min-width:0}
+.chart81 .upper-diagram, .task81 .upper-diagram {margin:0 auto;font-size:19px;fill:#243850}
+.chart81 .chart81-forecast {font-size:15px;fill:#975622}
+.chart81-axis {font-weight:600;font-size:17px}
+.chart81-value {fill:#102840;paint-order:stroke;stroke:#fff;stroke-width:5px}
+.chart81-white {pointer-events:none;fill:white;font-size:21px;font-weight:700}
+.chart81 .upper-diagram [data-lab-point] {touch-action:none}
+.chart81 .chart81-hit {pointer-events:all}
+.chart81 select {min-height:44px}
+.chart81-months {display:grid;grid-template-columns:repeat(5,1fr);gap:.25rem}
+.chart81-months button {min-width:0;padding-inline:.2rem}
+.chart81-months button[aria-pressed="true"] {background:#1e527f;color:white}
+.chart81 :is([data-lab-point],[data-lab-action]):focus-visible{outline-offset:1px}
+.chart81[data-classroom-activity="survey"] .chart81-stage {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.5rem}
+.chart81[data-classroom-activity="survey"] strong{grid-column:1/-1}
+.chart81 .upper-table {font-size:1rem;margin:0}
+.chart81 .upper-table :is(th,td) {padding:.18rem;text-align:center}
+#lab-model .chart81-key {border:1px solid transparent;border-left:5px solid var(--group);text-align:left;padding:.24rem .5rem;width:100%;color:inherit;background:white;font-size:.94rem}
+#lab-model .chart81-key[aria-pressed="true"] {border-block-color:var(--group);border-right-color:var(--group)}
+.chart81-votes button {position:relative}
+#lab-model .chart81-votes button:is(.drag-source,.drop-active)::after {position:absolute;left:50%;bottom:100%;transform:translateX(-50%);background:#192f4a;color:white;min-width:2.4rem;border-radius:.45rem}
+.task81 {max-width:39rem;margin-inline:auto}
+.chart81[data-classroom-activity="reverse"] .controls {justify-content:center}
+.chart81[data-classroom-activity="reverse"] .upper-diagram, .task81.pie81 .upper-diagram {max-height:22rem}
+@media (max-width:940px) {
+  .chart81 {grid-template-columns:minmax(0,1fr)}
+  .chart81[data-classroom-activity="survey"] .upper-diagram {max-height:20rem}
+}
+@media (max-width:610px) {
+  .chart81-stage {padding:.4rem}
+  .chart81[data-classroom-activity="survey"] .chart81-stage {grid-template-columns:minmax(0,1fr)}
+  .chart81[data-classroom-activity="survey"] .upper-diagram {max-height:15rem}
+  .chart81 .chart81-axis, .chart81 .math-label,.task81 text {font-size:22px}
+  .chart81 .chart81-forecast {font-size:17px}
+  .chart81-votes {gap:.2rem;padding-inline:0}
+  .chart81-votes button {font-size:.9rem}
+  .chart81-heading {flex-wrap:wrap;gap:.15em .75em}
+}

@@ -8,6 +8,10 @@ async function run(){
       await w.size(width,height,touch);
       await w.navigate('/labs/s1/chapter-08/8.2-two-data-sets/');
       await w.action('language','en');
+      for(const key of ['bar','line']){
+        assert.equal(await w.evalJS('!!document.querySelector('+JSON.stringify(number(key))+')?.getClientRects().length'),false);
+      }
+      await w.action('reveal','edit-inputs');
       await w.input(number('bar'),3);
       await w.input(number('line'),50);
       const text=()=>w.evalJS('document.querySelector("#lab-model").textContent');
@@ -58,7 +62,7 @@ async function run(){
       assert.match(await feedback(),/30%.*18 visitors/);
       await w.input(number('bar'),0);
       await w.input('select[data-lab-control=readSeries]','line');
-      assert.match(await feedback(),/no pass-rate point/);
+      assert.match(await feedback(),/no percentage point/);
       assert.equal(await w.evalJS('!!document.querySelector("[data-axis-trace]")'),false);
       await w.action('reset');
       assert.equal(await w.evalJS('!!document.querySelector("[data-axis-feedback]")'),false);

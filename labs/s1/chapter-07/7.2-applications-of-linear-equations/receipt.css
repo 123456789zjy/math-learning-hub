@@ -1,0 +1,25 @@
+.r72 .r72-controls {display:grid;align-content:start;gap:8px;border-inline-start:1px solid var(--lab-border);padding-inline-start:16px}
+.r72 .s72-model {margin-top:2px}
+.r72 .r72-line {display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between;margin:4px 0}
+.r72 .r72-line strong {font-size:1.15rem;background:white;color:var(--lab-nav-selected);border:1px solid var(--lab-nav-border);border-radius:8px;padding:4px 10px}
+.r72 .r72-line button[data-receiver] {flex:1;border:2px dashed var(--lab-control-border);padding:7px}
+.r72 .r72-line button[data-object] {background:var(--lab-primary);color:white;min-width:48px}
+.r72 .r72-line button[data-object][aria-pressed=true] {background:var(--lab-nav-selected);outline:3px solid var(--lab-focus)}
+.r72 .s72-trial {margin:10px 0;font-variant-numeric:tabular-nums}
+.r72 .r72-main svg {margin:0 auto}
+.r72 .s72-model .upper-range {margin-top:10px;gap:3px 10px}
+.r72 .r72-note {margin-top:8px}
+.r72 .r72-bundle {display:flex;flex-wrap:wrap;gap:6px;max-width:100%}
+.r72 .r72-bundle span {display:grid;min-width:40px;padding:3px;min-height:40px;border-radius:50%;background:#d5e4f4;color:#19395f;place-items:center}
+.r72 .r72-bundle span:first-child {background:#c0ede6;color:#103d36}
+.r72 .r72-notes span {border-radius:5px;min-width:55px}
+.r72 .r72-rod {position:relative;margin:16px 0 16px 80px}
+.r72 .r72-rod b {position:absolute;right:calc(100% + 8px);top:50%;width:76px;text-align:right;transform:translateY(-50%);line-height:1.1}
+.r72 .r72-rod>div {display:flex;height:36px;background:#dae5ef;outline:1px solid #6b8798;border-radius:5px;overflow:hidden}
+.r72 .r72-rod span {background:#0d7973;box-shadow:inset -1px 0 #fff}
+.r72 .r72-rod .r72-extra {background:repeating-linear-gradient(135deg,#d5894b 0 5px,#f0bd87 5px 10px)}
+.r72 .r72-rod .r72-a {background:#4165a0}
+@container (max-width:700px){
+  .r72 .r72-controls {grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));padding-inline-start:0;border:0}
+  .r72 .r72-main svg {min-height:72px}
+}

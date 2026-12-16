@@ -1,0 +1,44 @@
+.story72 .tf-grid .s72-model { margin-top:4px }
+.story72 .tf-ruler { max-width:680px; margin:auto }
+.story72 .tf-ruler svg { margin:0 auto }
+.story72 .tf-age { display:flex; align-items:center; gap:12px; margin:10px 0 }
+.story72 .tf-age .tf-track { flex:1; margin:0; height:26px }
+.story72 .tf-age .math { min-width:2ch; text-align:end }
+.story72 .tf-track { display:block; height:9px; background:var(--lab-metric); border-radius:5px; overflow:hidden; margin:4px 0 }
+.story72 .tf-track > span { display:block; height:100%; background:var(--lab-accent) }
+.story72 .tf-track .tf-blue { background:#3269a9 }
+.story72 .tf-targets { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px }
+.story72 .tf-targets button { padding:5px; overflow-wrap:anywhere }
+.story72 .tf-targets span { display:block }
+.story72 .tf-tip { color:var(--lab-muted); margin-bottom:6px }
+.story72 .tf-table { display:grid; grid-template-columns:auto minmax(0,1fr) minmax(0,2fr); gap:6px 10px; text-align:center; align-items:center }
+.story72 .tf-table > div { display:grid; place-items:center; background:white; padding:6px; border:1px solid var(--lab-border); border-radius:10px; min-height:60px }
+.story72 .tf-table .tf-balance { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px }
+.story72 .tf-balance button { padding:6px 10px; font-weight:600 }
+.story72 .tf-table .math { display:block; line-height:1.25; font-size:clamp(18px,2cqw,22px) }
+.story72 .tf-table > div > * { width:100% }
+.story72 .tf-table button[data-object] { color:#643609; border-color:#bc6b22; background:#fff1d8 }
+.story72 .tf-table button[data-object][aria-pressed=true] { box-shadow:0 0 0 3px #bc6b22 }
+.story72 .tf-trial { margin-top:8px }
+.story72 .tf-trial .s72-knobs { margin:0 }
+.story72 .tf-trial .s72-knobs .upper-range { max-width:none }
+@container (max-width:500px) {
+  .story72 .tf-table { gap:5px; grid-template-columns:auto minmax(0,1fr) minmax(0,2fr) }
+  .story72 .tf-table .tf-balance { grid-template-columns:minmax(0,1fr) }
+  .story72 .tf-table button[data-object] { grid-column:1/-1 }
+  .story72 .tf-table button { padding:5px }
+  .story72 .tf-targets button { font-size:14px }
+  .story72 .tf-targets button .math { font-size:18px }
+}
+
+.story72 .tf-balance [data-receiver] { display:flex; align-items:center; gap:6px; min-width:44px; padding:6px }
+.story72 .tf-balance [data-receiver] > span:last-child { flex:1; overflow-wrap:anywhere }
+.story72 .tf-bar-pair { display:grid; grid-template-columns:18px 1fr 1fr; align-items:center; gap:8px }
+.story72 .tf-grid [data-object] { min-width:44px; min-height:44px }
+.story72 .tf-grid .tf-targets + .s72-top { margin-top:8px }
+@media (min-width:900px) and (max-height:850px) {
+  .story72 .tf-grid .s72-knobs .upper-range { grid-template-columns:minmax(65px,1fr) minmax(70px,1fr) 62px!important; align-items:center; gap:4px }
+  .story72 .tf-grid .s72-knobs .upper-range > span { grid-column:1!important; font-size:15px }
+  .story72 .tf-grid .s72-knobs .upper-range input[type=number] { width:62px }
+  .story72 .tf-grid .s72-reveal button { padding:6px 9px; font-size:15px }
+}

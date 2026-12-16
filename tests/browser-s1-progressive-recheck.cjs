@@ -62,7 +62,15 @@ async function run(){
       assert.match(await text('#lab-model'),/48 × 50% = 24/);
 
       await open('08/8.3-classifying-data');
+      await w.action('module',1);
+      await assertVisible('[data-classification-result]',false);
       await w.action('place','continuous');
+      await assertVisible('[data-classification-result]',false);
+      await reveal('classification');
+      assert.match(await text('[data-classification-result]'),/Discrete data/);
+      await w.action('item','1');
+      await assertVisible('[data-classification-result]',false);
+      await w.action('item','0');
       await assertVisible('[data-classification-result]',false);
       await reveal('classification');
       assert.match(await text('[data-classification-result]'),/Discrete data/);
@@ -74,6 +82,14 @@ async function run(){
       await reveal('key');
       assert.match(await text('#lab-model'),/Key: 3 \| 2 means 32/);
       assert.doesNotMatch(await text('#lab-model'),/24, 28, 32, 32, 35, 47/);
+      await reveal('complete');
+      await reveal('decode');
+      await reveal('place-value');
+      await w.input(value('value'),'32');
+      assert.match(await text('#lab-model'),/24, 32, 32, 32, 35, 47/);
+      assert.match(await text('#lab-model'),/32 = 3 × 10 \+ 2/);
+      await w.action('undo');
+      assert.match(await text('#lab-model'),/24, 28, 32, 32, 35, 47/);
 
       await open('13/13.2-numerical-estimation');
       await assertVisible('[data-rounding-bounds]',false);

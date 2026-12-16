@@ -199,7 +199,7 @@ async function run(){
 
       await nav(7,'7.2-applications-of-linear-equations');
       await has('#lab-model','Reveal the three numbers');
-      await q("document.querySelector('select[data-lab-control=small]').selectedOptions[0].textContent==='15'");
+      await q("document.querySelector('input[type=number][data-lab-control=total]').value==='15'");
       await lacks('#lab-model',' = 15');
       await q("[...document.querySelectorAll('[data-number-line-label]')].map(n=>n.textContent).join(', ')==='x, B, C'");
       if(width===1440)await w.snap('progressive-ch07-01-number-givens',true);
@@ -214,6 +214,7 @@ async function run(){
       await reveal('counts'); await has('#lab-model','A: 3');
       await lacks('#lab-model',' = 47');
       await reveal('model-equation'); await has('#lab-model',' = 47');
+      await w.action('free');
       await w.input('[type=number][data-lab-control=a]','4');
       await has('#lab-model','A: 4'); await has('#lab-model',' = 44');
       await w.action('module',2);
@@ -261,6 +262,9 @@ async function run(){
 
       await nav(8,'8.3-classifying-data');
       await lacks('#lab-model','People are counted one at a time.');
+      await w.action('module',1); // The observation cards follow the shared ribbon ruler.
+      await lacks('#lab-model','undefined');
+      await lacks('#lab-model','People are counted one at a time.');
       await w.action('place','discrete');
       await lacks('#lab-model','People are counted one at a time.');
       await reveal('classification');
@@ -271,6 +275,13 @@ async function run(){
       await reveal('complete'); await has('#lab-model','10 / 10');
       await q("document.querySelector('[data-lab-action=undo]').disabled");
       await reveal('complete'); await lacks('#lab-model','10 / 10');
+      await w.action('idx','0');
+      await w.action('destination','2');
+      await has('#lab-model','1 / 10');
+      await reveal('complete'); await has('#lab-model','10 / 10');
+      await reveal('complete'); await has('#lab-model','1 / 10');
+      await w.action('undo'); await has('#lab-model','0 / 10');
+      await w.action('redo'); await has('#lab-model','1 / 10');
 
       await nav(8,'8.5-stem-and-leaf');
       await has('#lab-model','Reveal complete diagram');

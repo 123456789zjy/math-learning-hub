@@ -319,6 +319,12 @@
 
   function change(model, record = true) {
     if (!model || model === models[active]) return;
+    // A disclosure can belong to just one observation. Drops and history
+    // navigation also change that observation without going through applyAction.
+    if (currentModule().clearRevealsOnChange?.(models[active], model)) {
+      reveals[active].clear();
+      concealResults = false;
+    }
     if (currentModule().recordChange) record = record && currentModule().recordChange(models[active], model);
     if (record) {
       previous.push(models[active]);
@@ -333,6 +339,7 @@
     const node = event.target.closest('[data-lab-action]');
     if (!node) return;
     const {labAction: key, value} = node.dataset;
+    if (['language','module','teacher','reset'].includes(key)) cancelInteraction();
     if(key==='playback'){togglePlayback();return;}
     if(playbackFrame && !['language','teacher','reveal'].includes(key))stopPlayback();
     if (key === 'language') {
@@ -408,7 +415,8 @@
       renderPractice();
       host.querySelector('[data-upper-answer]')?.focus();
     } else if (key === 'option' || key === 'hint' || key === 'submit' || key === 'solution') {
-      if (key === 'submit' && (Array.isArray(draft) ? draft.some(value => !value.trim()) : !draft.trim())) {
+      if (key === 'submit' && (question.isIncomplete?.(draft) ||
+          (Array.isArray(draft) ? draft.some(value => !value.trim()) : !draft.trim()))) {
         host.querySelector('[data-practice-message]').textContent = question.fields
           ? t('請填寫每個答案。', 'Complete each answer field.') : t('請先作答。', 'Enter or select an answer.');
         if (question.fields) host.querySelector('[data-field="' + draft.findIndex(value => !value.trim()) + '"]')?.focus();
@@ -595,6 +603,15 @@
   host.addEventListener('pointerup', endGesture);
   host.addEventListener('pointercancel', endGesture);
   host.addEventListener('lostpointercapture', endGesture);
+  // Roll back any live preview before the host replaces the grip or changes activity.
+  function cancelInteraction() {
+    cancelDrag?.();
+    for (const pending of [gesture,rangeDrag]) {
+      if (!pending) continue;
+      endGesture({pointerId:pending.id,type:'pointercancel'});
+      if (host.hasPointerCapture(pending.id)) host.releasePointerCapture(pending.id);
+    }
+  }
   const cancelDrag = section && root.AlgebraDrag && root.AlgebraDrag.connect(host, {
     preview(key) { return currentModule().dragPreview?.(models[active], key); },
     target(from, to) {
@@ -611,18 +628,21 @@
       change(module.act(state, 'drop', from + '|' + to));
     }
   });
-  if (section?.modules.some(module => module.cancelSelection)) {
+  if (section) {
+    // A drag can replace the focused node, leaving keyboard focus on the document.
+    // Give the pending mathematical action first use of Esc, before presentation exits.
     document.addEventListener('keydown', event => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
-      const module = currentModule();
-      if (!module.cancelSelection) return;
-      const dragging = cancelDrag?.active();
-      const updated = module.cancelSelection(models[active]);
-      if (!dragging && updated === models[active]) return;
+      if (gesture || rangeDrag || cancelDrag?.active()) {
+        event.preventDefault();
+        cancelInteraction();
+        return;
+      }
+      const updated = currentModule().cancelSelection?.(models[active]);
+      if (!updated || updated === models[active]) return;
       event.preventDefault();
-      cancelDrag?.();
       change(updated, false);
-    });
+    }, true);
   }
   render();
 })(globalThis);
