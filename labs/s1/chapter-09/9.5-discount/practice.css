@@ -1,0 +1,22 @@
+/* The worked solution reads as one receipt. Keep each line next to its role. */
+#practice .s95-steps {
+  max-width: 48rem;
+  background:var(--lab-workspace);
+  border:1px solid var(--lab-border);
+  border-radius:12px;
+  overflow:hidden;
+}
+#practice .s95-steps>div {
+  display:grid;
+  grid-template-columns:minmax(9em, .7fr) minmax(0, 1.5fr);
+  gap:.15rem 1rem;
+  padding:.5rem .85rem;
+  align-items:center;
+  line-height:1.35;
+}
+#practice .s95-steps>div+div {border-top:1px solid var(--lab-border)}
+#practice .s95-steps>div:last-child {background:#e3f4f0;color:#0b554f}
+#practice .s95-steps .stage {margin:0;padding:0;background:transparent;border:0;line-height:1.55;overflow-wrap:normal}
+@media(max-width:660px) {
+  #practice .s95-steps>div {grid-template-columns:minmax(0,1fr);padding:.48rem .6rem}
+}

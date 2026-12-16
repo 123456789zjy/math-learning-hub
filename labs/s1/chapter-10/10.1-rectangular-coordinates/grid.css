@@ -1,0 +1,17 @@
+.grid101 {
+  background: #fcfdff;
+  border: 1px solid var(--lab-border, #d7e0ec);
+  border-radius: .875rem;
+  box-sizing: border-box;
+}
+.grid101 [data-lab-point]:focus-visible {
+  outline: none;
+  stroke: #6743ad;
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+}
+.grid101 [data-lab-point="board"] { cursor: crosshair; }
+@media (max-width: 525px) {
+  .grid101 text[font-size="19"] { font-size: 21px; }
+  .grid101 text[font-size="22"] { font-size: 24px; }
+}

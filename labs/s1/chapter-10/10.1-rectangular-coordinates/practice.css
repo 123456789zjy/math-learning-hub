@@ -1,0 +1,25 @@
+#practice .grid101 {
+  max-width: 37rem;
+  margin: .65rem 0;
+}
+#practice .g101-answer {
+  display: grid;
+  grid-template-columns: minmax(0, 36rem) minmax(13rem, 19rem);
+  gap: .5rem 1.4rem;
+  align-items: center;
+  padding-block: .25rem;
+}
+#practice [data-grid-answer] { grid-row: 1 / 3; }
+#practice [data-grid-answer][tabindex] { touch-action: none; cursor: crosshair; }
+#practice .g101-answer label { align-self: end; }
+#practice .g101-answer input { font-family: var(--font-math); font-size: 1.25rem; width: 100%; }
+#practice .g101-answer [role="status"] { align-self: start; }
+#practice .g101-solution {
+  padding: .25rem 1rem .6rem;
+  border-left: .24rem solid var(--lab-accent, #087a73);
+  background: #f4faf8;
+}
+@media (max-width: 720px) {
+  #practice .g101-answer { display: block; }
+  #practice .g101-answer input { width: 10rem; }
+}

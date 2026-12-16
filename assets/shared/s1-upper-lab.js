@@ -550,7 +550,13 @@
     const orbit = event.target.closest('[data-lab-orbit]');
     const original = models[active];
     if (inverse && currentModule().move) {
-      gesture = {id:event.pointerId, key:point.dataset.labPoint, inverse, original, changed:false};
+      gesture = {id:event.pointerId, key:point.dataset.labPoint, inverse, original, changed:false,
+        tap:point.hasAttribute('data-lab-tap'),downX:event.clientX,downY:event.clientY};
+      // Wide price tags slide along a ruler. Keep the initial grip under the
+      // pointer, even when the teacher grabs the far edge of the tag.
+      if (point.hasAttribute('data-lab-grip') && Number.isFinite(Number(point.dataset.x))) {
+        gesture.gripX = new DOMPoint(event.clientX,event.clientY).matrixTransform(inverse).x - Number(point.dataset.x);
+      }
     } else if (orbit && currentModule().orbit) {
       const transform = orbit.getScreenCTM()?.inverse();
       gesture = {id:event.pointerId, start:[event.clientX,event.clientY], transform, original, changed:false};
@@ -559,6 +565,11 @@
   });
   host.addEventListener('pointermove', event => {
     if (gesture?.id !== event.pointerId) return;
+    // Only a dual-purpose grip needs a small tolerance for a resting finger.
+    if (gesture.tap && currentModule().tap && !gesture.dragging) {
+      if (Math.hypot(event.clientX-gesture.downX,event.clientY-gesture.downY)<4) return;
+      gesture.dragging = true;
+    }
     let model;
     if (gesture.start) {
       const dx = event.clientX - gesture.start[0], dy = event.clientY - gesture.start[1];
@@ -567,7 +578,7 @@
     } else {
       const {x, y} = new DOMPoint(event.clientX, event.clientY).matrixTransform(gesture.inverse);
       const module = currentModule();
-      model = module.move(module.fromDragStart ? gesture.original : models[active], gesture.key, [x, y]);
+      model = module.move(module.fromDragStart ? gesture.original : models[active], gesture.key, [x - (gesture.gripX ?? 0), y]);
     }
     if (!model || model === models[active]) return;
     gesture.changed = true;
@@ -585,15 +596,27 @@
       rangeDrag = null;
     }
     if (gesture?.id !== event.pointerId) return;
-    const {changed, original, key, inverse} = gesture;
+    const {changed, original, key, inverse, tap, dragging} = gesture;
     gesture = null;
-    let valid;
-    if (inverse && currentModule().dropAt) {
-      const {x, y} = new DOMPoint(event.clientX, event.clientY).matrixTransform(inverse);
-      valid = currentModule().dropAt(key, [x, y], original);
+    if (event.type === 'pointercancel' || (tap && event.type !== 'pointerup')) {
+      change(original, false);
+      return;
     }
-    if (event.type === 'pointercancel' || valid === false) change(original, false);
-    else if (changed) {
+    const module = currentModule();
+    if (inverse && (module.dropAt || (tap && !changed))) {
+      const {x, y} = new DOMPoint(event.clientX, event.clientY).matrixTransform(inverse);
+      if (module.dropAt?.(key, [x, y], original) === false) {
+        change(original, false);
+        return;
+      }
+      // Only marked surfaces interpret a tap as a destination. A drag already
+      // updated the model on pointermove and receives just one history entry.
+      if (tap && !changed && !dragging) {
+        change(module.tap ? module.tap(original, key, [x, y]) : module.move(original, key, [x, y]));
+        return;
+      }
+    }
+    if (changed) {
       previous.push(original);
       if (previous.length > 100) previous.shift();
       next = [];

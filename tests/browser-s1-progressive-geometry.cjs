@@ -255,9 +255,13 @@ async function main(){
     assert.match(await modelText(),/\$175.00 ÷ \(1 \+ 25%\) = \$140.00/);
     await noOverflow();
     await open('/labs/s1/chapter-09/9.5-discount/', '!!document.querySelector("#lab-model svg")', 390, 844);
+    await w.action('module',2);
+    await w.input('[data-lab-control=mode]','sale');
     await w.action('reveal','calculation');
     assert.match(await modelText(),/\$200.00 × \(1 − 25%\) = \$150.00/);
     await w.input('[data-lab-control=mode]','marked');
+    assert.doesNotMatch(await modelText(),/\$200\.00/);
+    await w.action('reveal','calculation');
     assert.match(await modelText(),/\$150.00 ÷ \(1 − 25%\) = \$200.00/);
     await noOverflow();
 
