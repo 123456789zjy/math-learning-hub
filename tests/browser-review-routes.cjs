@@ -71,7 +71,8 @@ async function run(engine){
         if(senior)assert.equal(await action('tab-past').getAttribute('aria-pressed'),'true');
         if(await action('tab-past').getAttribute('aria-pressed')!=='true')await action('tab-past').click();
         const ready=await $('[data-review-item]').count();
-        if(!senior)assert(ready,'Missing junior paper '+href);
+        const empty=form==='S5'&&numbers[j]===20;
+        assert.equal(Boolean(ready),!empty,'Unexpected paper coverage '+href);
         if(ready){
           questions++;
           assert.equal(await $('.revision-scheme').count(),0);
@@ -120,11 +121,6 @@ async function run(engine){
       await action('reload-bank').click();
       await $('[data-review-item]').waitFor();
       // In-memory metadata only. No real school content or fake question in any bank.
-      const fixtureScript=fs.readFileSync(new URL('assets/shared/topical-bank.js',local),'utf8')
-        .replace("publishedForms=Object.freeze(['S1','S2','S3'])","publishedForms=Object.freeze(['S1','S2','S3','S4'])");
-      await page.route('**/assets/shared/topical-bank.js*',route=>route.fulfill({
-        contentType:'application/javascript',body:fixtureScript
-      }));
       const senior={form:'S4',chapter:1,section:'1.8',paperForm:'S6',assessmentType:'Mock',term:1,
         paperNumber:1,paperId:'test-form6',questionNumber:'1',marks:2,questionType:'MC',
         academicYear:'2025–26',title:'Fixture',source:'Fixture',topic:'Fixture',

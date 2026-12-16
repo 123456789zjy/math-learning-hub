@@ -12,7 +12,7 @@
   const gradeOf=record=>String(record.form??'1').replace(/^([1-6])$/,'S$1');
   const senior=form=>/^S[456]$/.test(form);
   // Only publish a form after approval of its question and marking crops.
-  const publishedForms=Object.freeze(['S1','S2','S3']);
+  const publishedForms=Object.freeze(['S1','S2','S3','S4','S5','S6']);
   const model=root.ReviewDifficulty||(typeof require==='function'&&typeof module!=='undefined'&&module.exports?require('./review-difficulty.js'):null);
   const idPattern=/^[a-z0-9][a-z0-9._-]{0,119}$/i;
   const mediaPattern=/^(?:[a-z0-9_-]+\/)*[a-z0-9_.-]+\.(?:png|webp|jpe?g)$/i;
@@ -230,7 +230,7 @@
     if(location.protocol==='file:'&&mediaBase.protocol==='file:'){
       data=await readLocalCopy(mediaBase);
     }else{
-      const response=await fetch(new URL('bank.json?v=20261216',mediaBase),{cache:'no-cache'});
+      const response=await fetch(new URL('bank.json?v=20261216-senior',mediaBase),{cache:'no-cache'});
       if(!response.ok)throw Error('Unavailable bank');
       data=await response.json();
     }

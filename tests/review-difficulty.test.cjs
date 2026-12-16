@@ -55,10 +55,10 @@ test('Question-specific estimates take priority over generic marks and historic 
   assert.equal(rate(null), null);
 });
 
-test('All released junior past questions are assigned the same level online, offline and when filtered', () => {
+test('All released past questions are assigned the same level online, offline and when filtered', () => {
   const context = {};
   vm.runInNewContext(fs.readFileSync(require.resolve('../assets/shared/review-difficulty'),'utf8'),context);
-  for (const form of ['S1','S2','S3']) {
+  for (const form of bank.publishedForms) {
     const {notes,past} = require('../school-review/'+form.toLowerCase()+'/bank.json');
     const items = bank.load(notes, past, {form,publicBank:true});
     const rows = items.filter(item => item.sourceType==='past');

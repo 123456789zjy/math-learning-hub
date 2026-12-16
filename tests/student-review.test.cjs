@@ -10,9 +10,9 @@ const sample={form:'S2',chapter:10,section:'10.6',topic:'Topic',title:'Question'
   solutionImages:['media/a.png'],release:'local-review',source:'Quiz 2',assessmentType:'Quiz',
   academicYear:'2023–24',questionType:'MC',paperId:'s2-2023-24-ct7b',questionNumber:'4',marks:2,answer:'A'};
 const row=(id,extra={})=>({...sample,id,...extra});
+const script=fs.readFileSync(require.resolve('../assets/curriculum.js'),'utf8');
+const curriculum=vm.runInNewContext(script+';CURRICULUM',{URL,document:{currentScript:{src:'https://example.org/assets/curriculum.js'}}});
 test('All six years use the actual chapter and section boundaries in the lesson library',()=>{
-  const script=fs.readFileSync(require.resolve('../assets/curriculum.js'),'utf8');
-  const curriculum=vm.runInNewContext(script+';CURRICULUM',{URL,document:{currentScript:{src:'https://example.org/assets/curriculum.js'}}});
   for(const form of ['S1','S2','S3','S4','S5','S6']){
     const chapters=curriculum[form.toLowerCase()].chapters;
     for(const [i,c] of chapters.entries()){
@@ -57,19 +57,26 @@ test('Self-marking counts each step once and distinguishes blank, zero and inval
 });
 test('Public banks retain one question and its matching solution per approved record',()=>{
   const ids=new Set(),references=new Set();
-  for(const [form,chapters,n,p] of [['S1',14,162,502],['S2',13,43,425],['S3',11,12,383]]){
+  const expected=[['S1',162,502],['S2',43,425],['S3',12,383],['S4',0,586],['S5',0,527],['S6',0,520]];
+  assert.deepEqual(Bank.publishedForms,expected.map(([form])=>form));
+  for(const [form,n,p] of expected){
     const root='../school-review/'+form.toLowerCase()+'/';
     const data=require(root+'bank.json');
     assert.equal(data.form,form);
     assert.deepEqual([data.notes.length,data.past.length],[n,p]);
-    assert.doesNotMatch(JSON.stringify(data),/drive\.google\.com|sourceFileId|markingSchemeFileId|cropCoordinates|local-review/);
+    assert.doesNotMatch(JSON.stringify(data),/drive\.google\.com|sourceFileId|markingSchemeFileId|cropCoordinates|local-review|review-ipad|\.school-bank|releaseStatus|VerificationStatus/);
     const rows=Bank.load(data.notes,data.past,{form,publicBank:true});
     assert.equal(rows.length,n+p);
-    for(let i=1;i<=chapters;i++)assert(Bank.chapterItems(rows,i).some(r=>r.sourceType==='past'));
+    const chapters=Array.from(curriculum[form.toLowerCase()].chapters,(c,i)=>c.number??i+1);
+    // No completed source item in this batch maps to S5 chapter 20.
+    assert.deepEqual(new Set(rows.filter(q=>q.sourceType==='past').map(q=>q.chapter)),
+      new Set(chapters.filter(ch=>form!=='S5'||ch!==20)),form);
+    const files=new Set();
     for(const q of rows){
       assert(!ids.has(q.id),q.id);ids.add(q.id);
       for(const path of [...q.images,...q.solutionImages]){
         assert.match(path,/^media\//);
+        files.add(path.slice(6));
         assert(fs.statSync(require.resolve(root+path)).size>60);
       }
       if(q.sourceType==='notes'){
@@ -78,10 +85,15 @@ test('Public banks retain one question and its matching solution per approved re
         assert(rubric.rows.length&&rubric.rows.reduce((n,r)=>n+r.marks,0)===q.marks,q.id);
       }else{
         assert(q.solutionImages.length,q.id);
-        const ref=q.paperId+' '+Bank.questionReference(q);
+        const ref=[q.paperId,q.paperSection||'',Bank.questionReference(q)].join('|');
         assert(!references.has(ref),ref);references.add(ref);
         if(q.questionType==='MC')assert.deepEqual([...'ABCD'].filter(x=>Bank.grade(q,x)),[q.answer]);
       }
+    }
+    if(/^S[456]$/.test(form)){
+      const folder=require('node:path').dirname(require.resolve(root+'bank.json'));
+      assert.deepEqual(new Set(fs.readdirSync(folder+'/media')),files,form+' has unreferenced crops');
+      assert(rows.every(q=>/^S[456]$/.test(q.paperForm)&&q.assessmentCompleted&&q.difficultyEstimated));
     }
     const other=form==='S1'?'S2':'S1';
     assert.equal(Bank.load(data.notes,data.past,{form:other,publicBank:true}).length,0);
