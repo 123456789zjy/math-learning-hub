@@ -32,7 +32,10 @@ belongs to past papers with its original source label.
   paper section and position in the original MC block. Never use the
   filtered position. Check repeated questions for consistent estimates.
   Difficulty has no effect on marking or a student's results.
-- Keep the actual paper form available to filter cross-grade questions.
+- Admit only papers originally sat by the selected form. Apply the
+  [source-grade check](QUESTION_BANK_STANDARD.md#original-sitting) before
+  chapter counts, topic reports, filters, saved work and resume. Never offer
+  an option to mix grades. An empty set is valid.
   Unallocated MC count towards correct items only. Keep their feedback
   separate from the total marks and report them in Question Info.
 

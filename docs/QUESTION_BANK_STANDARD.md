@@ -26,13 +26,25 @@ allocation, record `sourceMarksUnknown: true` and `gradingUnit: "correct-item"`.
 The single internal unit tracks right or wrong. Exclude it from both earned
 and available exam marks. Sections and full forms preserve their own practice.
 
+## Original sitting
+
+The paper's original form must match the selected form and the record's
+curriculum form for every assessment, including real historical mocks. Verify
+the cover and matching marking scheme. Give new records an explicit
+`paperForm` and matching `sN-` paper and question ID prefixes. Legacy junior
+papers may use the verified grade in the paper ID. Reject missing or conflicting
+grade evidence before admitting questions, copying media or counting progress.
+Do not change a paper's grade to fit a topic. Keep excluded material and
+unresolved pairs in the private archive. Never redirect a stored attempt to
+another question.
+
 ## Identity and provenance
 
 | Field | Purpose |
 | --- | --- |
 | `id`, `form`, `chapter`, `section` | Stable record identity and primary location |
 | `topic`, `topicId`, `secondaryTopics` | Bilingual label, stable concept ID and optional section/topic tags with separately allocated marks |
-| `paperForm`, `paperSection` | Original sitting grade and printed part, independent of the chapter where the concept is taught |
+| `paperForm`, `paperSection` | Original sitting grade, which must match the bank, and the part printed on the paper |
 | `difficulty`, `difficultyEstimated` | Level 1–5 and whether it is an estimate. Keep the source of a measured percentage in the private audit |
 | `academicYear`, `term`, `assessmentType`, `paperId`, `paperNumber`, `questionNumber`, `questionType`, `marks` | Assessment occurrence, original question label and marks |
 | `question`, `images`, `solution`, `solutionImages` | Optional bilingual transcription and ordered original crops. Distinguish original from independently derived solutions |

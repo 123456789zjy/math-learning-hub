@@ -1,5 +1,10 @@
 # Topic classification and counts
 
+First confirm the [original sitting](QUESTION_BANK_STANDARD.md#original-sitting).
+Choose a chapter and any secondary tags within that same form only. A match
+to another form's topic does not establish that its prerequisites are taught.
+Keep an item pending when no same-form section fits.
+
 Use the supplied school Notes and the [curriculum knowledge map](CURRICULUM_KNOWLEDGE_MAP.md)
 to classify by the actual mathematics a question assesses. Calendar timing is
 context only. Use stable IDs in `topicId`. A display translation can change

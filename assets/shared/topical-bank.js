@@ -11,6 +11,16 @@
   };
   const gradeOf=record=>String(record.form??'1').replace(/^([1-6])$/,'S$1');
   const senior=form=>/^S[456]$/.test(form);
+  // The original sitting determines eligibility, even for a shared topic.
+  // Legacy junior papers carry the form in the paper ID only.
+  const formPrefix=value=>typeof value==='string'&&/^(?:20\d\d-\d\d-)?(s\d+)-/i.exec(value)?.[1].toUpperCase();
+  function samePaperForm(record,selected){
+    const form=gradeOf(record);
+    const prefix=formPrefix(record.id);
+    if(selected&&(record.form==null||form!==selected))return false;
+    return formPrefix(record.paperId)===form && (!prefix||prefix===form) &&
+      (record.paperForm===form||(!senior(form)&&record.paperForm===undefined));
+  }
   // Only publish a form after approval of its question and marking crops.
   const publishedForms=Object.freeze(['S1','S2','S3','S4','S5','S6']);
   const model=root.ReviewDifficulty||(typeof require==='function'&&typeof module!=='undefined'&&module.exports?require('./review-difficulty.js'):null);
@@ -47,8 +57,9 @@
         const images=media(record.images),solutionImages=media(record.solutionImages);
         if(!images.length&&!hasText(record.question))continue;
         const isSenior=senior(gradeOf(record));
-        if(sourceType==='past'&&(!['UT','Exam','Quiz'].includes(record.assessmentType)&&!(isSenior&&record.assessmentType==='Mock')||
-          isSenior&&(record.assessmentCompleted!==true||!senior(record.paperForm??gradeOf(record)))||
+        if(sourceType==='past'&&(!samePaperForm(record,form)||
+          !['UT','Exam','Quiz'].includes(record.assessmentType)&&!(isSenior&&record.assessmentType==='Mock')||
+          isSenior&&record.assessmentCompleted!==true||
           !/^20\d{2}[–-]\d{2}$/.test(record.academicYear)||!['MC','Conventional'].includes(record.questionType)||
           !hasText(record.source)||!images.length))continue;
         if(form){
@@ -230,7 +241,7 @@
     if(location.protocol==='file:'&&mediaBase.protocol==='file:'){
       data=await readLocalCopy(mediaBase);
     }else{
-      const response=await fetch(new URL('bank.json?v=20261216-senior',mediaBase),{cache:'no-cache'});
+      const response=await fetch(new URL('bank.json?v=20261217-source-form',mediaBase),{cache:'no-cache'});
       if(!response.ok)throw Error('Unavailable bank');
       data=await response.json();
     }

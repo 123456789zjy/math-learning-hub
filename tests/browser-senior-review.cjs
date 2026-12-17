@@ -51,18 +51,8 @@ async function check(engine){
         const width=[390,768,1024,1440][report.chapters%4];
         await page.setViewportSize({width,height:width<768?844:width===768?1024:768});
         await checkLayout();
-        const paperForms=new Set(rows.map(r=>r.paperForm));
-        assert.equal(await filter('paperForm').count(),Number(paperForms.size>1));
-        if(paperForms.size>1){
-          await action('filters-toggle').tap();
-          const selected=[...paperForms].sort().at(-1);
-          await filter('paperForm').selectOption(selected);
-          assert((await $('.review-source').textContent()).includes(selected+' '));
-          const matches=rows.filter(r=>r.paperForm===selected);
-          const projected=new Set(matches.map(r=>r.canonicalQuestionId||r.id)).size;
-          assert.match(await action('jump-toggle').textContent(),new RegExp('/ '+projected+' '));
-          await action('clear').tap();await action('filters-toggle').tap();
-        }
+        assert(rows.every(r=>r.paperForm===form&&r.paperId.startsWith(form.toLowerCase()+'-')));
+        assert.equal(await filter('paperForm').count(),0);
         for(const format of ['Conventional','MC']){
           const options=rows.filter(r=>r.questionType===format);
           if(!options.length)continue;

@@ -120,7 +120,6 @@
       const available=new Set(items.map(Bank.difficultyOf));
       const difficulty=['1','2','3','4','5','foundation','application','challenge','unclassified'].filter(key=>available.has(key));
       const types=entries(items,'assessmentType');
-      const paperForms=isPast?entries(items,'paperForm'):[];
       const hasMock=types.some(([type])=>type==='Mock');
       const termLabel=!hasMock?T('學期','Term'):types.length===1?T('模擬考試次序','Mock exam number'):
         T('學期或模擬考試次序','Term or mock exam number');
@@ -128,7 +127,6 @@
         field('section',T('小節','Section'),links.map(([,title],i)=>[chapter+'.'+(i+1),chapter+'.'+(i+1)+' · '+T(...title)]))+
         field('topic',T('知識點','Topic'),[...topicOptions].sort())+
         (isPast?field('year',T('學年','Academic year'),entries(items,'academicYear'))+
-          (paperForms.length>1?field('paperForm',T('試卷年級','Paper form'),paperForms):'')+
           field('type',T('試卷類型','Assessment type'),types)+
           field('term',termLabel,entries(items,'term').map(([term])=>[String(term),term]))+
           field('format',T('題型','Question type'),entries(items,'questionType'))+

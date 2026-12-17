@@ -31,13 +31,24 @@ MANIFESTS = {
     # Keep the original question identity when a new crop restores a missing header.
     "notes": ("review-ipad/icy/notes", "review-ipad/s3/notes", "notes"),
     "past": ("past", "review-ipad/papers/past", "review-ipad/written/past",
-             "review-ipad/senior/written", "review-ipad/senior/mc"),
+             "review-ipad/senior/written", "review-ipad/senior/mc",
+             "grade-years/verified"),
 }
 FIELDS = set("""id form chapter section topic topicId title question images solution solutionImages
     sourcePages sourcePageNumber exampleType exampleNumber exampleHeadingVerified solutionProvenance
     misconception release academicYear term assessmentType paperNumber paperId questionNumber
     subquestion questionType marks primaryMarks answer acceptedAnswers answerType options frequencyVerified
     bonus sourceMarksUnknown gradingUnit mcCount difficulty difficultyEstimated historicalCorrectRate paperSection paperForm secondaryTopics rubric canonicalQuestionId assessmentCompleted""".split())
+
+
+def same_paper_form(record, form):
+    """Reject other sittings before admitting either their IDs or their media."""
+    paper = re.match(r"^(?:20\d\d-\d\d-)?(s[1-6])-", str(record.get("paperId", "")), re.I)
+    prefix = re.match(r"^(?:20\d\d-\d\d-)?(s\d+)-", str(record.get("id", "")), re.I)
+    return (record.get("form") is not None and paper is not None and paper[1].upper() == form
+            and (prefix is None or prefix[1].upper() == form)
+            and (record.get("paperForm") == form or
+                 (form in ("S1", "S2", "S3") and "paperForm" not in record)))
 
 
 def revision():
@@ -68,11 +79,12 @@ def snapshot(version):
                 if kind == "notes" and not (record.get("exampleHeadingVerified") is True and
                                            re.match(r"^Examples?\b", record.get("exampleNumber", ""), re.I)):
                     continue
-                if kind == "past" and (not record.get("solutionImages") or record.get("assessmentCompleted") is False):
+                if kind == "past" and (not same_paper_form(record, bucket["form"]) or
+                                       not record.get("solutionImages") or record.get("assessmentCompleted") is False):
                     continue
                 paths = record.get("images", []) + record.get("solutionImages", [])
                 if not record.get("images") or not all(MEDIA.fullmatch(p) and
-                        (p.startswith("media/") or re.match(r"review-ipad/[\w-]+/media/", p))
+                        (p.startswith("media/") or re.match(r"(?:review-ipad|grade-years)/[\w-]+/media/", p))
                         and (BANK / p).is_file() for p in paths):
                     continue
                 seen.add(key)

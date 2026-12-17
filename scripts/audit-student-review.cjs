@@ -1,6 +1,6 @@
 // Validate the private review from a student's point of view. Logs aggregate data only.
 const assert = require('node:assert/strict');
-const {readFileSync} = require('node:fs');
+const {readFileSync,existsSync} = require('node:fs');
 const path = require('node:path');
 const Bank = require('../assets/shared/topical-bank.js');
 const {scheme} = require('../assets/shared/review-marking.js');
@@ -9,6 +9,8 @@ const origin = 'http://127.0.0.1:' + port;
 const base = path.join(__dirname,'..','.school-bank');
 const count = (rows, key) => rows.filter(row => row.assessmentType === key).length;
 async function run() {
+  const olderPath=path.join(base,'grade-years/verified.json');
+  const additions=existsSync(olderPath)?JSON.parse(readFileSync(olderPath,'utf8')):[];
   const ids = new Set(),images = new Set(),papers = new Set(),occurrences = new Set(),seniorIDs = new Set();
   const chapters=Array.from({length:6},()=>[]);
   const curriculum=require('node:vm').runInNewContext(readFileSync(require.resolve('../assets/curriculum.js'),'utf8')+';CURRICULUM',
@@ -26,10 +28,12 @@ async function run() {
     const all = Bank.load(data.notes,data.past,{form,hostname:'127.0.0.1',teacher:true});
     const notes = all.filter(row=>row.sourceType==='notes'), past = all.filter(row=>row.sourceType==='past');
     assert.equal(data.notes.length+data.past.length,all.length,'Preview payload includes rejected or duplicate rows');
-    if(index<3){
-      const pub=require('../school-review/'+form.toLowerCase()+'/bank.json');
-      assert.deepEqual(new Set(all.map(x=>x.id)),new Set([...pub.past,...pub.notes].map(x=>x.id)));
-    }else{
+    const pub=require('../school-review/'+form.toLowerCase()+'/bank.json');
+    // A released question keeps its original ID in both manifests.
+    const expected=new Set([...pub.past,...pub.notes,...additions.filter(q=>q.form===form)].map(x=>x.id));
+    assert.equal(all.length,expected.size);
+    assert.deepEqual(new Set(all.map(x=>x.id)),expected);
+    if(index>=3){
       assert.equal(notes.length,0);
       assert.equal(Bank.load([],data.past,{form,publicBank:true}).length,0);
     }
@@ -50,10 +54,13 @@ async function run() {
         assert(rows.length && rows.reduce((sum,r)=>sum+r.marks,0)===max,row.id);
         assert(rows.every(r=>r.code && (Array.isArray(r.text)?r.text.every(Boolean):r.text)),row.id);
       }else{
+        assert.equal(row.paperId.split('-')[0],form.toLowerCase(),row.id);
+        assert.equal(row.id.split('-')[0],form.toLowerCase(),row.id);
+        if(row.paperForm!==undefined)assert.equal(row.paperForm,form,row.id);
         assert(Number.isInteger(row.difficulty)&&row.difficulty>=1&&row.difficulty<=5,row.id);
         assert.equal(typeof row.difficultyEstimated,'boolean');
         if(index>=3){
-          assert(row.assessmentCompleted&&/^S[456]$/.test(row.paperForm));
+          assert(row.assessmentCompleted&&row.paperForm===form);
           seniorIDs.add(row.id);
         }
         assert(row.solutionImages.length>0);
@@ -75,7 +82,8 @@ async function run() {
       chapters:perChapter,omitted:[data.notes.length-notes.length,data.past.length-past.length]}));
   }
   const expected=['written','mc'].flatMap(name=>JSON.parse(readFileSync(path.join(base,'review-ipad/senior',name+'.json'),'utf8')))
-    .filter(row=>row.release==='local-review'&&row.assessmentCompleted===true).map(row=>row.id);
+    .concat(additions.filter(q=>/^S[456]$/.test(q.form)))
+    .filter(row=>row.release==='local-review'&&row.assessmentCompleted===true&&row.paperForm===row.form).map(row=>row.id);
   assert.equal(seniorIDs.size,expected.length);
   assert(expected.every(id=>seniorIDs.has(id)));
   for(const pathname of ['/.school-bank/notes.json','/%2eschool-bank/past.json','/__school_review/bank?form=S7','/__school_review/media/notes.json','/__school_review/media/review-ipad/senior/media/w-23u1s6-24-q1.png']){

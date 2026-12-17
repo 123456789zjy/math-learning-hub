@@ -121,8 +121,8 @@ async function run(engine){
       await action('reload-bank').click();
       await $('[data-review-item]').waitFor();
       // In-memory metadata only. No real school content or fake question in any bank.
-      const senior={form:'S4',chapter:1,section:'1.8',paperForm:'S6',assessmentType:'Mock',term:1,
-        paperNumber:1,paperId:'test-form6',questionNumber:'1',marks:2,questionType:'MC',
+      const senior={form:'S4',chapter:1,section:'1.8',paperForm:'S4',assessmentType:'Mock',term:1,
+        paperNumber:1,paperId:'s4-test',questionNumber:'1',marks:2,questionType:'MC',
         academicYear:'2025–26',title:'Fixture',source:'Fixture',topic:'Fixture',
         release:'public-approved',publicationScope:'public',studentReleaseApproved:true,
         assessmentCompleted:true,answer:'A',images:['media/test.png'],solutionImages:['media/test.png']};
@@ -131,6 +131,7 @@ async function run(engine){
       }));
       await page.route('**/school-review/s4/bank.json*',route=>route.fulfill({json:{
         form:'S4',notes:[],past:[
+          {...senior,id:'s6-test',paperForm:'S6',paperId:'s6-test'},
           ...['A','B'].map(letter=>({...senior,id:'fixture-'+letter,paperSection:letter})),
           {...senior,id:'fixture-count',paperSection:'B',questionNumber:'2',marks:1,
             sourceMarksUnknown:true,gradingUnit:'correct-item'}
@@ -138,12 +139,13 @@ async function run(engine){
       }}));
       await page.goto(new URL('labs/s4/chapter-01/review/?source=notes&type=Mock',base).href);
       await $('[data-review-item]').waitFor();
-      assert.match(await $('.review-source').textContent(),/S6 Mock1 · P1 · A Q1/);
+      assert.match(await $('.review-source').textContent(),/S4 Mock1 · P1 · A Q1/);
+      assert.match(await action('jump-toggle').textContent(),/1 \/ 3/);
       assert.equal(await action('tab-notes').count(),0);
       assert.equal(await $('[data-review-filter=type]').inputValue(),'Mock');
       assert.equal(await $('.revision-scheme').count(),0);
       await action('next').click();
-      assert.match(await $('.review-source').textContent(),/S6 Mock1 · P1 · B Q1/);
+      assert.match(await $('.review-source').textContent(),/S4 Mock1 · P1 · B Q1/);
       await action('info-toggle').click();
       assert.match(await $('.review-info-panel').innerText(),/5.*Challenge/);
       await checkLayout();
